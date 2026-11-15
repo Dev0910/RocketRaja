@@ -227,6 +227,9 @@ namespace RocketRaja.Classic
                 case "Tip":if(guidance)guidance.Open();break;
                 case "LearnTip":if(guidance)guidance.Acknowledge();break;
                 case "AdPrivacyOptions":offlineAds.PrivacyOptions();break;
+                case "OpenPrivacyPolicy":
+                    Application.OpenURL("https://devpatel0910.github.io/rocket-raja-privacy/");
+                    break;
                 case "BuyShopCash":if(Command(e=>e.BuyShopCash()))Notice("24 hours of cash collected");break;
                 case "BuyShopProfit":if(Command(e=>e.BuyShopProfit()))Notice("Double profits active for 24 hours");break;
                 case "Tab":SetTab(CurrentTab==arg?"Home":arg);if(audioFeedback)audioFeedback.Feedback("navigate");break;

@@ -85,10 +85,17 @@ namespace RocketRaja.Editor
         static void BuildUtilityDialogs(Transform host)
         {
             var help=Dialog(host,"Help","A little guidance",out var body);Info(body,"Start with a spark","","Manually stock Phuljhari in Products. Products earn automatically; tap the counter on Home for extra cash.",135);Info(body,"Grow your way","","Player contains tap training and cash upgrades. Products grows the eight families. Legacy contains Talent. Shop contains Kaju Katli packs.",135);Info(body,"Begin again, stronger","","Prestige resets the run while keeping Fame, Talent, KK, free credits, discoveries and decorations.",120);Footer(help,0,"Close","","","Back",true);
-            var privacy=Dialog(host,"Privacy","Your privacy",out body);Info(body,"Your progress","","Your game stays on this device. Cloud saves and cross-device sync are currently unavailable.",125);Info(body,"Purchases & information","","Store purchases are currently unavailable. Rewarded ads are optional.",145);Info(body,"Your experience","","Music, sound and reduced motion are available in Settings.",90);Footer(privacy,0,"Close","","","Back",true);
+            var privacy=Dialog(host,"Privacy","Your privacy",out body);Info(body,"Your progress","","Your game stays on this device. Cloud saves and cross-device sync are currently unavailable.",125);Info(body,"Purchases & information","","Store purchases are currently unavailable. Rewarded ads are optional.",145);Info(body,"Your experience","","Music, sound and reduced motion are available in Settings.",90);AddPrivacyPolicyButton(body);Footer(privacy,0,"Close","","","Back",true);
             var recovery=Dialog(host,"SaveRecovery","Your progress needs attention",out body,0);Info(body,"We could not complete saving","","Keep existing files while retrying. Purchases remain blocked until the session can save safely.",155);foreach(var x in new[]{("Retry","","Try saving again"),("RecoveryExit","","Keep files and leave")}){var r=New(x.Item3,body);Height(r,48);Button(r,x.Item1,x.Item2,"",x.Item3,ivory);}
             var exit=Dialog(host,"RecoveryExit","Your files are safe",out body,1);Info(body,"Existing progress is retained","","Your existing progress is preserved. Retry loading or saving before continuing.",145);Footer(exit,0,"RecoveryExit","","","Keep files and leave");
             var appearance=Dialog(host,"Appearance","Your shop’s journey",out body);Info(body,"Eight familiar shelves","","Your products occupy their painted shelf compartments. Talent, Fame and lifetime discoveries persist through prestige.",140);Footer(appearance,0,"Close","","","Back",true);
+        }
+        static void AddPrivacyPolicyButton(RectTransform content)
+        {
+            var link = New("Privacy policy link", content);
+            Height(link, 48);
+            Button(link, "OpenPrivacyPolicy", "", "", "Read privacy policy", ivory);
+            link.SetAsFirstSibling();
         }
         static void BuildEffects(RectTransform root,RectTransform world)
         {

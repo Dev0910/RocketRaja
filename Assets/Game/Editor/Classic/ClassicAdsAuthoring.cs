@@ -14,6 +14,29 @@ namespace RocketRaja.Editor
 {
     public static partial class BuildClassicUI
     {
+        [MenuItem("Rocket Raja/Classic/Add privacy policy link")]
+        public static void AuthorPrivacyPolicyLink()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Edit Mode required");
+            var scene = SceneManager.GetSceneByPath(ScenePath);
+            bool opened = !scene.isLoaded;
+            if (opened) scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                ui = scene.GetRootGameObjects().Single(g => g.name == RootName).GetComponent<ClassicUI>();
+                var content = ui.dialogs.Single(view => view.route == "Privacy").scroll.content;
+                if (content.Find("Privacy policy link")) return;
+                Undo.RegisterFullObjectHierarchyUndo(ui.gameObject, "Add privacy policy link");
+                body = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Body SDF.asset");
+                bold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Bold SDF.asset");
+                ivory = ui.ivoryButton;
+                AddPrivacyPolicyButton(content);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+            finally { if (opened) EditorSceneManager.CloseScene(scene, true); }
+        }
+
         [MenuItem("Rocket Raja/Classic/Configure rewarded ads")]
         public static string AuthorRewardedAds()
         {
