@@ -113,14 +113,16 @@ namespace RocketRaja.Editor
             {
                 var metric = card.Find(labels[i]) as RectTransform;
                 if (!metric) metric = Region(labels[i], card, 0, 1, 1, 1);
-                metric.offsetMin = new Vector2(66, -63 - i * 25); metric.offsetMax = new Vector2(-12, -38 - i * 25);
+                metric.offsetMin = new Vector2(56, -63 - i * 25); metric.offsetMax = new Vector2(-12, -38 - i * 25);
                 var caption = metric.Find("Label")?.GetComponent<TMP_Text>();
                 if (!caption) caption = Label("", Region("Label", metric, 0, 0, .66f, 1), labels[i], 11);
-                StatisticsText(caption, 11, 10.5f, TextAlignmentOptions.MidlineLeft, Ink);
+                StatisticsText(caption, 12.5f, 11, TextAlignmentOptions.MidlineLeft, Ink);
+                caption.rectTransform.anchorMax = new Vector2(.60f, caption.rectTransform.anchorMax.y);
                 caption.textWrappingMode = TextWrappingModes.NoWrap;
                 var value = metric.Find("Value")?.GetComponent<TMP_Text>();
                 if (!value) value = Label("", Region("Value", metric, .66f, 0, 1, 1), "0", 11, true, Ink, TextAlignmentOptions.MidlineRight);
-                StatisticsText(value, 11, 9, TextAlignmentOptions.MidlineRight, Ink);
+                StatisticsText(value, 12.5f, 10, TextAlignmentOptions.MidlineRight, Ink);
+                value.rectTransform.anchorMin = new Vector2(.60f, value.rectTransform.anchorMin.y);
                 value.textWrappingMode = TextWrappingModes.NoWrap;
                 if (!texts.Any(t => t.key == "stats-" + keys[i])) texts.Add(new ClassicTextBinding { key = "stats-" + keys[i], text = value });
                 if (!metric.Find("Rule"))
@@ -129,6 +131,22 @@ namespace RocketRaja.Editor
                     Face(line, new Color(198 / 255f, 152 / 255f, 67 / 255f, .3f));
                 }
             }
+        }
+
+        public static string RefineStatisticsReadability()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit Mode required");
+            var scene=SceneManager.GetSceneByPath(ScenePath);if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open saved Main before refining Statistics");
+            var owner=scene.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();
+            foreach(var key in new[]{"earned","sales","taps","payout","upgrades","prestiges","fame","discoveries","cards","earned-lifetime"})
+            {
+                var value=owner.textBindings.Single(b=>b.key=="stats-"+key).text;var metric=(RectTransform)value.transform.parent;
+                var caption=metric.Find("Label").GetComponent<TMP_Text>();metric.offsetMin=new Vector2(56,metric.offsetMin.y);
+                caption.rectTransform.anchorMax=new Vector2(.60f,caption.rectTransform.anchorMax.y);value.rectTransform.anchorMin=new Vector2(.60f,value.rectTransform.anchorMin.y);
+                StatisticsText(caption,12.5f,11,TextAlignmentOptions.MidlineLeft,Ink);StatisticsText(value,12.5f,10,TextAlignmentOptions.MidlineRight,Ink);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");
+            return "Saved larger Statistics labels and values";
         }
 
         static void StatisticsSkin(Image image, Sprite sprite)

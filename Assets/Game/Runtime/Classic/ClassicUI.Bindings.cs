@@ -21,9 +21,9 @@ namespace RocketRaja.Classic
             }
             if(progression)progression.Refresh();
             if(guidance)guidance.Refresh();
-            Text("cash",Cash(s.cash));Text("shop-name",string.IsNullOrWhiteSpace(s.storeName)?"DIWALI DUKAAN":s.storeName);
+            Text("cash",Cash(s.cash));Text("shop-name",DisplayStoreName(s.storeName));
             Text("home-income",Cash(s.activeUntil[0]>s.now?e.NormalIncome()*e.PreviewSkill(0).power:e.NormalIncome()));Text("home-tap",Cash(e.TapPayout()));
-            if(!e.TutorialActive)Text("home-goal",s.products[0]==0?"Stock Phuljhari · "+Cash(e.LevelQuote(0,1).cost):"Phuljhari · discover your next signature");
+            if(!e.TutorialActive)Text("home-goal",HomeProductGoalCopy());
             Text("product-total","Automatic sales · "+Cash(e.NormalIncome())+"/s");Text("quantity",quantity==int.MaxValue?"Buy Max":"Buy ×"+quantity);Text("tap-quantity",tapQuantity==int.MaxValue?"Buy Max":"Buy ×"+tapQuantity);
             var tapQuote=e.LevelQuote(-1,LevelQuantity(-1));
             Text("tap-row-title","Salesmanship  ·  Level "+s.tapLevel);Text("tap-row-income",Cash(e.TapPayout())+" per tap");Text("tap-row-cost",s.tapLevel>=Catalog.MaxLevel?"Max level":Cash(tapQuote.cost)+"\nBuy ×"+Math.Max(1,tapQuote.quantity));Enable("BuyLevels","-1",can&&tapQuote.affordable);
@@ -31,7 +31,7 @@ namespace RocketRaja.Classic
             for(int i=0;i<8;i++)
             {
                 var row=products[i];var q=e.LevelQuote(i,LevelQuantity(i));int n=s.products[i];row.name.text=e.Data.Products[i].name;row.level.text="Lvl : "+n;row.income.text=Cash(e.ProductIncome(i))+"/s";
-                row.cost.text=n>=Catalog.MaxLevel?"Max level":Cash(q.cost)+"\n"+(!e.ProductAvailable(i)?"Own "+e.Data.Products[i-1].name:n==0?"Stock shelf":"Upgrade ×"+Math.Max(1,q.quantity));row.buy.interactable=can&&q.affordable;
+                row.cost.text=n>=Catalog.MaxLevel?"Max level":!e.ProductAvailable(i)?"Own\n"+e.Data.Products[i-1].name:Cash(q.cost)+"\n"+(n==0?"Stock shelf":"Upgrade ×"+Math.Max(1,q.quantity));row.buy.interactable=can&&q.affordable;
                 SetButtonSkin(row.buy,row.buy.interactable);
                 motion.Fill(row.progress,MilestoneProgress(n));shelfProducts[i].SetActive(n>0);
             }
@@ -42,11 +42,33 @@ namespace RocketRaja.Classic
             }
             Text("legacy-kk",Count(s.kajuKatli)+(legacyCurrencyIcon?"":" KK"));Text("shop-kk",Count(s.kajuKatli)+" KK");
             RefreshShopOffers();
-            int discovered=s.cardLevels.Count(n=>!n.IsZero);for(int i=0;i<3;i++)Text("discovered-"+i,discovered+" / 28 discovered");
+            for(int tier=0;tier<3;tier++)
+            {
+                var rarity=(CardTier)tier;int total=e.Data.TierCount(rarity),discovered=0;
+                for(int i=0;i<total;i++)if(!s.cardLevels[e.Data.CardInTier(rarity,i)].IsZero)discovered++;
+                Text("discovered-"+tier,discovered+" / "+total+" discovered");
+            }
             Text("draw-one","1× pull\n"+(!s.freeCredits.IsZero?"1 free pull":"100 KK"));Text("draw-five","5× pull\n"+(s.freeCredits.Value>=4?"4 free pulls":"400 KK"));
             Enable("Draw","1",can&&e.CanDraw(!s.freeCredits.IsZero));Enable("Draw","5",can&&e.CanDrawFive(s.freeCredits.Value>=4));
             Text("legacy-state",s.requiresDrawReconciliation?"Backup recovered · Draws need reward recovery.":"");
-            for(int i=0;i<cards.Length;i++){bool owned=!s.cardLevels[i].IsZero;cards[i].level.text="Lvl "+Count(s.cardLevels[i]);cards[i].button.interactable=owned;cards[i].group.alpha=owned?1:.48f;cards[i].art.color=Color.white;cards[i].art.material=cards[i].frame.material=owned?null:undiscoveredMaterial;}
+            for(int i=0;i<cards.Length;i++)
+            {
+                bool owned=!s.cardLevels[i].IsZero;
+                cards[i].level.text=owned?"Lvl "+Count(s.cardLevels[i]):"LOCKED";
+                var badge=cards[i].level.transform.parent as RectTransform;
+                if(badge)
+                {
+                    float edge=owned&&cards[i].level.text.Length>7?.08f:.28f;
+                    if(!Mathf.Approximately(badge.anchorMin.x,edge)||!Mathf.Approximately(badge.anchorMax.x,1-edge))
+                    {badge.anchorMin=new Vector2(edge,badge.anchorMin.y);badge.anchorMax=new Vector2(1-edge,badge.anchorMax.y);}
+                }
+                cards[i].button.interactable=owned;
+                // Dim the artwork through its existing grayscale material, not the
+                // whole card: reducing the group alpha also washes out its labels.
+                cards[i].group.alpha=1;
+                cards[i].art.color=Color.white;
+                cards[i].art.material=cards[i].frame.material=owned?null:undiscoveredMaterial;
+            }
             Text("shop-status",s.HasDevelopmentShop?(s.developmentShop.status=="pending"?"Purchase pending — return to its pack to check the outcome.":s.developmentShop.status=="failed"?"Purchase could not be verified. No KK was granted.":s.developmentShop.status=="cancelled"?"Purchase cancelled. Nothing was charged.":s.developmentShop.status=="delivered"?"Development purchase delivered.":""):"");
             if(!isolatedPreview)Text("shop-status","Kaju Katli packs are not available yet.");
             if(lastRevision!=s.commandRevision.digits)
@@ -57,12 +79,46 @@ namespace RocketRaja.Classic
             }
             foreach(var row in nextUpgrades.Concat(catalogueRows))if(row.root.activeSelf&&e.Data.TryUpgrade(row.control.parameter,out _))
             {
-                row.buy.interactable=can&&e.Eligible(row.control.parameter)&&e.UpgradeCost(row.control.parameter)<=s.cash;
+                bool eligible=e.Eligible(row.control.parameter),affordable=eligible&&e.UpgradeCost(row.control.parameter)<=s.cash;
+                row.buy.interactable=can&&affordable;
+                if(eligible)
+                {
+                    string status=!can?"Unavailable":affordable?"Ready to buy":"Need more cash";
+                    string copy=row.copy.text;int line=copy.LastIndexOf('\n');
+                    if(line>=0&&(copy.Length-line-1!=status.Length||string.CompareOrdinal(copy,line+1,status,0,status.Length)!=0))row.copy.text=copy.Substring(0,line+1)+status;
+                }
                 SetButtonSkin(row.buy,row.buy.interactable);
             }
             Enable("BuyAll","",can&&e.Data.Upgrades.Any(u=>e.Eligible(u.id)&&e.UpgradeCost(u.id)<=s.cash));RefreshDialog();RefreshHTMLPresentation();RefreshAchievements();
         }
         static string TimeLabel(double value)=>TimeSpan.FromSeconds(Math.Max(0,value)).ToString(@"mm\:ss");
+        int HomeProductGoalIndex()
+        {
+            var e=Engine;var levels=e.State.products;
+            for(int i=0;i<levels.Length;i++)if(levels[i]==0&&e.ProductAvailable(i))return i;
+            int target=-1,gap=int.MaxValue;
+            for(int i=0;i<levels.Length;i++)if(levels[i]>0&&levels[i]<Catalog.MaxLevel)
+            {
+                int next=NextMilestone(levels[i]);int remaining=next-levels[i];
+                if(next>levels[i]&&remaining<gap){target=i;gap=remaining;}
+            }
+            return target;
+        }
+        string HomeProductGoalCopy()
+        {
+            int target=HomeProductGoalIndex();if(target<0)return "Review products at max level";
+            var e=Engine;string name=e.Data.Products[target].name;int level=e.State.products[target];
+            return level==0?"Stock "+name+" · "+Cash(e.LevelQuote(target,1).cost):name+" · next Lvl "+NextMilestone(level);
+        }
+        void OpenHomeProductGoal()
+        {
+            int target=HomeProductGoalIndex();SetTab("Products");if(target<0||target>=products.Length||!products[target].buy)return;
+            var scroll=panels.First(p=>p.route=="Products").scroll;if(!scroll||!scroll.content||!scroll.viewport)return;
+            Canvas.ForceUpdateCanvases();var row=(UnityEngine.RectTransform)products[target].buy.transform.parent;var bounds=UnityEngine.RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.content,row);
+            float overflow=scroll.content.rect.height-scroll.viewport.rect.height;
+            if(overflow>0)scroll.verticalNormalizedPosition=1-UnityEngine.Mathf.Clamp01((scroll.content.rect.yMax-bounds.center.y-scroll.viewport.rect.height*.5f)/overflow);
+            scroll.StopMovement();
+        }
         string SkillState(int i)=>!Engine.SkillOwned(i)?"LOCKED":Engine.State.activeUntil[i]>Engine.State.now?"ACTIVE":Engine.State.readyAt[i]>Engine.State.now?"COOLDOWN":"READY";
         static int NextMilestone(int level)=>EconomyBalance.NextMilestone(level);
         static float MilestoneProgress(int level){if(level>=100000)return 1;int previous=EconomyBalance.PreviousMilestone(level);return (float)(level-previous)/(NextMilestone(level)-previous);}
@@ -84,7 +140,14 @@ namespace RocketRaja.Classic
                 (view=="Full"||view=="Owned"&&Engine.State.upgrades.Contains(u.id)||view=="Available"&&Engine.Eligible(u.id)||view=="Upcoming"&&!Engine.State.upgrades.Contains(u.id)&&!Engine.Eligible(u.id))).ToArray();
             int pages=Math.Max(1,(list.Length+19)/20);page=Math.Min(page,pages-1);BindUpgrades(catalogueRows,list.Skip(page*20).Take(20).ToArray());
             Text("catalogue-count",list.Length+" matching · "+category+" / "+view);Text("catalogue-page",(page+1)+" / "+pages);Text("catalogue-view",view);Text("catalogue-category",category);
-            Text("catalogue-empty",list.Length==0?"No upgrades match. Try a different filter or search.":"");Enable("Page","previous",page>0);Enable("Page","next",page+1<pages);
+            string empty="";
+            if(list.Length==0)
+            {
+                if(view=="Upcoming"&&category=="All"&&string.IsNullOrEmpty(search))
+                    empty=Engine.State.upgrades.Count>=Engine.Data.Upgrades.Count?"All upgrades are purchased this run.":"No locked upgrades. Unowned upgrades are available for cash.";
+                else empty="No upgrades match. Try a different filter or search.";
+            }
+            Text("catalogue-empty",empty);Enable("Page","previous",page>0);Enable("Page","next",page+1<pages);
         }
         void RefreshDialog()
         {

@@ -15,14 +15,15 @@ namespace RocketRaja.Editor
             var gear=Button(Region("Settings",world,.02f,.845f,.155f,.985f),"Navigate","Settings","","",blue);Picture("",Fill("Gear",gear.transform,8),Sprite("Icon Settings"));
             Label("cash",Region("Cash",world,.2f,.865f,.8f,.995f),"₹1.24M",36,true,new Color32(244,203,119,255),TextAlignmentOptions.Center);
             Label("",Region("Cash caption",world,.2f,.827f,.8f,.88f),"CASH BALANCE",10,true,Cream,TextAlignmentOptions.Center);
-            Label("shop-name",Region("Shop sign",world,.24f,.675f,.76f,.76f),"DIWALI DUKAAN",16,true,Cream,TextAlignmentOptions.Center,heading);
+            var sign=Label("shop-name",Region("Shop sign",world,.24f,.675f,.76f,.76f),"DIWALI DUKAAN",16,true,Cream,TextAlignmentOptions.Center,heading);sign.enableAutoSizing=true;sign.fontSizeMin=7;
             ui.shelfProducts=new GameObject[8];var products=new[]{"sparklers","anar","chakri","rockets","small-crackers","cracker-strings","aerial","gift-boxes"};
             for(int i=0;i<8;i++)
             {
                 int col=i%4,line=i/4;float x=.087f+col*.2107f,top=.63f-line*.174f;
                 var slot=Region("Shelf "+data.Products[i].name,world,x,top-.156f,x+.1907f,top);var hit=Button(slot,"Navigate","ProductDetail:"+i,"","",null);hit.targetGraphic.color=new Color(1,1,1,.001f);
-                var merchandise=Region("Merchandise",slot,.06f,.23f,.94f,.98f);Picture("",merchandise,art["product-"+products[i]]);ui.shelfProducts[i]=merchandise.gameObject;
-                Label("",Region("Nameplate",slot,0,.01f,1,.23f),data.Products[i].name,i==7?6:8,false,new Color32(57,41,28,255),TextAlignmentOptions.Center);
+                var merchandise=Region("Merchandise",slot,.06f,.23f,.94f,.98f);merchandise.offsetMin+=Vector2.up*5;Picture("",merchandise,art["product-"+products[i]]);ui.shelfProducts[i]=merchandise.gameObject;
+                var nameplate=Label("",Region("Nameplate",slot,0,.01f,1,.23f),data.Products[i].name,10,false,new Color32(57,41,28,255),TextAlignmentOptions.Center);
+                nameplate.rectTransform.offsetMin+=Vector2.down*5;nameplate.rectTransform.offsetMax+=Vector2.up*5;nameplate.textWrappingMode=TextWrappingModes.NoWrap;nameplate.enableAutoSizing=true;nameplate.fontSizeMin=6;nameplate.fontSizeMax=10;nameplate.characterWidthAdjustment=15;
             }
             ui.motion.keeper=Region("Shopkeeper",world,.81f,.09f,.99f,.27f);Picture("",ui.motion.keeper,art["shopkeeper"]);
             Label("",Region("Counter message",world,.18f,.128f,.78f,.192f),"PATAAKHEIN, ROSHAN DIL",7,true,new Color32(246,213,144,255),TextAlignmentOptions.Center);
@@ -45,19 +46,19 @@ namespace RocketRaja.Editor
         }
         static void BuildHome(RectTransform root)
         {
-            var next=Top("Next display",root,48,7);next.offsetMin=new Vector2(10,next.offsetMin.y);next.offsetMax=new Vector2(-10,next.offsetMax.y);Face(next,Cream,row);
+            var next=Top("Next display",root,48,7);next.offsetMin=new Vector2(10,next.offsetMin.y);next.offsetMax=new Vector2(-10,next.offsetMax.y);Face(next,Cream,row,true);
             var button=next.gameObject.AddComponent<Button>();button.targetGraphic=next.GetComponent<Image>();button.navigation=new Navigation{mode=Navigation.Mode.None};var control=next.gameObject.AddComponent<ClassicControl>();control.owner=ui;control.action="Navigate";control.parameter="Products";
-            Picture("",Region("Spark",next,.025f,.1f,.13f,.9f),Sprite("Burst"));Label("",Region("Kicker",next,.15f,.60f,.95f,.95f),"NEXT DISPLAY",8,true,Muted);Label("home-goal",Region("Goal",next,.15f,.12f,.95f,.61f),"Phuljhari · discover your next signature",12,true);
+            Picture("",Region("Spark",next,.025f,.1f,.13f,.9f),Sprite("Burst"));Label("",Region("Kicker",next,.15f,.60f,.95f,.95f),"NEXT GOAL",10,true,new Color32(53,88,121,255));Label("home-goal",Region("Goal",next,.15f,.12f,.95f,.61f),"Stock Phuljhari",12,true);
             var income=Bottom("Income",root,65,78);income.offsetMin=new Vector2(10,income.offsetMin.y);income.offsetMax=new Vector2(-10,income.offsetMax.y);Face(income,Cream,row);
-            Picture("",Region("Coins",income,.02f,.15f,.105f,.85f),Sprite("Coins"));Label("",Region("Automatic sales",income,.13f,.7f,.60f,.95f),"AUTOMATIC SALES",8,true);Label("home-income",Region("Normal income",income,.13f,.36f,.6f,.73f),"₹1.7K",22,true);Label("",Region("Unit",income,.13f,.19f,.6f,.4f),"/ SECOND",8,true);Label("",Region("Caption",income,.13f,.025f,.6f,.22f),"Normal sales",8,false,Muted);
-            Face(Region("Divider",income,.63f,.1f,.633f,.90f),new Color32(207,198,173,255));Label("",Region("Per tap",income,.67f,.65f,.97f,.95f),"PER TAP",8,true);Label("home-tap",Region("Tap income",income,.67f,.30f,.97f,.73f),"₹105.91",18,true);Label("",Region("Tap caption",income,.67f,.07f,.97f,.3f),"Counter taps",8,false,Muted);
+            Picture("",Region("Coins",income,.02f,.15f,.105f,.85f),Sprite("Coins"));Label("",Region("Automatic sales",income,.13f,.7f,.60f,.95f),"AUTOMATIC SALES",10,true);Label("home-income",Region("Normal income",income,.13f,.36f,.6f,.73f),"₹1.7K",22,true);Label("",Region("Unit",income,.13f,.19f,.6f,.4f),"/ SECOND",8,true);Label("",Region("Caption",income,.13f,.025f,.6f,.22f),"Normal sales",8,false,Muted);
+            Face(Region("Divider",income,.63f,.1f,.633f,.90f),new Color32(207,198,173,255));Label("",Region("Per tap",income,.67f,.65f,.97f,.95f),"PER TAP",10,true);Label("home-tap",Region("Tap income",income,.67f,.30f,.97f,.73f),"₹105.91",18,true);Label("",Region("Tap caption",income,.67f,.07f,.97f,.3f),"Counter taps",8,false,Muted);
             var skills=Bottom("Skills",root,74);ui.homeSkills=new Button[3];ui.homeSkillImages=new Image[3];ui.motion.skillGlows=new CanvasGroup[3];ui.skillArt=new[]{Sprite("Burst"),Sprite("Helping Hands"),Sprite("Bulk Order")};ui.lockArt=Sprite("Icon Lock");
             var names=new[]{"Festival Rush","Helping Hands","Bulk Order"};for(int i=0;i<3;i++)
             {
                 var r=Region(names[i],skills,i/3f,0,(i+1)/3f,1);var target=Face(r,new Color(1,1,1,.001f),null,true);var b=r.gameObject.AddComponent<Button>();b.targetGraphic=target;b.navigation=new Navigation{mode=Navigation.Mode.None};var c=r.gameObject.AddComponent<ClassicControl>();c.owner=ui;c.action="Navigate";c.parameter="SkillDetail:"+i;ui.homeSkills[i]=b;
                 var glow=Fixed("Ready glow",r,33,0,54,54);Face(glow,new Color(1,.73f,.25f,.5f),rounded);ui.motion.skillGlows[i]=glow.gameObject.AddComponent<CanvasGroup>();
                 var disc=Fixed("Skill disc",r,37,4,46,46);Face(disc,new Color32(23,76,123,255),rounded);ui.homeSkillImages[i]=Picture("",Fill("Artwork",disc,4),ui.skillArt[i]);
-                Label("",Bottom("Name",r,17,9),names[i],10,true,Ink,TextAlignmentOptions.Center);Label("home-skill-"+i,Bottom("Status",r,12),"READY",8,true,Muted,TextAlignmentOptions.Center);
+                Label("",Bottom("Name",r,17,16),names[i],10,true,Ink,TextAlignmentOptions.Center);Label("home-skill-"+i,Bottom("Status",r,16),"READY",10,true,Muted,TextAlignmentOptions.Center);
             }
         }
         static void BuildPlayer(RectTransform content)
@@ -67,7 +68,7 @@ namespace RocketRaja.Editor
             var tapping=Row("Salesmanship",content);Picture("",Fixed("Icon",tapping,8,10,36,46),Sprite("Icon Player"));Label("tap-row-title",Region("Name",tapping,.15f,.5f,.69f,.9f),"Salesmanship · Level 12",12,true);Label("tap-row-income",Region("Income",tapping,.15f,.13f,.68f,.48f),"₹105.91 per tap",11);Button(Region("Train",tapping,.70f,.10f,.98f,.90f),"Navigate","TapTraining","tap-row-cost","₹300\nTrain tapping");
             var prestige=Row("A brighter beginning",content,76);Picture("",Fixed("Icon",prestige,8,12,36,42),Sprite("Icon Prestige"));Label("",Region("Title",prestige,.15f,.55f,.68f,.95f),"A brighter beginning",13,true);Label("fame",Region("Fame",prestige,.15f,.08f,.68f,.57f),"1 Fame · ×6 permanent income",10);Button(Region("View",prestige,.70f,.17f,.98f,.85f),"Navigate","Prestige","","View prestige");
             var header=New("Upgrades heading",content);Height(header,28);Label("",Region("Title",header,0,0,.6f,1),"Upgrades",19,true,Ink,TextAlignmentOptions.Left,heading);Label("upgrade-count",Region("Count",header,.6f,0,1,1),"4 / 1000",11,false,Muted,TextAlignmentOptions.Right);
-            var buy=New("Buy all upgrades",content);Height(buy,48);Button(buy,"BuyAll","","","Buy all Upgrades");ui.nextUpgrades=Enumerable.Range(0,10).Select(i=>Upgrade(content,i,"Next upgrade")).ToArray();
+            var buy=New("Buy all upgrades",content);Height(buy,48);Button(buy,"BuyAll","","","Buy affordable upgrades");ui.nextUpgrades=Enumerable.Range(0,10).Select(i=>Upgrade(content,i,"Next upgrade")).ToArray();
             var empty=New("Empty",content);Height(empty,28);Label("upgrade-empty",Fill("Label",empty),"",11,false,Muted);
         }
         public static void ApplyPlayerToolbarIcons(Transform toolbar)
@@ -90,7 +91,7 @@ namespace RocketRaja.Editor
         }
         static ClassicUpgradeRow Upgrade(RectTransform content,int i,string prefix)
         {
-            var r=Row(prefix+" "+(i+1),content,70);var title=Label("",Region("Title",r,.025f,.57f,.70f,.95f),"Next available upgrade",12,true);var copy=Label("",Region("Benefit",r,.025f,.08f,.70f,.57f),"Income improvement",10);var button=Button(Region("Buy",r,.72f,.12f,.98f,.89f),"BuyUpgrade","","","Buy upgrade");
+            var r=Row(prefix+" "+(i+1),content,100);var title=Label("",Region("Title",r,.025f,.57f,.70f,.95f),"Next available upgrade",12,true);var copy=Label("",Region("Benefit",r,.025f,.08f,.70f,.57f),"Income improvement",12);var button=Button(Region("Buy",r,.72f,.12f,.98f,.89f),"BuyUpgrade","","","Buy upgrade");
             return new ClassicUpgradeRow{root=r.gameObject,title=title,copy=copy,buy=button,cost=button.GetComponentInChildren<TMP_Text>(),control=button.GetComponent<ClassicControl>()};
         }
         static void BuildProducts(RectTransform content)
@@ -111,21 +112,21 @@ namespace RocketRaja.Editor
             var state=New("Availability",content);Height(state,14);Label("legacy-state",Fill("Message",state),"",10,false,Muted,TextAlignmentOptions.Center);
             ui.cards=new ClassicCardRow[28];for(int tier=0;tier<3;tier++)
             {
-                var header=New("Rarity "+tier,content);Height(header,28);Label("",Region("Title",header,0,0,.43f,1),new[]{"Common","Rare","Legendary"}[tier],19,true,Ink,TextAlignmentOptions.Left,heading);Label("discovered-"+tier,Region("Count",header,.43f,0,1,1),"4 / 28 discovered",10,false,Muted,TextAlignmentOptions.Right);
                 var indices=data.Cards.Select((c,i)=>new{c,i}).Where(x=>(int)x.c.tier==tier).Select(x=>x.i).ToArray();int rows=(indices.Length+3)/4;
+                var header=New("Rarity "+tier,content);Height(header,28);Label("",Region("Title",header,0,0,.43f,1),new[]{"Common","Rare","Legendary"}[tier],19,true,Ink,TextAlignmentOptions.Left,heading);Label("discovered-"+tier,Region("Count",header,.43f,0,1,1),"0 / "+indices.Length+" discovered",10,false,Muted,TextAlignmentOptions.Right);
                 var grid=New("Card grid",content);Height(grid,rows*120+(rows-1)*7);for(int j=0;j<indices.Length;j++)
                 {
                     int i=indices[j];var r=Region(data.Cards[i].name,grid,(j%4)*.25f,1f-(j/4+1f)/rows,(j%4+1)*.25f,1f-(j/4f-(j%4)/4f)/rows);r.offsetMin=new Vector2(2,3);r.offsetMax=new Vector2(-2,-3);
                     var frame=Picture("",Fill("Folk frame",r),art[new[]{"folk-common","folk-rare","folk-legendary"}[tier]],false);frame.raycastTarget=true;var button=r.gameObject.AddComponent<Button>();button.targetGraphic=frame;button.transition=Selectable.Transition.None;button.navigation=new Navigation{mode=Navigation.Mode.None};var control=r.gameObject.AddComponent<ClassicControl>();control.owner=ui;control.action="Card";control.parameter=i.ToString();
-                    var image=Picture("",Region("Artwork",r,.13f,.40f,.87f,.87f),art[data.Cards[i].id]);var badge=Region("Level badge",r,.28f,.28f,.72f,.40f);Face(badge,Ink,rounded);var level=Label("",Fill("Level",badge),"Lvl 1",9,true,Cream,TextAlignmentOptions.Center);var name=Label("",Region("Name",r,.12f,.08f,.88f,.26f),data.Cards[i].name,9,true,Ink,TextAlignmentOptions.Center,serif);var cg=r.gameObject.AddComponent<CanvasGroup>();
+                    var image=Picture("",Region("Artwork",r,.13f,.46f,.87f,.92f),art[data.Cards[i].id]);var badge=Region("Level badge",r,.28f,.34f,.72f,.46f);Face(badge,Ink,rounded);var level=Label("",Fill("Level",badge),"Lvl 1",9,true,Cream,TextAlignmentOptions.Center);level.characterWidthAdjustment=10;var name=Label("",Region("Name",r,.12f,.08f,.88f,.30f),data.Cards[i].name,10.5f,true,Ink,TextAlignmentOptions.Center,serif);name.enableAutoSizing=true;name.fontSizeMin=6.48f;name.fontSizeMax=10.5f;name.characterWidthAdjustment=15;var cg=r.gameObject.AddComponent<CanvasGroup>();
                     ui.cards[i]=new ClassicCardRow{button=button,frame=frame,art=image,level=level,name=name,group=cg};
                 }
             }
         }
         static void BuildStore(RectTransform content)
         {
-            var balance=New("Balance",content);Height(balance,58);Label("",Region("Kicker",balance,0,.62f,.5f,1),"KAJU KATLI",9,true);Label("shop-kk",Region("KK",balance,0,0,.5f,.68f),"400 KK",24,true);
-            var status=New("Store status",content);Height(status,32);Label("shop-status",Fill("Message",status),"",10,false,Muted);
+            var balance=New("Balance",content);Height(balance,54);var kicker=Label("",Region("Kicker",balance,0,.62f,.5f,1),"KAJU KATLI",10,true);kicker.enableAutoSizing=true;kicker.fontSizeMin=9;kicker.fontSizeMax=10;Label("shop-kk",Region("KK",balance,0,0,.5f,.68f),"400 KK",24,true);
+            var status=New("Store status",content);Height(status,26);var message=Label("shop-status",Fill("Message",status),"",12,false,new Color32(53,88,121,255));message.enableAutoSizing=true;message.fontSizeMin=11;message.fontSizeMax=12;
             BuildShopOffers(content);
             for(int i=0;i<data.Packs.Count;i++){var p=data.Packs[i];var r=Row(p.name,content,84);Picture("",Fixed("Pack",r,7,12,46,58),art["product-gift-boxes"]);Label("",Region("Name",r,.18f,.56f,.68f,.95f),p.name,14,true);Label("",Region("Contents",r,.18f,.12f,.68f,.58f),p.kajuKatli+" KK\n"+(p.kajuKatli/100)+" Talent draws",12,true);Button(Region("Price",r,.72f,.15f,.98f,.86f),"Purchase",i.ToString(),"","₹"+p.designInr+"\nView pack");}
             var note=New("Store note",content);Height(note,43);Label("",Fill("Label",note),"Isolated Editor preview · no real payment\nFinal prices come from your app store.",10,false,Muted,TextAlignmentOptions.Center);
@@ -133,7 +134,12 @@ namespace RocketRaja.Editor
         static void BuildNavigation(RectTransform navigation)
         {
             ui.navigation=new Button[4];var tabs=new[]{"Player","Products","Legacy","Shop"};var icons=new[]{"Icon Player","Icon Products","Icon Legacy","Coins"};
-            for(int i=0;i<4;i++){var rect=Region(tabs[i],navigation,i*.25f,0,(i+1)*.25f,1);rect.offsetMin=new Vector2(4,3);rect.offsetMax=new Vector2(-3,-3);ui.navigation[i]=Button(rect,"Tab",tabs[i],"","",blue);Picture("",Region("Icon",rect,.25f,.32f,.75f,.95f),Sprite(icons[i]));Label("",Region("Label",rect,0,.02f,1,.32f),tabs[i],10,true,Cream,TextAlignmentOptions.Center);}
+            for(int i=0;i<4;i++){var rect=Region(tabs[i],navigation,i*.25f,0,(i+1)*.25f,1);rect.offsetMin=new Vector2(4,3);rect.offsetMax=new Vector2(-3,-3);ui.navigation[i]=Button(rect,"Tab",tabs[i],"","",blue);Picture("",Region("Icon",rect,.25f,.32f,.75f,.95f),Sprite(icons[i]));Label("",Region("Label",rect,0,.02f,1,.32f),tabs[i],10,true,Cream,TextAlignmentOptions.Center);AddNavigationIndicator(rect);}
+        }
+        static void AddNavigationIndicator(RectTransform button)
+        {
+            var marker=Region("Selected indicator",button,.2f,1,.8f,1);marker.pivot=new Vector2(.5f,1);marker.sizeDelta=new Vector2(0,4);marker.anchoredPosition=new Vector2(0,-5);
+            Face(marker,new Color32(255,216,110,255));marker.gameObject.SetActive(false);
         }
     }
 }

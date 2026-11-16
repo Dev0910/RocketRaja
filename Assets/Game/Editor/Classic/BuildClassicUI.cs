@@ -153,7 +153,34 @@ namespace RocketRaja.Editor
         static void Height(RectTransform r,float height){var el=r.gameObject.AddComponent<LayoutElement>();el.minHeight=height;el.preferredHeight=height;r.sizeDelta=new Vector2(r.sizeDelta.x,height);}
         static RectTransform Row(string name,Transform parent,float height=66){var r=New(name,parent);Height(r,height);Face(r,Color.white,row);r.gameObject.AddComponent<CanvasGroup>();return r;}
         static RectTransform List(Transform parent,string name){var r=New(name,parent);r.anchorMin=new Vector2(0,1);r.anchorMax=Vector2.one;r.pivot=new Vector2(.5f,1);r.sizeDelta=Vector2.zero;var l=r.gameObject.AddComponent<VerticalLayoutGroup>();l.padding=new RectOffset(9,9,7,12);l.spacing=7;l.childControlHeight=true;l.childControlWidth=true;l.childForceExpandHeight=false;l.childForceExpandWidth=true;r.gameObject.AddComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;return r;}
-        static ScrollRect Scroll(RectTransform rect,out RectTransform content){var viewport=Fill("Viewport",rect);viewport.gameObject.AddComponent<RectMask2D>();Face(viewport,new Color(1,1,1,.001f),null,true);content=List(viewport,"Content");var scroll=rect.gameObject.AddComponent<ScrollRect>();scroll.viewport=viewport;scroll.content=content;scroll.horizontal=false;scroll.vertical=true;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=24;return scroll;}
+        static ScrollRect Scroll(RectTransform rect,out RectTransform content){var viewport=Fill("Viewport",rect);viewport.gameObject.AddComponent<RectMask2D>();Face(viewport,new Color(1,1,1,.001f),null,true);content=List(viewport,"Content");var scroll=rect.gameObject.AddComponent<ScrollRect>();scroll.viewport=viewport;scroll.content=content;scroll.horizontal=false;scroll.vertical=true;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=24;AddScrollIndicator(scroll);return scroll;}
+        static void AddScrollIndicator(ScrollRect scroll)
+        {
+            if(scroll.verticalScrollbar)return;
+            var track=New("Scroll position",scroll.transform);track.anchorMin=new Vector2(1,0);track.anchorMax=new Vector2(1,1);track.pivot=new Vector2(1,.5f);track.sizeDelta=new Vector2(5,-10);track.anchoredPosition=new Vector2(-3,0);
+            Face(track,new Color32(173,151,112,90));
+            var handle=Fill("Thumb",track);var thumb=Face(handle,new Color32(22,75,128,230));
+            var bar=track.gameObject.AddComponent<Scrollbar>();bar.transition=Selectable.Transition.None;bar.handleRect=handle;bar.targetGraphic=thumb;bar.direction=Scrollbar.Direction.BottomToTop;bar.interactable=false;
+            scroll.verticalScrollbar=bar;scroll.verticalScrollbarVisibility=ScrollRect.ScrollbarVisibility.AutoHide;
+        }
+        public static int AddSavedScrollIndicators()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before authoring scroll indicators");
+            var scene=SceneManager.GetSceneByPath(ScenePath);if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open the saved Main scene before authoring scroll indicators");
+            var owner=scene.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();int added=0;
+            foreach(var view in owner.panels.Concat(owner.dialogs))if(view.scroll&&!view.scroll.verticalScrollbar){AddScrollIndicator(view.scroll);EditorUtility.SetDirty(view.scroll);added++;}
+            if(added>0){EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");}
+            return added;
+        }
+        public static int AddSavedNavigationIndicators()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before authoring navigation indicators");
+            var scene=SceneManager.GetSceneByPath(ScenePath);if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open the saved Main scene before authoring navigation indicators");
+            var owner=scene.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();int added=0;
+            foreach(var button in owner.navigation)if(!button.transform.Find("Selected indicator")){AddNavigationIndicator((RectTransform)button.transform);added++;}
+            if(added>0){EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");}
+            return added;
+        }
         static RectTransform Info(Transform parent,string title,string key,string copy,float height=100){var r=Row(title,parent,height);Label("",Top("Heading",r,30),title,19,true,Ink,TextAlignmentOptions.Center,heading);var body=Fill("Body",r,12);body.offsetMax=new Vector2(-12,-32);Label(key,body,copy,12);return r;}
         static TMP_InputField Input(RectTransform rect,string placeholder){Face(rect,new Color32(255,249,236,255),rounded,true);var area=Fill("Text Area",rect,8);area.gameObject.AddComponent<RectMask2D>();var text=Label("",Fill("Text",area),"",14);var hint=Label("",Fill("Placeholder",area),placeholder,13,false,Muted);var input=rect.gameObject.AddComponent<RedesignSearchInput>();input.textViewport=area;input.textComponent=text;input.placeholder=hint;input.targetGraphic=rect.GetComponent<Image>();input.navigation=new Navigation{mode=Navigation.Mode.None};var caret=Fill("Saved caret",area);caret.SetAsFirstSibling();caret.gameObject.AddComponent<TMP_SelectionCaret>();input.savedCaret=caret.GetComponent<CanvasRenderer>();return input;}
     }

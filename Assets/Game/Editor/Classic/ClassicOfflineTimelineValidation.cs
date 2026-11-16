@@ -99,10 +99,12 @@ namespace RocketRaja.Editor
                 await Capture("02-capped-timeline-390x844");
                 Check(Math.Abs(view.timeFill.fillAmount - timeline.Fill) < .001 && Math.Abs(view.efficiencyFill.fillAmount - .5) < .001, "Animated time and efficiency fills settle to independent values");
                 Check(!view.watch.interactable && view.adStatus.text.Contains("unavailable"), "Shipping build gracefully disables ads without a provider");
+                Check(view.watchLabel.text == "Ad not ready" && ((Image)view.watch.targetGraphic).sprite == ui.disabledButton && view.watchLabel.color == (Color)ClassicControl.DisabledTextColor, "Unavailable ad uses a disabled face and clear label");
                 ui.Handle("OfflineAd", "watch"); Check(!receipt.adRewarded, "Unavailable ad cannot award cash");
                 Click(ui, "OfflineInfo"); Check(ui.CurrentDialog == "Guidance", "Header info opens offline explanation");
                 ui.Close(); await Task.Delay(400); Check(ui.CurrentDialog == "Offline", "Information closes back to the offline popup");
                 var ads = new TestAds(); ui.SetOfflineAdProvider(ads);
+                Check(view.watch.interactable && ((Image)view.watch.targetGraphic).sprite == ui.blueButton && view.watchLabel.text.Contains("Watch ad"), "Ready ad restores the active face and action label");
                 Click(ui, "OfflineAd", "watch"); Check(!view.watch.interactable && view.watchLabel.text.Contains("Watching"), "Pending ad disables repeat starts");
                 ads.Callback(false, null); Check(!ui.Engine.State.offline.adRewarded && view.watch.interactable, "Cancelled test ad keeps base reward and permits retry");
                 Click(ui, "OfflineAd", "watch"); var callback = ads.Callback;

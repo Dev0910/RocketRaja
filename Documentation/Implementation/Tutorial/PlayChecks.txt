@@ -1,4 +1,4 @@
-RUNNING production Bootstrap → Main with disposable profile C:\Users\Dev\AppData\Local\Temp\ClassicTutorialPlay-c52690d6f751486dac60f203b22f75e0
+RUNNING production Bootstrap → Main with disposable profile C:\Users\Dev\AppData\Local\Temp\ClassicTutorialPlay-38caf35a640d45c099ed06e4119f1344
 PASS Hand appears for the available CTA
 PASS Opaque fingertip pivot is at CTA center (error 0.0000)
 PASS Decorative hand passes all input through
@@ -27,11 +27,17 @@ PASS Hand appears for the available CTA
 PASS Opaque fingertip pivot is at CTA center (error 0.0000)
 PASS Decorative hand passes all input through
 PASS Authored control enabled: BuyLevels:0
+PASS Authored control enabled: Navigate:ProductDetail:0
+PASS Authored control enabled: Exact:product
+PASS Earned first product shows its exact current quote
+PASS Price Back restores Product Detail at its previous scroll position
+PASS Reviewing a price leaves product ownership unchanged
 PASS Hand appears for the available CTA
 PASS Opaque fingertip pivot is at CTA center (error 0.0000)
 PASS Decorative hand passes all input through
 PASS Live dialogue text fits: 05-upgrade
 PASS Authored control enabled: BuyUpgrade:PP-PHU-01
+PASS Earned waiting goal opens Player
 PASS Hand appears for the available CTA
 PASS Opaque fingertip pivot is at CTA center (error 0.0000)
 PASS Decorative hand passes all input through
@@ -56,6 +62,7 @@ PASS Reveal suppresses tutorial pointer
 PASS Authored control enabled: ContinueReveal:
 PASS Live dialogue text fits: 10-card-benefit
 PASS Tutorial result uses exactly one committed draw
+PASS Earned Talent retention goal opens Legacy
 PASS Card-benefit acknowledgement completes course
 PASS All UI component identities retained through full journey; no runtime construction
 PASS Authored control enabled: Navigate:TutorialHelp
@@ -67,4 +74,4 @@ PASS Recovery hides both tutorial layers
 PASS Retry restores pending guidance after storage recovers
 PASS Authored control enabled: TutorialSkip:
 PASS Explicit skip completes without a restart
-ALL 68 PLAY CHECKS PASSED
+ALL 75 PLAY CHECKS PASSED

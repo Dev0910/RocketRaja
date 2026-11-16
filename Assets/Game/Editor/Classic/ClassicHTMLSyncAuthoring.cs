@@ -42,7 +42,7 @@ namespace RocketRaja.Editor
             ImportSyncArt();
             SyncHome();SyncPlayer();SyncSkills();SyncHero();SyncSettings();
             var exact=Dialog(ui.transform.Find("Local dialogs"),"Exact","Your amounts",out var exactBody);
-            Info(exactBody,"Current game values","exact-values","",160);Footer(exact,0,"Close","","","Back",true);
+            var exactInfo=Info(exactBody,"Amounts and prices","exact-values","",160);var exactText=exactInfo.Find("Body").GetComponent<TMP_Text>();exactText.fontSize=14;exactText.fontSizeMin=12;exactText.fontSizeMax=14;Footer(exact,0,"Close","","","Back",true);
             foreach(var v in views)RefreshPopup(v);
             AddIllustrations();SyncAppearance();
             var batch=views.Single(v=>v.route=="BuyAll");var refresh=New("Refresh review",batch.scroll.content);Height(refresh,48);Button(refresh,"RefreshBatch","","","Refresh review",ivory);refresh.SetAsFirstSibling();
@@ -87,7 +87,7 @@ namespace RocketRaja.Editor
         static void SyncHome()
         {
             var shop=ui.transform.Find("SafeArea/Shop");shop.Find("Tap invitation").gameObject.SetActive(false);
-            var sign=shop.Find("Shop sign").GetComponent<TMP_Text>();Put(sign.rectTransform,.24f,.675f,.76f,.76f);sign.alignment=TextAlignmentOptions.Center;sign.margin=Vector4.zero;
+            var sign=shop.Find("Shop sign").GetComponent<TMP_Text>();Put(sign.rectTransform,.24f,.675f,.76f,.76f);sign.alignment=TextAlignmentOptions.Center;sign.margin=Vector4.zero;sign.fontSizeMin=7;
             var home=ui.panels.Single(v=>v.route=="Home").root.transform;
             var income=home.Find("Income");
             foreach(var n in new[]{"Coins","Unit","Caption","Tap caption"})income.Find(n).gameObject.SetActive(false);
@@ -97,8 +97,7 @@ namespace RocketRaja.Editor
             Put((RectTransform)income.Find("Divider"),.54f,.08f,.542f,.92f);
             var chart=Region("Rising earnings chart",income,.58f,.57f,.65f,.85f);
             for(int i=0;i<3;i++)Face(Region("Bar "+i,chart,i*.31f,0,i*.31f+.23f,.3f+i*.25f),new Color32(230,165,37,255));
-            Label("",Region("Rising arrow",chart,0,.5f,1,1.1f),"↗",15,true,Gold,TextAlignmentOptions.Center);
-            Label("",Region("Earning now",income,.67f,.57f,.98f,.87f),"EARNING NOW",7,true);
+            Label("",Region("Earning now",income,.67f,.57f,.98f,.87f),"EARNING NOW",9,true);
             Label("home-total",Region("Total earnings",income,.58f,.12f,.98f,.58f),"₹0/sec",21,true);
             for(int i=0;i<3;i++)
             {
@@ -141,31 +140,32 @@ namespace RocketRaja.Editor
         static void SyncSkills()
         {
             var v=views.Single(d=>d.route=="Skills");NoFooter(v);ClearChildren(v.scroll.content);
-            var subtitle=New("Subtitle",v.scroll.content);Height(subtitle,24);Label("",Fill("Copy",subtitle),"Your skills for this run",11,false,Muted,TextAlignmentOptions.Center);
+            var subtitle=New("Subtitle",v.scroll.content);Height(subtitle,24);Label("skills-subtitle",Fill("Copy",subtitle),"Unlock skills in Player's upgrades",11,false,Muted,TextAlignmentOptions.Center);
             for(int i=0;i<3;i++)
             {
                 var r=Row("Skill "+i,v.scroll.content,113);var disc=Fixed("Portrait",r,9,24,49,49);Face(disc,Ink,AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"));var picture=Picture("",Fill("Artwork",disc,6),ui.skillArt[i]);
                 Label("",Region("Name",r,.21f,.76f,.72f,.96f),new[]{"Festival Rush","Helping Hands","Bulk Order"}[i],14,true);
                 var status=Label("skills-state-"+i,Region("State",r,.21f,.59f,.72f,.77f),"READY",8,true,Gold);
-                var effect=Label("",Region("Effect",r,.21f,.25f,.72f,.60f),"",10);var timing=Label("",Region("Timing",r,.21f,.04f,.72f,.27f),"",8,false,Muted);
+                var effect=Label("",Region("Effect",r,.21f,.25f,.72f,.60f),"",10);var timing=Label("",Region("Timing",r,.21f,.04f,.72f,.27f),"",12,false,new Color32(53,88,121,255));
                 var activate=Button(Region("Activate",r,.74f,.53f,.98f,.96f),"ActivateSkill",i.ToString(),"","Activate",blue,10);
                 var details=Button(Region("Details",r,.74f,.04f,.98f,.47f),"Navigate","SkillDetail:"+i,"","Details",ivory,10);
+                var detailLabel=details.GetComponentInChildren<TMP_Text>();detailLabel.rectTransform.offsetMin=new Vector2(detailLabel.rectTransform.offsetMin.x,12);detailLabel.rectTransform.offsetMax=new Vector2(detailLabel.rectTransform.offsetMax.x,-4);
                 var clock=Clock(i,disc,picture,status,activate);clock.effect=effect;clock.timing=timing;clocks.Add(clock);
             }
-            var note=New("Prestige note",v.scroll.content);Height(note,36);Label("",Fill("Copy",note,3),"Skills reset on prestige. Permanent Talent bonuses return when you buy the base skill again.",9,false,Muted,TextAlignmentOptions.Center);
+            var note=New("Prestige note",v.scroll.content);Height(note,36);Label("",Fill("Copy",note,3),"Skills reset on prestige. Permanent Talent bonuses return when you buy the base skill again.",10,false,Muted,TextAlignmentOptions.Center);
         }
         static void SyncHero()
         {
             var v=views.Single(d=>d.route=="SkillDetail");NoFooter(v);ClearChildren(v.scroll.content);
             var identity=New("Hero artwork",v.scroll.content);Height(identity,164);
             var disc=New("Portrait",identity);disc.anchorMin=disc.anchorMax=new Vector2(.5f,.6f);disc.sizeDelta=new Vector2(122,122);Face(disc,Ink,AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"));
-            var picture=Picture("skill-art",Fill("Artwork",disc,10),ui.skillArt[0]);var status=Label("skill-state",Bottom("Status",identity,25),"READY",12,true,Gold,TextAlignmentOptions.Center);clocks.Add(Clock(-1,disc,picture,status,null));
+            var picture=Picture("skill-art",Fill("Artwork",disc,10),ui.skillArt[0]);var status=Label("skill-state",Bottom("Status",identity,25),"READY",12,true,new Color32(117,81,30,255),TextAlignmentOptions.Center);clocks.Add(Clock(-1,disc,picture,status,null));
             var name=New("Name",v.scroll.content);Height(name,34);Label("skill-title",Fill("Title",name),"Festival Rush",25,true,Ink,TextAlignmentOptions.Center,serif);
             var tiles=New("Effect panels",v.scroll.content);Height(tiles,106);
             for(int i=0;i<2;i++){var tile=Region("Effect "+i,tiles,i*.51f,0,i*.51f+.49f,1);Face(tile,Cream,row);Picture("",Region("Icon",tile,.39f,.65f,.61f,.94f),i==0?Sprite("Coins"):Sprite("Icon Player"));Label("skill-effect-"+(i==0?"a":"b"),Region("Value",tile,.04f,.31f,.96f,.68f),"",22,true,Ink,TextAlignmentOptions.Center);Label("skill-effect-"+(i==0?"a-copy":"b-copy"),Region("Description",tile,.04f,.04f,.96f,.34f),"",10,false,Muted,TextAlignmentOptions.Center);}
             var timing=Row("Timing",v.scroll.content,50);
-            for(int i=0;i<2;i++){Label("",Region("Heading "+i,timing,i*.5f,.59f,(i+1)*.5f,.96f),i==0?"DURATION":"COOLDOWN",8,true,Muted,TextAlignmentOptions.Center);Label(i==0?"skill-duration":"skill-cooldown",Region("Value "+i,timing,i*.5f,.06f,(i+1)*.5f,.61f),"",20,true,Ink,TextAlignmentOptions.Center);}
-            var note=New("Timing policy",v.scroll.content);Height(note,34);Label("",Fill("Copy",note,2),"Normal sales are the base for tap links and Bulk Order. Cooldown starts at activation.",9,false,Muted,TextAlignmentOptions.Center);
+            for(int i=0;i<2;i++){Label("",Region("Heading "+i,timing,i*.5f,.59f,(i+1)*.5f,.96f),i==0?"DURATION":"COOLDOWN",10,true,Muted,TextAlignmentOptions.Center);Label(i==0?"skill-duration":"skill-cooldown",Region("Value "+i,timing,i*.5f,.06f,(i+1)*.5f,.61f),"",20,true,Ink,TextAlignmentOptions.Center);}
+            var note=New("Timing policy",v.scroll.content);Height(note,34);Label("skill-context",Fill("Copy",note,2),"Unlock this skill with cash upgrades in Player.",10,false,Muted,TextAlignmentOptions.Center);
             Footer(v,0,"ActivateSkill","","skill-activate","Activate skill");((RectTransform)v.scroll.transform).offsetMin=new Vector2(6,68);
         }
         static void SyncSettings()
@@ -177,6 +177,7 @@ namespace RocketRaja.Editor
                 var im=r.GetComponent<Image>();im.sprite=null;im.color=Color.clear;
                 Picture("",Region("Painted icon",r,0,.15f,.14f,.85f),AssetDatabase.LoadAssetAtPath<Sprite>(SyncArt+key+".png"));
                 Put((RectTransform)r.Find("Title"),.18f,.45f,.71f,.95f);Put((RectTransform)r.Find("Copy"),.18f,.10f,.71f,.45f);r.Find("Title").GetComponent<TMP_Text>().font=serif;r.Find("Title").GetComponent<TMP_Text>().fontSize=17;
+                var copy=r.Find("Copy").GetComponent<TMP_Text>();copy.fontSizeMin=11;copy.fontSizeMax=13;copy.fontSize=13;copy.color=new Color32(53,88,121,255);
                 Face(Bottom("Rule",r,1),new Color(198/255f,152/255f,67/255f,.3f));
             }
             for(int i=0;i<3;i++)
@@ -335,6 +336,7 @@ namespace RocketRaja.Editor
                 foreach(var c in native.skillClocks)
                 {
                     c.ring.sprite=ring;c.disc=c.artwork.transform.parent.GetComponent<Image>();
+                    if(c.timing){c.timing.fontSizeMin=10;c.timing.fontSizeMax=12;c.timing.fontSize=12;c.timing.color=new Color32(53,88,121,255);var label=c.timing.transform.parent.Find("Details/Label") as RectTransform;if(label){label.offsetMin=new Vector2(label.offsetMin.x,12);label.offsetMax=new Vector2(label.offsetMax.x,-4);}}
                     if(!c.track){c.track=Picture("",Fill("Clock track",c.ring.transform.parent,-3),ring);c.track.transform.SetSiblingIndex(c.ring.transform.GetSiblingIndex());}
                 }
                 foreach(var v in native.dialogs)
@@ -384,6 +386,18 @@ namespace RocketRaja.Editor
                 foreach(var key in new[]{"home-income","home-tap"}){var t=native.textBindings.Single(b=>b.key==key).text;t.fontSizeMin=11;t.fontSizeMax=15;t.enableAutoSizing=true;t.overflowMode=TextOverflowModes.Overflow;}
                 foreach(var key in new[]{"home-income","home-tap","home-total"}){var t=native.textBindings.Single(b=>b.key==key).text;t.textWrappingMode=TextWrappingModes.NoWrap;t.enableAutoSizing=true;if(key=="home-total"){t.fontSizeMin=12;t.fontSizeMax=21;}}
                 var settings=native.dialogs.Single(v=>v.route=="Settings");
+                var goalKicker=native.panels.Single(v=>v.route=="Home").root.transform.Find("Next display/Kicker").GetComponent<TMP_Text>();goalKicker.text="NEXT GOAL";goalKicker.fontSize=10;goalKicker.fontSizeMax=10;goalKicker.color=new Color32(53,88,121,255);
+                var shopContent=native.panels.Single(v=>v.route=="Shop").scroll.content;
+                foreach(var card in native.cards){card.name.characterWidthAdjustment=15;card.level.characterWidthAdjustment=10;}
+                var balance=shopContent.Find("Balance");var balanceLayout=balance.GetComponent<LayoutElement>();balanceLayout.minHeight=balanceLayout.preferredHeight=54;
+                var kicker=balance.Find("Kicker").GetComponent<TMP_Text>();kicker.enableAutoSizing=true;kicker.fontSizeMin=9;kicker.fontSizeMax=10;kicker.fontSize=10;
+                var status=shopContent.Find("Store status");var statusLayout=status.GetComponent<LayoutElement>();statusLayout.minHeight=statusLayout.preferredHeight=26;
+                var statusText=status.GetComponentInChildren<TMP_Text>(true);statusText.enableAutoSizing=true;statusText.fontSizeMin=11;statusText.fontSizeMax=12;statusText.fontSize=12;statusText.color=new Color32(53,88,121,255);
+                foreach(var key in new[]{"music","sound","motion"})
+                {
+                    var copy=settings.scroll.content.Find(key+"/Copy").GetComponent<TMP_Text>();
+                    copy.fontSizeMin=11;copy.fontSizeMax=13;copy.fontSize=13;copy.color=new Color32(53,88,121,255);
+                }
                 foreach(var old in settings.scroll.content.GetComponentsInChildren<Image>(true).Where(i=>i.name=="Painted icon").ToArray())
                 {
                     if(old.transform.Find("Gold disc"))continue;

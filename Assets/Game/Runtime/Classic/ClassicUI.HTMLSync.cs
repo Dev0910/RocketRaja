@@ -38,12 +38,13 @@ namespace RocketRaja.Classic
             acceptedTaps.Enqueue(new KeyValuePair<double,Amount>(Engine.State.now,amount));RefreshHTMLPresentation();
         }
         static string Expanded(Amount amount)=>"₹"+amount.mantissa.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+" × 10^"+amount.exponent;
-        void SetButtonSkin(Button button,bool enabled)
+        internal void SetButtonSkin(Button button,bool enabled)
         {
             var control=button.GetComponent<ClassicControl>();if(!(button.targetGraphic is Image image))return;
             if(control&&control.faceOverride){image.sprite=control.faceOverride;return;}
             if(control&&control.htmlStyle>0){if(control.htmlStyle==3){image.sprite=null;image.color=Color.clear;}else image.sprite=!enabled?popupDisabled:control.htmlStyle==2?popupSecondary:popupPrimary;}
             else image.sprite=enabled?blueButton:disabledButton;
+            if(control&&control.htmlStyle!=3)control.SetAvailabilityText(enabled);
         }
         string SkillEffect(int i)
         {
@@ -61,7 +62,7 @@ namespace RocketRaja.Classic
             Amount automatic=s.activeUntil[0]>s.now?e.NormalIncome()*e.PreviewSkill(0).power:e.NormalIncome();
             Amount total=automatic;foreach(var tap in acceptedTaps)total+=tap.Value;
             Text("home-income",Cash(automatic)+"/sec");Text("home-tap",Cash(e.TapPayout())+"/tap");Text("home-total",Cash(total)+"/sec");
-            Text("exact-values","Cash · "+Expanded(s.cash)+"\nAutomatic sales · "+Expanded(automatic)+"/sec\nPer tap · "+Expanded(e.TapPayout())+"/tap");
+            Text("exact-values","Cash\n"+Expanded(s.cash)+"\nAutomatic sales\n"+Expanded(automatic)+"/sec\nPer tap\n"+Expanded(e.TapPayout())+"/tap");
             Text("stats-shop","Products stocked · "+s.products.Count(n=>n>0)+" / 8\nStore name · "+s.storeName);
             if(texts.ContainsKey("stats-earned"))
             {
@@ -77,12 +78,20 @@ namespace RocketRaja.Classic
                 Text("stats-run-values",Cash(s.eligibleEarnings)+"\n"+Cash(e.NormalIncome())+"/sec\n"+Count(s.manualTaps)+"\n"+Cash(e.TapPayout())+"\n"+s.upgrades.Count+" / 1,000");
                 Text("stats-lifetime","Prestiges\nFame\nDiscovered upgrades\nTalent cards\nLifetime earnings");
                 Text("stats-lifetime-values",Count(s.completedPrestiges)+"\n"+Count(s.fame)+"\n"+s.UniqueCount+" / 1,000\n"+s.cardLevels.Count(n=>!n.IsZero)+" / 28\n"+Cash(s.lifetimeEarnings));
-                Text("stats-shop","Products stocked\nShop name");Text("stats-shop-values",s.products.Count(n=>n>0)+" / 8\n"+s.storeName);
+                Text("stats-shop","Products stocked\nShop name");Text("stats-shop-values",s.products.Count(n=>n>0)+" / 8\n"+DisplayStoreName(s.storeName));
             }
             if(exactSelection=="tap"||exactSelection=="product")
             {
                 int target=exactSelection=="tap"?-1:product;
-                Text("exact-values",(target<0?"Salesmanship":e.Data.Products[target].name)+"\nCurrent level quote · "+Expanded(e.LevelQuote(target,LevelQuantity(target)).cost)+"\nDisplay rounding does not change the quote.");
+                string name=target<0?"Salesmanship":e.Data.Products[target].name;
+                if(target>=0&&!e.ProductAvailable(target))Text("exact-values",name+"\nStock "+e.Data.Products[target-1].name+" first to unlock this shelf.");
+                else if((target<0?s.tapLevel:s.products[target])>=Catalog.MaxLevel)Text("exact-values",name+"\nMaximum level reached. There are no more levels to buy.");
+                else
+                {
+                    var quote=e.LevelQuote(target,LevelQuantity(target));
+                    string quantity=quote.quantity>0?quote.quantity+(quote.quantity==1?" level":" levels"):"next level";
+                    Text("exact-values",name+"\nCurrent level quote · "+quantity+"\n"+Expanded(quote.cost)+"\nDisplay rounding does not change the quote.");
+                }
             }
             foreach(var clock in skillClocks)
             {
@@ -102,6 +111,8 @@ namespace RocketRaja.Classic
             }
             for(int i=0;i<3;i++)Enable("ActivateSkill",i.ToString(),driver.Session.CanMutate&&SkillState(i)=="READY");
             var selected=e.PreviewSkill(skill);
+            Text("skills-subtitle",Enumerable.Range(0,3).Any(i=>!e.SkillOwned(i))?"Unlock skills in Player's upgrades":"Three ways to boost your shop");
+            Text("skill-context",e.SkillOwned(skill)?"Normal sales are the base for tap links and Bulk Order. Cooldown starts at activation.":"Unlock this skill with cash upgrades in Player.");
             Text("skill-effect-a",skill==0?UpgradeEffectCopy.Multiplier(selected.power):skill==1?UpgradeEffectCopy.Whole(selected.power)+"/sec":Cash(selected.orderPayout));
             Text("skill-effect-a-copy",skill==0?"Automatic sales":skill==1?"Automatic taps":"Instant payout");
             Text("skill-effect-b",skill==0?"+25%":skill==1?Cash(e.TapPayout()):UpgradeEffectCopy.Whole(selected.power)+" sec");
@@ -109,7 +120,7 @@ namespace RocketRaja.Classic
             Text("skill-duration",selected.duration>0?TimeLabel(selected.duration):"Instant");Text("skill-cooldown",TimeLabel(selected.cooldown));
             bool validName=GameState.TryStoreName(nameInput.text,out _);
             Enable("Rename","",driver.Session.CanMutate&&validName);
-            if(texts.TryGetValue("naming-error",out var error)){error.transform.parent.gameObject.SetActive(CurrentDialog=="Naming"&&!validName);error.text="Enter a shop name (up to 24 characters).";}
+            if(texts.TryGetValue("naming-error",out var error)){error.transform.parent.gameObject.SetActive(CurrentDialog=="Naming"&&!validName);error.text=validName?"":NameValidationMessage(nameInput.text);}
             foreach(var c in controls.Where(c=>c.action=="Setting"&&c.htmlStyle>0))
                 if(c.GetComponent<Button>().targetGraphic is Image image)
                 {
@@ -117,6 +128,17 @@ namespace RocketRaja.Classic
                     image.sprite=on?popupPrimary:popupSecondary;
                     foreach(var label in c.GetComponentsInChildren<TMP_Text>(true))label.color=on?new Color32(255,244,219,255):new Color32(22,75,128,255);
                 }
+        }
+        static string NameValidationMessage(string value)
+        {
+            if(string.IsNullOrEmpty(value))return "Enter a name with a letter or number.";
+            string candidate;
+            try{candidate=value.Trim(' ').Normalize(System.Text.NormalizationForm.FormC);}
+            catch(ArgumentException){return "Use Latin letters or numbers; common punctuation is allowed.";}
+            if(candidate.Length==0)return "Enter a name with a letter or number.";
+            if(candidate.Length>24)return "Use 24 characters or fewer.";
+            if(candidate.Any(c=>GameState.SupportedStoreNameCharacters.IndexOf(c)<0))return "Use Latin letters or numbers; common punctuation is allowed.";
+            return "Include at least one letter or number.";
         }
     }
 }

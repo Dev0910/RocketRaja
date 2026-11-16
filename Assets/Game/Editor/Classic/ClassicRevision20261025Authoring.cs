@@ -52,7 +52,7 @@ namespace RocketRaja.Editor
             {
                 var buy = (RectTransform)p.buy.transform; buy.anchorMin = buy.anchorMax = new Vector2(1, .5f); buy.pivot = new Vector2(1, .5f); buy.sizeDelta = new Vector2(90, 56); buy.anchoredPosition = new Vector2(-10, 0);
                 var details = (RectTransform)buy.parent.Find("Details"); details.anchorMax = new Vector2(.55f, details.anchorMax.y);
-                p.level.rectTransform.anchorMin = new Vector2(.555f, .32f); p.level.rectTransform.anchorMax = new Vector2(.70f, .73f); p.level.rectTransform.offsetMin = p.level.rectTransform.offsetMax = Vector2.zero;
+                p.level.rectTransform.anchorMin = new Vector2(1, .32f); p.level.rectTransform.anchorMax = new Vector2(1, .73f); p.level.rectTransform.offsetMin = new Vector2(-152, 0); p.level.rectTransform.offsetMax = new Vector2(-104, 0);
                 p.cost.enableAutoSizing = true; p.cost.fontSize = p.cost.fontSizeMax = 12; p.cost.fontSizeMin = 9;
             }
             if (ui.achievementTabLabel) ui.achievementTabLabel.text = "Achievements";
@@ -144,10 +144,19 @@ namespace RocketRaja.Editor
             r.copy.rectTransform.offsetMin = new Vector2(52, 4); r.copy.rectTransform.offsetMax = new Vector2(-110, 0);
             r.title.enableAutoSizing = r.copy.enableAutoSizing = true;
             r.title.fontSizeMax = r.title.fontSize = 12; r.title.fontSizeMin = 9;
-            r.copy.fontSizeMax = r.copy.fontSize = 10; r.copy.fontSizeMin = 8;
+            r.copy.fontSizeMax = r.copy.fontSize = 12; r.copy.fontSizeMin = 10;
             var buy = (RectTransform)r.buy.transform; buy.anchorMin = buy.anchorMax = new Vector2(1, .5f); buy.pivot = new Vector2(1, .5f);
             buy.sizeDelta = new Vector2(96, 54); buy.anchoredPosition = new Vector2(-10, 0);
             r.cost.enableAutoSizing = true; r.cost.fontSizeMax = r.cost.fontSize = 11; r.cost.fontSizeMin = 8;
+        }
+        public static string RefineUpgradeCopyReadability()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit Mode required");
+            var scene=SceneManager.GetSceneByPath(ScenePath);if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open saved Main before refining upgrade text");
+            var owner=scene.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();
+            foreach(var row in owner.nextUpgrades.Concat(owner.catalogueRows)){row.copy.fontSize=row.copy.fontSizeMax=12;row.copy.fontSizeMin=10;}
+            EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");
+            return "Saved larger upgrade effect and status text";
         }
         static void RevisionInfoButton(RectTransform root, string action, string topic)
         {
@@ -245,8 +254,9 @@ namespace RocketRaja.Editor
                 var track = New("Switch track", target); track.anchorMin = track.anchorMax = new Vector2(.5f, .5f); track.sizeDelta = new Vector2(74, 36); track.anchoredPosition = Vector2.zero;
                 var skin = Face(track, Gold, neutralSurface); skin.pixelsPerUnitMultiplier = 1.8f;
                 var inner = Fill("Track colour", track, .8f); var fill = Face(inner, key == "motion" ? new Color32(204, 193, 162, 255) : Ink, neutralSurface); fill.pixelsPerUnitMultiplier = 1.8f;
-                var on = Label("", Region("On label", track, 0, 0, .52f, 1), "ON", 10, true, Cream, TextAlignmentOptions.Center);
-                var off = Label("", Region("Off label", track, .46f, 0, 1, 1), "OFF", 9, true, Ink, TextAlignmentOptions.Center);
+                var on = Label("", Region("On label", track, 0, 0, .52f, 1), "ON", 13, true, Cream, TextAlignmentOptions.Center);
+                var off = Label("", Region("Off label", track, .46f, 0, 1, 1), "OFF", 13, true, Ink, TextAlignmentOptions.Center);
+                on.enableAutoSizing = off.enableAutoSizing = false;
                 on.enabled = key != "motion"; off.enabled = key == "motion";
                 var thumb = New("Switch thumb", track); thumb.anchorMin = thumb.anchorMax = new Vector2(0, .5f); thumb.sizeDelta = new Vector2(28, 28); thumb.anchoredPosition = new Vector2(key == "motion" ? 16 : 58, 0);
                 var rim = Face(thumb, Gold, AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"));

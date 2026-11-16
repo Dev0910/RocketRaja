@@ -65,6 +65,7 @@ namespace RocketRaja.Editor
             var home=ui.panels.Single(v=>v.route=="Home");t.objectiveRoot=home.root.transform.Find("Next display").gameObject;
             t.objective=ui.textBindings.Single(b=>b.key=="home-goal").text;
             t.objectiveRoot.GetComponent<ClassicControl>().action="TutorialObjective";
+            t.objectiveRoot.GetComponent<Image>().raycastTarget=true;
             // Reuse the approved production popup shell for explicit tutorial settings.
             var source=ui.dialogs.Single(v=>v.route=="Guidance");
             var helpRoot=UnityEngine.Object.Instantiate(source.root,source.root.transform.parent,false);

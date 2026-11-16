@@ -87,7 +87,7 @@ namespace RocketRaja.Classic
         {
             if (ui.CurrentDialog != "Guidance" || CurrentTopic == null) return;
             if (ui.driver.Command(e => e.LearnTopic(CurrentTopic))) ui.Close();
-            else ui.Notice("The tip could not be saved. Retry after saving recovers.");
+            else ui.ErrorNotice("The tip could not be saved. Retry after saving recovers.");
         }
     }
 }

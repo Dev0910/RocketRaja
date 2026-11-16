@@ -42,7 +42,9 @@ namespace RocketRaja.Classic
             }
             else { ui.motion.Fill(timeFill, (float)data.Fill); ui.motion.Fill(efficiencyFill, (float)data.Efficiency); }
             watch.interactable = ready && !watching && receipt.pending && !receipt.adRewarded && ui.driver.Session.CanMutate;
-            watchLabel.text = receipt.adRewarded ? "2× reward collected" : watching ? "Watching ad…" : "Watch ad for 2× rewards";
+            ui.SetButtonSkin(watch, watch.interactable);
+            watchLabel.text = receipt.adRewarded ? "2× reward collected" : watching ? "Watching ad…" : watch.interactable ? "Watch ad for 2× rewards" : "Ad not ready";
+            watchLabel.color = watch.interactable ? new Color32(255, 244, 219, 255) : ClassicControl.DisabledTextColor;
             adStatus.text = receipt.adRewarded ? "Bonus saved. Continue when you're ready." : message;
         }
     }

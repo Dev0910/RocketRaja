@@ -45,7 +45,10 @@ namespace RocketRaja.Editor
             var skill=Dialog(host,"SkillDetail","Your skill",out body,2);var hero=Row("Skill identity",body,90);Picture("skill-art",Fixed("Artwork",hero,8,8,65,74),ui.skillArt[0]);Label("skill-title",Region("Name",hero,.28f,.46f,.98f,.95f),"Festival Rush",22,true,Ink,TextAlignmentOptions.Left,heading);Label("skill-state",Region("State",hero,.28f,.06f,.98f,.5f),"READY",12,true);Info(body,"What it does","skill-copy","",140);Info(body,"Timing & improvements","skill-timing","",125);Footer(skill,1,"ActivateSkill","","skill-activate","Activate skill");Footer(skill,0,"Navigate","Upgrades","","View skill upgrades",true);
             BuildFullCard(host);BuildReveal(host);BuildCatalogue(host);
             var prestige=Dialog(host,"Prestige","A brighter beginning",out body,2);var amount=New("Reward",body);Height(amount,60);Label("prestige-reward",Fill("Label",amount),"+1 Fame",32,true,new Color32(168,33,73,255),TextAlignmentOptions.Center,heading);Info(body,"Your next beginning","prestige-copy","",155);Info(body,"Resets","","Run cash · product and tap levels\nCash upgrades · skills and active effects",110);Info(body,"Stays","","Fame · Talent · KK · free draws\nLifetime discoveries · decorations",110);Footer(prestige,1,"Prestige","","","Begin again");Footer(prestige,0,"Close","","","Keep growing",true);
-            var settings=Dialog(host,"Settings","Settings",out body);for(int i=0;i<3;i++){string key=new[]{"music","sound","motion"}[i];var r=Row(key,body,76);Label("",Region("Title",r,.03f,.45f,.65f,.95f),new[]{"Music","Sound effects","Reduced motion"}[i],18,true,Ink,TextAlignmentOptions.Left,heading);Label("",Region("Copy",r,.03f,.10f,.65f,.45f),new[]{"Festival atmosphere","Taps and celebrations","Settle effects instantly"}[i],11,false,Muted);Button(Region("Toggle",r,.69f,.17f,.97f,.83f),"Setting",key,"setting-"+key,"ON",ivory);}
+            var summary=Bottom("Prestige consequence summary",prestige.window,36,116);summary.offsetMin=new Vector2(12,summary.offsetMin.y);summary.offsetMax=new Vector2(-12,summary.offsetMax.y);
+            Label("",Fill("Copy",summary),"Resets cash, levels, upgrades and skills.\nKeeps Fame, Talent, KK and discoveries.",11,false,Ink,TextAlignmentOptions.Center);
+            var prestigeScroll=(RectTransform)prestige.scroll.transform;prestigeScroll.offsetMin=new Vector2(prestigeScroll.offsetMin.x,156);
+            var settings=Dialog(host,"Settings","Settings",out body);for(int i=0;i<3;i++){string key=new[]{"music","sound","motion"}[i];var r=Row(key,body,76);Label("",Region("Title",r,.03f,.45f,.65f,.95f),new[]{"Music","Sound effects","Reduced motion"}[i],18,true,Ink,TextAlignmentOptions.Left,heading);Label("",Region("Copy",r,.03f,.10f,.65f,.45f),new[]{"Festival atmosphere","Taps and celebrations","Settle effects instantly"}[i],13,false,new Color32(53,88,121,255));Button(Region("Toggle",r,.69f,.17f,.97f,.83f),"Setting",key,"setting-"+key,"ON",ivory);}
             foreach(var n in new[]{"Naming","Privacy","Help"}){var r=New(n,body);Height(r,48);Button(r,"Navigate",n,"",new[]{"Shop name","Privacy","How to play"}[Array.IndexOf(new[]{"Naming","Privacy","Help"},n)],ivory);}Footer(settings,0,"Close","","","Back",true);
             var naming=Dialog(host,"Naming","Make it your own",out body,2);Info(body,"Name your shop","","A name for your little corner of the festival.",85);var field=New("Shop name",body);Height(field,52);ui.nameInput=Input(field,"Your shop name");ui.nameInput.characterLimit=24;Footer(naming,1,"Rename","","","Save shop name");Footer(naming,0,"Close","","","Back",true);
             var stats=Dialog(host,"Statistics","Your shop in numbers",out body);Info(body,"This run","stats-run","",205);Info(body,"Your whole journey","stats-lifetime","",205);Footer(stats,0,"Close","","","Back",true);
@@ -58,12 +61,12 @@ namespace RocketRaja.Editor
         static void BuildFullCard(Transform host)
         {
             var v=Dialog(host,"CardDetail","",out var card,0,true);Picture("full-outer",Fill("Painted outer border",card),art["full-outer-border"],false);
-            Label("full-name",Region("Card name",card,.09f,.835f,.72f,.915f),"Phuljhari Showcase",21,true,Ink,TextAlignmentOptions.Left,serif);
-            var level=Region("Level badge",card,.76f,.835f,.92f,.912f);Face(level,Ink,rounded);Label("full-level",Fill("Level",level,2),"Lvl 1",15,true,Cream,TextAlignmentOptions.Center);
-            Label("full-rarity",Region("Rarity",card,.10f,.79f,.90f,.84f),"· COMMON ·",10,true,Ink,TextAlignmentOptions.Center);
+            var cardName=Label("full-name",Region("Card name",card,.09f,.85f,.90f,.915f),"Phuljhari Showcase",21,true,Ink,TextAlignmentOptions.Left,serif);cardName.enableAutoSizing=true;cardName.fontSizeMin=11;cardName.fontSizeMax=21;
+            var level=Region("Level badge",card,.62f,.79f,.92f,.845f);Face(level,Ink,rounded);var levelText=Label("full-level",Fill("Level",level,2),"Lvl 1",15,true,Cream,TextAlignmentOptions.Center);levelText.enableAutoSizing=true;levelText.fontSizeMin=7;levelText.fontSizeMax=15;
+            Label("full-rarity",Region("Rarity",card,.09f,.79f,.60f,.845f),"· COMMON ·",10,true,Ink,TextAlignmentOptions.Center);
             var illustration=Region("Illustration",card,.095f,.257f,.905f,.784f);Picture("full-art",Fill("Artwork",illustration,18),art["C01"]);Picture("full-inner",Fill("Painted inner border",illustration),art["full-inner-border"],false);
             Label("full-benefit",Region("Benefit",card,.11f,.17f,.89f,.265f),"Product income ×1.4",18,true,new Color32(48,99,46,255),TextAlignmentOptions.Center,serif);
-            Face(Region("Divider",card,.15f,.151f,.85f,.153f),new Color32(163,43,73,255));Label("full-flavor",Region("Flavor",card,.10f,.075f,.90f,.15f),"A brighter display. A busier shop.",12,false,Ink,TextAlignmentOptions.Center,serif);Label("",Region("Permanent",card,.12f,.03f,.88f,.071f),"· Permanent bonus ·",9,true,new Color32(158,126,74,255),TextAlignmentOptions.Center);
+            Face(Region("Divider",card,.15f,.151f,.85f,.153f),new Color32(163,43,73,255));Label("full-flavor",Region("Flavor",card,.10f,.075f,.90f,.15f),"A brighter display. A busier shop.",12,false,Ink,TextAlignmentOptions.Center,serif);Label("",Region("Permanent",card,.12f,.03f,.88f,.071f),"· Permanent bonus ·",10.5f,true,new Color32(110,75,30,255),TextAlignmentOptions.Center);
         }
         static void BuildReveal(Transform host)
         {
@@ -105,7 +108,10 @@ namespace RocketRaja.Editor
         }
         static void BuildToast(RectTransform safe)
         {
-            var toast=Bottom("Toast",safe,42,78);toast.offsetMin=new Vector2(17,toast.offsetMin.y);toast.offsetMax=new Vector2(-17,toast.offsetMax.y);Face(toast,new Color32(23,59,71,255),rounded);toast.gameObject.AddComponent<CanvasGroup>();Label("toast",Fill("Message",toast,7),"",12,true,Cream,TextAlignmentOptions.Center);ui.toast=toast.gameObject;toast.SetAsLastSibling();
+            var toast=Bottom("Toast",safe,42,78);toast.offsetMin=new Vector2(17,toast.offsetMin.y);toast.offsetMax=new Vector2(-17,toast.offsetMax.y);Face(toast,new Color32(23,59,71,255),rounded);
+            var group=toast.gameObject.AddComponent<CanvasGroup>();group.interactable=false;group.blocksRaycasts=false;
+            var canvas=toast.gameObject.AddComponent<Canvas>();canvas.overrideSorting=true;canvas.sortingOrder=300;
+            Label("toast",Fill("Message",toast,7),"",12,true,Cream,TextAlignmentOptions.Center);ui.toast=toast.gameObject;toast.SetAsLastSibling();
         }
     }
 }

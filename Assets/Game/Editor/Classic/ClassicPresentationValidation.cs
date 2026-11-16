@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using RocketRaja.Classic;
 using RocketRaja.Cloud;
@@ -19,19 +18,25 @@ namespace RocketRaja.Editor
     [InitializeOnLoad]
     public static class ClassicPresentationValidation
     {
-        const string Key="Classic.PresentationValidation",Folder="Documentation/Implementation/ClassicPresentation";
+        const string Key="Classic.PresentationValidation",StressKey=Key+".ReloadStress",Folder="Documentation/Implementation/ClassicPresentation";
         static readonly List<string> report=new List<string>(),errors=new List<string>();
         static ClassicPresentationValidation(){EditorApplication.playModeStateChanged+=Mode;}
         static void Mode(PlayModeStateChange state)
         {
             if(!SessionState.GetBool(Key,false))return;
-            if(state==PlayModeStateChange.EnteredPlayMode)Run();
-            if(state==PlayModeStateChange.EnteredEditMode){SessionState.EraseBool(Key);EditorSceneManager.OpenScene(ClassicProductionAuthoring.Bootstrap);}
+            if(state==PlayModeStateChange.EnteredPlayMode){if(SessionState.GetBool(StressKey,false))RunReloadStress();else Run();}
+            if(state==PlayModeStateChange.EnteredEditMode){SessionState.EraseBool(Key);SessionState.EraseBool(StressKey);EditorSceneManager.OpenScene(ClassicProductionAuthoring.Bootstrap);}
         }
         public static void Start()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit Mode required");
             Directory.CreateDirectory(Folder);SessionState.SetBool(Key,true);EditorSceneManager.playModeStartScene=null;
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);EditorApplication.EnterPlaymode();
+        }
+        public static void StartReloadStress()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit Mode required");
+            SessionState.SetBool(Key,true);SessionState.SetBool(StressKey,true);EditorSceneManager.playModeStartScene=null;
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);EditorApplication.EnterPlaymode();
         }
         static void Check(bool ok,string text){report.Add((ok?"PASS ":"FAIL ")+text);File.WriteAllLines(Folder+"/Validation.txt",report);if(!ok)throw new InvalidOperationException(text);}
@@ -46,11 +51,58 @@ namespace RocketRaja.Editor
         }
         static async Task ReturnGuest()
         {
-            App.OpenAccount();await Until(()=>UnityEngine.Object.FindFirstObjectByType<BootstrapController>());
-            var bootstrap=UnityEngine.Object.FindFirstObjectByType<BootstrapController>();
-            ((Button)typeof(BootstrapController).GetField("secondaryButton",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(bootstrap)).onClick.Invoke();await Home();
+            // The live game is local-only; simulate a restart of Main using the
+            // same disposable guest profile instead of the removed account menu.
+            if(!App.ui.driver.Command(e=>e.Save()))throw new InvalidOperationException("Could not save the disposable guest before reload");
+            var load=UnityEngine.SceneManagement.SceneManager.LoadSceneAsync("Main");
+            try{await Until(()=>load.isDone&&App&&App.Ready);}
+            catch(TimeoutException ex)
+            {
+                var app=App;var driver=app&&app.ui?app.ui.driver:null;var host=RedesignSessionHost.Instance;
+                throw new InvalidOperationException("Main reload timeout: loadDone="+load.isDone+", app="+(bool)app+", started="+(app&&app.StartupAttempted)+", ready="+(app&&app.Ready)+", driverInitialized="+(driver&&driver.Initialized)+", canMutate="+(driver&&driver.Session!=null&&driver.Session.CanMutate)+", recovery="+(driver?driver.RecoveryNotice:"no driver")+", dialog="+(app&&app.ui?app.ui.CurrentDialog:"none")+", hostReady="+(host&&host.Ready),ex);
+            }
+            await Home();
         }
         static PointerEventData Pointer(ClassicUI ui)=>new PointerEventData(EventSystem.current){pointerId=-1,button=PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(null,ui.tapTarget.transform.position)};
+        static async void RunReloadStress()
+        {
+            const string output="Logs/CodexUIReview/settings-reload-stress-20261116.txt";
+            var lines=new List<string>{"RUNNING: isolated guest settings and Main reload stress"};
+            Directory.CreateDirectory(Path.GetDirectoryName(output));File.WriteAllLines(output,lines);
+            errors.Clear();Application.logMessageReceived+=Log;
+            try
+            {
+                string root=Path.Combine(Path.GetTempPath(),"ClassicReloadStress-"+Guid.NewGuid().ToString("N"));
+                var auth=new ClassicProductionValidation.FixtureAuth();var cloud=new RedesignAccountPlayValidation.FixtureCloud();
+                var host=RedesignSessionHost.Ensure();
+                var coordinator=new RedesignAccountCoordinator(auth,cloud,RedesignRuntimeContent.Load(),root,"reload-stress",JsonUtility.ToJson,JsonUtility.FromJson<RedesignState>,JsonUtility.FromJson<SaveVersionHeader>,JsonUtility.ToJson,JsonUtility.FromJson<AccountCheckpoint>,()=>Time.realtimeSinceStartupAsDouble,()=>RedesignRuntimeDriver.Utc);
+                host.ConfigureFixture(coordinator,root);await host.ReturnToGuestAsync(false);host.EnterMain();await Home();
+                var ui=App.ui;ui.Handle("TutorialSkip","");ui.Open("Settings");
+                ui.Handle("Setting","music");ui.Handle("Setting","sound");ui.Handle("Setting","motion");
+                if(ui.Engine.State.music||ui.Engine.State.sound||!ui.Engine.State.reducedMotion)throw new InvalidOperationException("Settings did not change before reload");
+                for(int i=1;i<=10;i++)
+                {
+                    await ReturnGuest();ui=App.ui;
+                    if(ui.Engine.State.music||ui.Engine.State.sound||!ui.Engine.State.reducedMotion||ui.audioFeedback.music.isPlaying||!ui.audioFeedback.effects.mute||!ui.motion.reduced)
+                        throw new InvalidOperationException("Settings or presentation did not persist on reload "+i);
+                    lines.Add("PASS reload "+i+": ready, settings persisted, audio and motion applied");File.WriteAllLines(output,lines);
+                }
+                // Ambient time intentionally pauses under a modal; the keeper's response
+                // must still use that same clock once the modal closes.
+                ui.Open("Settings");ui.Handle("Setting","motion");await Task.Delay(1000);ui.Close();await Task.Delay(350);
+                ui.motion.NodKeeper();await Task.Delay(200);
+                if(Mathf.Abs(Mathf.DeltaAngle(0,ui.motion.keeper.localEulerAngles.z))<1)
+                    throw new InvalidOperationException("Keeper did not nod after the modal paused ambient motion");
+                ui.Handle("Setting","motion");await Task.Delay(150);ui.motion.NodKeeper();await Task.Delay(200);
+                if(Mathf.Abs(Mathf.DeltaAngle(0,ui.motion.keeper.localEulerAngles.z))>.01f)
+                    throw new InvalidOperationException("Reduced motion did not suppress the keeper nod");
+                lines.Add("PASS keeper nod after paused ambient motion, and suppression under reduced motion");
+                if(errors.Count!=0)throw new InvalidOperationException("Runtime errors: "+string.Join(" | ",errors));
+                lines.Add("PASS: 10 isolated settings reloads; no runtime errors. Profile: "+root);
+            }
+            catch(Exception ex){lines.Add("FAIL "+ex);lines.AddRange(errors);}
+            finally{Application.logMessageReceived-=Log;File.WriteAllLines(output,lines);EditorApplication.ExitPlaymode();}
+        }
         static async void Run()
         {
             report.Clear();errors.Clear();Application.logMessageReceived+=Log;
@@ -64,7 +116,10 @@ namespace RocketRaja.Editor
                 var ui=App.ui;var audio=ui.audioFeedback;ClassicImportQA.Viewport(360,540);await Task.Delay(500);
                 Check(ui.guidance&&ui.progression&&audio&&audio.music&&audio.effects,"Saved Classic guidance, artwork and audio bindings exist");
                 Check(ui.Engine.State.cash.CompareTo(Amount.Zero)==0&&ui.Engine.State.products.All(n=>n==0),"Native journey starts unboosted");
-                Check(ui.guidance.CurrentTopic=="buy-first","Contextual first purchase guidance");await Capture("Fresh-360x540");
+                Check(ui.tutorial&&ui.tutorial.Active&&ui.Engine.State.tutorial.note==TutorialNote.Welcome,"Fresh tutorial welcomes a new player");await Capture("Fresh-360x540");
+                var tutorialCash=ui.Engine.State.cash;int tutorialTapLevel=ui.Engine.State.tapLevel;var tutorialProducts=ui.Engine.State.products.ToArray();
+                ui.Handle("TutorialSkip","");ui.Refresh();
+                Check(!ui.tutorial.Active&&ui.guidance.CurrentTopic=="buy-first"&&ui.Engine.State.cash.CompareTo(tutorialCash)==0&&ui.Engine.State.tapLevel==tutorialTapLevel&&ui.Engine.State.products.SequenceEqual(tutorialProducts),"Skipping tutorial exposes contextual first purchase guidance without changing progress");
                 foreach(string route in new[]{"Home","Player","Products","Legacy","Shop"})
                 {
                     ui.SetTab(route);await Task.Delay(100);Canvas.ForceUpdateCanvases();ui.GetComponent<ClassicLayout>().Apply();
@@ -91,7 +146,7 @@ namespace RocketRaja.Editor
                 ui.SetTab("Legacy");Check(ui.cards.All(c=>!c.button.IsInteractable()),"Unowned Talent controls disabled");ui.SetTab("Home");
                 for(int run=0;run<2;run++)
                 {
-                    int quantity=1,steps=0;
+                    int quantity=int.MaxValue,steps=0;
                     while(!ui.Engine.PreviewPrestige().Eligible||ui.Engine.State.products.Any(p=>p==0)||Enumerable.Range(0,3).Any(i=>!ui.Engine.SkillOwned(i)))
                     {
                         if(++steps>6000)throw new InvalidOperationException("Native journey exceeded decision limit");
@@ -145,7 +200,8 @@ namespace RocketRaja.Editor
                 Check(ui.CurrentDialog=="Offline"&&ui.guidance.CurrentTopic=="return-play","Settled offline receipt presents contextual return guidance");
                 string receipt=ui.Engine.State.offline.id;ui.Handle("Tip","");await Capture("Return-guidance");ui.Handle("LearnTip","");await Task.Delay(250);ui.Handle("Offline","");await Task.Delay(250);
                 Check(ui.Engine.State.learnedTopics.Contains("return-play")&&!ui.Engine.State.offline.pending&&ui.Engine.State.offline.id==receipt,"Return guidance acknowledgment and Continue retain the single settled receipt");
-                ui.SetTab("Products");ui.Handle("Quantity","products");ui.Handle("Quantity","products");
+                ui.SetTab("Products");ui.Handle("Quantity","products");ui.Handle("Quantity","products");ui.Handle("Quantity","products");
+                Check(ui.textBindings.Single(b=>b.key=="quantity").text.text=="Buy ×100","Quantity selector displays x100 before the x100 purchase");
                 var hundred=ui.Engine.LevelQuote(0,100);ui.Engine.Advance(Amount.Ratio(hundred.cost,ui.Engine.NormalIncome())+.1);ui.Refresh();int ownedBefore=ui.Engine.State.products[0];ui.Handle("BuyLevels","0");
                 Check(ui.Engine.State.products[0]==ownedBefore+100,"Native x100 quantity commits the displayed count");
                 ui.Handle("Quantity","products");ui.Engine.Advance(1000);ui.Refresh();var max=ui.Engine.LevelQuote(0,int.MaxValue);ownedBefore=ui.Engine.State.products[0];ui.Handle("BuyLevels","0");

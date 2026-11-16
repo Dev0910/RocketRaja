@@ -76,12 +76,12 @@ namespace RocketRaja.Editor
             var rows = new List<ClassicAchievementRow>();
             foreach (var definition in RedesignAchievements.All)
             {
-                var card = Row(definition.Id, content, 90); StatisticsSkin(card.GetComponent<UnityEngine.UI.Image>(), row);
+                var card = Row(definition.Id, content, 144); StatisticsSkin(card.GetComponent<UnityEngine.UI.Image>(), row);
                 Picture("", Region("Achievement artwork", card, .012f, .08f, .208f, .93f), sprites[LedgerIcon(definition)]);
                 var name = Label("", Region("Title", card, .225f, .69f, .77f, .98f), definition.Title, 12, true);
                 LedgerText(name, 12, 10, TextAlignmentOptions.MidlineLeft);
-                var description = Label("", Region("Description", card, .225f, .405f, .626f, .71f), definition.Description, 9.5f, false, Muted);
-                LedgerText(description, 9.5f, 9, TextAlignmentOptions.TopLeft);
+                var description = Label("", Region("Description", card, .225f, .33f, .626f, .71f), definition.Description, 11.5f, false, Muted);
+                LedgerText(description, 11.5f, 10, TextAlignmentOptions.TopLeft);
                 var track = Region("Progress track", card, .225f, .255f, .618f, .325f);
                 Face(track, new Color32(218, 196, 145, 255), rounded);
                 var fill = Face(Fill("Fill", track, .5f), new Color32(207, 156, 43, 255), rounded);

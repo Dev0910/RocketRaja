@@ -16,7 +16,7 @@ namespace RocketRaja.Editor
         {
             var cash = Row("24-hour cash offer", content, 108);
             Label("", Region("Title", cash, .04f, .64f, .68f, .94f), "24 hours of cash", 15, true);
-            Label("shop-day-cash", Region("Reward", cash, .04f, .08f, .68f, .64f), "Current automatic income × 24 hours", 12);
+            Label("shop-day-cash", Region("Reward", cash, .04f, .08f, .68f, .64f), "Automatic income before temporary boosts", 12);
             Button(Region("Buy", cash, .71f, .15f, .97f, .85f), "BuyShopCash", "", "shop-cash-cost", "100 KK\nBuy cash");
             var profit = Row("24-hour double profits offer", content, 108);
             Label("", Region("Title", profit, .04f, .64f, .68f, .94f), "Double your profits", 15, true);

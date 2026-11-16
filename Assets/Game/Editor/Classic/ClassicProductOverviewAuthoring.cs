@@ -82,8 +82,8 @@ namespace RocketRaja.Editor
             Text("product-detail-name",name,"Phuljhari",24*S,serifTemplate,Ink);
             var level=New("Level",identity);Box(level,Vector2.zero,Vector2.one,new Vector2(128*S,37.7f*S),new Vector2(0,-49.5f*S));
             Text("product-detail-level",level,"Lvl : 75",19*S,boldTemplate,new Color32(91,104,113,255));
-            var subtitle=New("Signature",identity);Box(subtitle,Vector2.zero,Vector2.one,new Vector2(128*S,15*S),new Vector2(0,-79*S));
-            Text("product-subtitle",subtitle,"Signature I",12*S,boldTemplate,new Color32(99,120,138,255));
+            var subtitle=New("Signature",identity);Box(subtitle,Vector2.zero,Vector2.one,new Vector2(128*S,11*S),new Vector2(0,-79*S));
+            Text("product-subtitle",subtitle,"Signature I",14*S,boldTemplate,new Color32(57,91,115,255));
             Gap(content,16*S);
             var earnings=Row("Earnings",content,21*S);
             Text("product-earnings",earnings,"Earns ₹0 / second",14*S,serifTemplate,new Color32(72,99,58,255),TextAlignmentOptions.Center);
@@ -91,6 +91,7 @@ namespace RocketRaja.Editor
             Card(content,"Level milestone","product-milestone","Lvl 100 · profit ×4","product-progress","product-progress-label","Lvl 100","product-milestone-reward","Milestone reward","product-milestone-copy","Milestones apply automatically. Buy cash upgrades for boosts, then use Max to level up.");
             Gap(content,12*S);
             Card(content,"Product synergy","synergy-title","Next synergy bonus","synergy-progress","synergy-progress-label","2/8 products at Lvl 50","synergy-reward","All products: ×1 → another ×2","synergy-copy","Chakri (29), Rockets (12), Small crackers (5), Cracker strings (3), Aerial shots (1), Celebration boxes (1)");
+            AppendExactPrice(ui,view);
             ui.GetComponent<ClassicLayout>().infoRows=ui.GetComponent<ClassicLayout>().infoRows.Where(r=>r.layout&&!r.layout.transform.IsChildOf(old.transform)).ToArray();
             ui.guidance.rows=ui.guidance.rows.Where(r=>r.route!="ProductDetail").ToArray();
             // Shared touch padding expands these reference-sized controls to at least 48 logical units.
@@ -100,6 +101,29 @@ namespace RocketRaja.Editor
             EditorUtility.SetDirty(ui);EditorUtility.SetDirty(layout);EditorUtility.SetDirty(ui.guidance);
             EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
             return "Saved reviewed ProductDetail with complete inactive legacy root, live bindings, native cards and unchanged production canvas";
+        }
+
+        public static string AddSavedExactPrice()
+        {
+            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit Mode required");
+            var scene=SceneManager.GetSceneByPath("Assets/Scenes/Main.unity");if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open saved Main before adding product price details");
+            var owner=scene.GetRootGameObjects().Single(g=>g.name=="ClassicProductionCanvas").GetComponent<ClassicUI>();
+            if(!AppendExactPrice(owner,owner.dialogs.Single(v=>v.route=="ProductDetail")))return "Product price details already authored";
+            EditorUtility.SetDirty(owner);EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");
+            return "Saved Product Detail price control";
+        }
+
+        static bool AppendExactPrice(ClassicUI owner,ClassicView view)
+        {
+            if(view.scroll.content.Find("Exact price"))return false;
+            var training=owner.dialogs.Single(v=>v.route=="TapTraining");
+            var source=training.root.GetComponentsInChildren<ClassicControl>(true).Single(c=>c.action=="Exact"&&c.parameter=="tap");
+            var copy=Object.Instantiate(source.gameObject,view.scroll.content,false);copy.name="Exact price";copy.SetActive(true);
+            var control=copy.GetComponent<ClassicControl>();control.owner=owner;control.parameter="product";
+            copy.GetComponentInChildren<TMP_Text>(true).text="Price details";
+            var graphic=copy.GetComponent<Button>().targetGraphic;var layout=owner.GetComponent<ClassicLayout>();
+            if(graphic&&!layout.touchGraphics.Contains(graphic))layout.touchGraphics=layout.touchGraphics.Concat(new[]{graphic}).ToArray();
+            EditorUtility.SetDirty(layout);return true;
         }
 
         static void Card(Transform parent,string name,string headingKey,string heading,string fillKey,string labelKey,string progress,string rewardKey,string reward,string copyKey,string copy)
@@ -112,9 +136,9 @@ namespace RocketRaja.Editor
             var fill=New("Fill",track);Stretch(fill,0);var f=Image(fill,ui.imageBindings.First(b=>b.key==fillKey).image.sprite,new Color32(69,183,173,255));f.type=UnityEngine.UI.Image.Type.Filled;f.fillMethod=UnityEngine.UI.Image.FillMethod.Horizontal;f.fillOrigin=0;f.fillAmount=.5f;ImageBinding(fillKey,f);
             var label=New("Progress label",bar);Box(label,Vector2.zero,Vector2.one,new Vector2(7*S,0),new Vector2(-7*S,0));var t=Text(labelKey,label,progress,12*S,boldTemplate,new Color32(255,251,233,255),TextAlignmentOptions.Right);t.enableAutoSizing=true;t.fontSizeMin=8*S;t.fontSizeMax=12*S;
             Gap(card,10*S);var r=Row("Reward",card,18.2f*S);Text(rewardKey,r,reward,14*S,boldTemplate,Muted,TextAlignmentOptions.Center);Gap(card,8*S);
-            var paragraph=New("Explanation",card);var p=Text(copyKey,paragraph,copy,12*S,bodyTemplate,Ink,TextAlignmentOptions.TopLeft);p.lineSpacing=3*S;p.overflowMode=TextOverflowModes.Overflow;
+            var paragraph=New("Explanation",card);var p=Text(copyKey,paragraph,copy,16*S,bodyTemplate,Ink,TextAlignmentOptions.TopLeft);p.lineSpacing=3*S;p.overflowMode=TextOverflowModes.Overflow;
             p.rectTransform.SetParent(card,false);p.name="Explanation";Object.DestroyImmediate(paragraph.gameObject);
-            var minimum=p.gameObject.GetComponent<LayoutElement>()??p.gameObject.AddComponent<LayoutElement>();minimum.minHeight=36*S;
+            var minimum=p.gameObject.GetComponent<LayoutElement>()??p.gameObject.AddComponent<LayoutElement>();minimum.minHeight=48*S;
         }
         static TMP_Text Text(string key,RectTransform rect,string value,float size,TMP_Text template,Color color,TextAlignmentOptions alignment=TextAlignmentOptions.Left)
         {

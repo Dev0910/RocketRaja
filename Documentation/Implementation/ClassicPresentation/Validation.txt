@@ -1,14 +1,45 @@
 PASS Saved Classic guidance, artwork and audio bindings exist
 PASS Native journey starts unboosted
-PASS Contextual first purchase guidance
+PASS Fresh tutorial welcomes a new player
+PASS Skipping tutorial exposes contextual first purchase guidance without changing progress
 PASS 48-unit minimum touch bounds on short-screen Home
 PASS 48-unit minimum touch bounds on short-screen Player
 PASS 48-unit minimum touch bounds on short-screen Products
 PASS 48-unit minimum touch bounds on short-screen Legacy
 PASS 48-unit minimum touch bounds on short-screen Shop
 PASS Acknowledged topic is saved and not repeated
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
+PASS Manual taps fund the first product
 PASS Manual first purchase emits one purchase cue
-PASS First ownership introduces counter taps
+PASS Opening manual taps already introduced the counter
 PASS Dragging the counter never earns cash
 PASS Stationary counter tap earns once with one cue
 PASS Modal blocks underlying gameplay tap
@@ -65,6 +96,7 @@ PASS Background pauses music and stops effects
 PASS Foreground resumes one music source
 PASS Settled offline receipt presents contextual return guidance
 PASS Return guidance acknowledgment and Continue retain the single settled receipt
+PASS Quantity selector displays x100 before the x100 purchase
 PASS Native x100 quantity commits the displayed count
 PASS Native Max quantity commits the exact affordable count
 PASS Passive affordability refresh updates button appearance
@@ -80,4 +112,4 @@ PASS Saved decoration layers match stage 4
 PASS Saved decoration layers match stage 5
 PASS Saved component count and fixed 64-particle pool remain constant across scene cycles
 PASS No runtime errors during native unboosted journey and presentation checks
-Temporary earned profile: C:\Users\Dev\AppData\Local\Temp\ClassicPresentation-ad1d10e835ac459b843c0e3f6a864518. Clock advanced by test only; no cash, ownership or reward fields seeded.
+Temporary earned profile: C:\Users\Dev\AppData\Local\Temp\ClassicPresentation-d3e1c47db19e4960b766073454cbd143. Clock advanced by test only; no cash, ownership or reward fields seeded.

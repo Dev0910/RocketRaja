@@ -73,7 +73,13 @@ namespace RocketRaja.Classic
             if(t.Has(TutorialProgress.AchievementOffered)&&!t.Has(TutorialProgress.AchievementDone))return TutorialNote.Achievement;
             return TutorialNote.None;
         }
-        public void GoToGoal() {if(Available)Route(Goal());}
+        public void GoToGoal()
+        {
+            if(!Available)return;
+            var goal=Goal();
+            if(goal==TutorialNote.None){ui.SetTab(ui.Engine.State.tutorial.Has(TutorialProgress.TalentDone)?"Legacy":"Player");return;}
+            Route(goal);
+        }
         public void RepeatTip()
         {
             if(!Available)return;

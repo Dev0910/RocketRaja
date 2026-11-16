@@ -46,7 +46,9 @@ namespace RocketRaja.Editor
             Text(title, 27, 22, TextAlignmentOptions.Center, Ink); title.font = serif; title.fontStyle = FontStyles.Bold;
             var subtitle = (RectTransform)header.Find("Subtitle");
             Box(subtitle, Vector2.zero, Vector2.one, new Vector2(12, 5), new Vector2(-12, -48));
-            Text(subtitle.Find("Copy").GetComponent<TMP_Text>(), 11, 10, TextAlignmentOptions.Center, Muted);
+            var subtitleCopy = subtitle.Find("Copy").GetComponent<TMP_Text>();
+            Text(subtitleCopy, 11, 10, TextAlignmentOptions.Center, Muted);
+            ui.textBindings = ui.textBindings.Where(b => b.key != "skills-subtitle").Concat(new[] { new ClassicTextBinding { key = "skills-subtitle", text = subtitleCopy } }).ToArray();
             var close = (RectTransform)header.Find("Close");
             Box(close, Vector2.one, Vector2.one, new Vector2(-54, -54), new Vector2(-6, -6));
             DecorativeButton(close, ui, 22);
@@ -105,7 +107,7 @@ namespace RocketRaja.Editor
                 var effect = r.Find("Effect").GetComponent<TMP_Text>();
                 CopyBox(effect.rectTransform, 66, 50, 90, 32); Text(effect, 10, 9, TextAlignmentOptions.TopLeft, Ink);
                 var timing = r.Find("Timing").GetComponent<TMP_Text>();
-                CopyBox(timing.rectTransform, 66, 86, 9, 17); Text(timing, 8, 7.5f, TextAlignmentOptions.TopLeft, Muted);
+                CopyBox(timing.rectTransform, 66, 86, 9, 17); Text(timing, 12, 10, TextAlignmentOptions.TopLeft, new Color32(53, 88, 121, 255));
                 var activate = (RectTransform)r.Find("Activate");
                 Box(activate, Vector2.one, Vector2.one, new Vector2(-83, -56), new Vector2(-7, -8));
                 DecorativeButton(activate, ui, 11);
@@ -113,6 +115,8 @@ namespace RocketRaja.Editor
                 Box(details, Vector2.one, Vector2.one, new Vector2(-83, -104), new Vector2(-7, -56));
                 var detailLabel = details.GetComponentInChildren<TMP_Text>(true);
                 Text(detailLabel, 10, 10, TextAlignmentOptions.Center, Ink); detailLabel.fontStyle = FontStyles.Underline;
+                detailLabel.rectTransform.offsetMin = new Vector2(detailLabel.rectTransform.offsetMin.x, 12);
+                detailLabel.rectTransform.offsetMax = new Vector2(detailLabel.rectTransform.offsetMax.x, -4);
                 details.GetComponent<ClassicControl>().htmlStyle = 3;
                 details.GetComponent<Image>().color = Color.clear;
                 var clock = ui.skillClocks.Single(c => c.index == i && c.effect);

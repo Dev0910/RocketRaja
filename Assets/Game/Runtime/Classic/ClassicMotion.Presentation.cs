@@ -28,7 +28,7 @@ namespace RocketRaja.Classic
         readonly string[] skillStates=new string[3];
         float ambientTime;bool focused=true;Color hintColor;
         float keeperNodAt=-10;
-        public void NodKeeper(){if(!reduced)keeperNodAt=Time.unscaledTime;}
+        public void NodKeeper(){if(!reduced)keeperNodAt=ambientTime;}
         static readonly Color[][] Palettes={new[]{Hex(0xf2c56d),Hex(0xfff0bd),Hex(0xe5a359),Hex(0x7cbab0)},new[]{Hex(0xdf95c4),Hex(0xffe8bd),Hex(0xa977c7)},new[]{Hex(0xffdc79),Hex(0xf49752),Hex(0xfff1bc)}};
         static Color Hex(int n)=>new Color32((byte)(n>>16),(byte)(n>>8),(byte)n,255);
         void InitializePresentation()

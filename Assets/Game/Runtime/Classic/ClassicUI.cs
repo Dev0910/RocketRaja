@@ -71,7 +71,7 @@ namespace RocketRaja.Classic
         readonly List<ClassicControl> controls=new List<ClassicControl>();
         int quantity=int.MaxValue,tapQuantity=int.MaxValue,product,skill,selectedCard,pack,page;
         string search="",view="Available",category="All",lastRevision="";
-        float refreshAt;bool closing,initialized;
+        float refreshAt,noticeUntil;bool closing,initialized;
         CashBatchQuote batch;FameQuote prestige;ClassicDrawQuote five;TalentDrawQuote one;
         static readonly string[] SkillNames={"Festival Rush","Helping Hands","Bulk Order"};
         static readonly int[] Quantities={1,10,100,int.MaxValue};
@@ -97,25 +97,43 @@ namespace RocketRaja.Classic
         void Update()
         {
             if(!initialized)return;offlineAds.Tick();if(Time.unscaledTime>=refreshAt){refreshAt=Time.unscaledTime+.1f;Refresh();}
+            if(toast&&toast.activeSelf&&Time.unscaledTime>=noticeUntil)toast.SetActive(false);
             if(Input.GetKeyDown(KeyCode.Escape)){if(stack.Count>0)Close();else SetTab("Home");}
         }
         void Text(string key,string value){if(texts.TryGetValue(key,out var t)&&t.text!=value)t.text=value;}
         void Picture(string key,Sprite value){if(images.TryGetValue(key,out var image))image.sprite=value;}
         static string Cash(Amount value)=>"₹"+value;
         static string Count(Natural n)=>RedesignCardCopy.Count(n);
+        static string DisplayStoreName(string value)
+        {
+            if(string.IsNullOrEmpty(value))return "DIWALI DUKAAN";
+            return GameState.TryStoreName(value,out var name)?name:GameState.StoreNameUpdateRequired;
+        }
         void Enable(string action,string parameter,bool enabled)
         {
-            foreach(var control in controls)if(control.action==action&&control.parameter==parameter){var b=control.GetComponent<Button>();b.interactable=enabled;if(b.targetGraphic is Image img&&control.action!="Card"){if(control.htmlStyle>0)SetButtonSkin(b,enabled);else img.sprite=enabled?blueButton:disabledButton;}}
+            foreach(var control in controls)if(control.action==action&&control.parameter==parameter){var b=control.GetComponent<Button>();b.interactable=enabled;if(b.targetGraphic is Image img&&control.action!="Card"){if(control.htmlStyle>0)SetButtonSkin(b,enabled);else {img.sprite=enabled?blueButton:disabledButton;control.SetAvailabilityText(enabled);}}}
         }
         // Transient banners are disabled; retain this entry point for existing callers.
         public void Notice(string message){if(toast)toast.SetActive(false);}
-        bool Command(Func<RedesignEngine,bool> action){if(!driver.Command(action)){Notice(driver.RecoveryNotice??"This action is unavailable. Your progress has not changed.");return false;}return true;}
+        public void ErrorNotice(string message)
+        {
+            if(!toast)return;
+            Text("toast",message);
+            noticeUntil=Time.unscaledTime+4;
+            toast.SetActive(true);
+        }
+        bool Command(Func<RedesignEngine,bool> action){if(!driver.Command(action)){ErrorNotice(driver.RecoveryNotice??"This action is unavailable. Your progress has not changed.");return false;}return true;}
         public void SetTab(string tab)
         {
             if (!driver.Initialized || !driver.Session.CanMutate) return;
             if(!panels.Any(v=>v.route==tab))return;CloseAll();CurrentTab=tab;
             foreach(var v in panels){motion.ResetView(v.root.transform);v.root.SetActive(v.route==tab);}
-            for(int i=0;i<navigation.Length;i++)((Image)navigation[i].targetGraphic).sprite=blueButton;
+            for(int i=0;i<navigation.Length;i++)
+            {
+                ((Image)navigation[i].targetGraphic).sprite=blueButton;
+                bool selected=panels[i+1].route==tab;var marker=navigation[i].transform.Find("Selected indicator");if(marker)marker.gameObject.SetActive(selected);
+                var label=navigation[i].transform.Find("Label");if(label&&label.TryGetComponent<TMP_Text>(out var text))text.color=selected?new Color32(255,216,110,255):new Color32(255,244,219,255);
+            }
             tapTarget.gameObject.SetActive(true);driver.Session.GameplayInputEnabled=true;motion.dialogOpen=false;
             var active=panels.First(v=>v.route==tab);Refresh();motion.Enter((RectTransform)active.root.transform,0,14);
             motion.Content(active.scroll?(RectTransform)active.scroll.transform:(RectTransform)active.root.transform);
@@ -128,7 +146,7 @@ namespace RocketRaja.Classic
             if (!driver.Initialized || !driver.Session.CanMutate) return;
             var parts=route.Split(':');route=parts[0];if(parts.Length>1&&int.TryParse(parts[1],out int value)){if(route=="ProductDetail")product=value;if(route=="SkillDetail")skill=value;if(route=="CardDetail")selectedCard=value;}
             if(panels.Any(v=>v.route==route)){SetTab(route);return;}
-            var next=dialogs.FirstOrDefault(v=>v.route==route);if(next==null){Notice("This view is unavailable.");return;}
+            var next=dialogs.FirstOrDefault(v=>v.route==route);if(next==null){ErrorNotice("This view is unavailable.");return;}
             if(closing)return;
             if(stack.Contains(next))
             {
@@ -212,7 +230,7 @@ namespace RocketRaja.Classic
             string revision=Engine.State.commandRevision.digits;
             switch(action)
             {
-                case "TutorialObjective":if(tutorial && tutorial.Active)tutorial.GoToGoal();else Open("Products");break;
+                case "TutorialObjective":if(tutorial && tutorial.Active)tutorial.GoToGoal();else OpenHomeProductGoal();break;
                 case "TutorialResume":CloseAll();SetTab("Home");if(tutorial)tutorial.RepeatTip();break;
                 case "TutorialTip":if(tutorial && tutorial.Active)tutorial.RepeatTip();else Open("TutorialHelp");break;
                 case "TutorialSkip":if(!Engine.TutorialActive || Command(e=>e.SkipTutorial())){CloseAll();SetTab("Home");}break;
@@ -233,7 +251,7 @@ namespace RocketRaja.Classic
                 case "BuyShopCash":if(Command(e=>e.BuyShopCash()))Notice("24 hours of cash collected");break;
                 case "BuyShopProfit":if(Command(e=>e.BuyShopProfit()))Notice("Double profits active for 24 hours");break;
                 case "Tab":SetTab(CurrentTab==arg?"Home":arg);if(audioFeedback)audioFeedback.Feedback("navigate");break;
-                case "Navigate":{string previous=CurrentDialog;Open(arg);if(audioFeedback&&previous!=CurrentDialog)audioFeedback.Feedback("open");break;}
+                case "Navigate":{if(arg=="Exact")exactSelection="overview";string previous=CurrentDialog;Open(arg);if(audioFeedback&&previous!=CurrentDialog)audioFeedback.Feedback("open");break;}
                 case "Exact":exactSelection=arg;Open("Exact");break;
                 case "Close":if(audioFeedback&&stack.Count>0)audioFeedback.Feedback("close");Close();break;
                 case "Card":if(int.TryParse(arg,out selectedCard)&&!Engine.State.cardLevels[selectedCard].IsZero)Open("CardDetail");break;
@@ -257,9 +275,9 @@ namespace RocketRaja.Classic
                 case "Info":if(guidance)guidance.OpenTopic(arg);break;
                 case "Page":page=Math.Max(0,page+(arg=="next"?1:-1));RefreshCatalogue();break;
                 case "Filter":if(arg=="view")view=view=="Available"?"Upcoming":view=="Upcoming"?"Owned":view=="Owned"?"Full":"Available";else category=category=="All"?"Products":category=="Products"?"Tapping":category=="Tapping"?"Skills":category=="Skills"?"Shop":"All";page=0;RefreshCatalogue();break;
-                case "Purchase":if(!isolatedPreview){Notice("Store purchases are not available yet. No payment was started.");break;}pack=int.Parse(arg);Open("Purchase");break;
+                case "Purchase":if(!isolatedPreview){ErrorNotice("Store purchases are not available yet. No payment was started.");break;}pack=int.Parse(arg);Open("Purchase");break;
                 case "PurchaseResult":PurchaseOutcome(arg);break;
-                case "Retry":if(driver.RetrySaving()){CloseAll();SetTab("Home");Notice("Saving recovered");}else Notice(driver.RecoveryNotice??"Still unavailable. Your saved progress is retained.");break;
+                case "Retry":if(driver.RetrySaving()){CloseAll();SetTab("Home");Notice("Saving recovered");}else ErrorNotice(driver.RecoveryNotice??"Still unavailable. Your saved progress is retained.");break;
                 case "Account":break;
                 case "RecoveryExit":CloseAll();Open("RecoveryExit");break;
             }
@@ -272,10 +290,22 @@ namespace RocketRaja.Classic
         }
         void Draw(int count)
         {
-            bool success;
-            if(count==5){if(five==null||!Engine.CanCommitDrawFive(five))five=Engine.QuoteDrawFive();success=five!=null&&Command(e=>e.DrawFive(five));if(success)five=null;}
-            else{bool credit=!Engine.State.freeCredits.IsZero;if(one==null||one.UseCredit!=credit||!Engine.CanCommitDraw(one))one=Engine.QuoteDraw(credit);success=one!=null&&Command(e=>e.Draw(one));if(success)one=null;}
-            if(success)Open("DrawReveal");else Notice("Not enough resources, or a saved card result is still pending.");
+            if(count==5)
+            {
+                if(five==null||!Engine.CanCommitDrawFive(five))five=Engine.QuoteDrawFive();
+                if(five==null){ErrorNotice("Not enough resources, or a saved card result is still pending.");return;}
+                if(!Command(e=>e.DrawFive(five)))return;
+                five=null;
+            }
+            else
+            {
+                bool credit=!Engine.State.freeCredits.IsZero;
+                if(one==null||one.UseCredit!=credit||!Engine.CanCommitDraw(one))one=Engine.QuoteDraw(credit);
+                if(one==null){ErrorNotice("Not enough resources, or a saved card result is still pending.");return;}
+                if(!Command(e=>e.Draw(one)))return;
+                one=null;
+            }
+            Open("DrawReveal");
         }
         void StartReveal()
         {
@@ -291,7 +321,7 @@ namespace RocketRaja.Classic
         void PurchaseOutcome(string result)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(!isolatedPreview||!driver.IsDisposableGuest){Notice("Store purchases are not available yet.");return;}
+            if(!isolatedPreview||!driver.IsDisposableGuest){ErrorNotice("Store purchases are not available yet.");return;}
             if(!Engine.State.HasDevelopmentShop&&!Command(e=>e.EnableDevelopmentShop(DevelopmentShopState.Namespace)))return;
             string id=Engine.State.developmentShop.status=="pending"?Engine.State.developmentShop.operationId:null;
             if(id==null&&!Command(e=>{id=e.BeginDevelopmentPurchase(e.Data.Packs[pack].id);return id!=null;}))return;
@@ -299,7 +329,7 @@ namespace RocketRaja.Classic
             var outcome=result=="delivered"?DevelopmentPurchaseOutcome.Delivered:result=="cancelled"?DevelopmentPurchaseOutcome.Cancelled:DevelopmentPurchaseOutcome.Failed;
             if(Command(e=>e.ResolveDevelopmentPurchase(id,outcome))){CloseAll();SetTab("Shop");Notice("Development purchase "+result+". No real payment.");if(result=="delivered")motion.Success((RectTransform)texts["shop-kk"].transform.parent,0,22);}
 #else
-            Notice("Store verification is unavailable in this importer scene.");
+            ErrorNotice("Store verification is unavailable in this importer scene.");
 #endif
         }
         void AccountAction(string action) { } // Removed serialized preview action.
