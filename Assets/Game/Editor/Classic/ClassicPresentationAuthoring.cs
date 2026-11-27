@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using RocketRaja.Classic;
+using RocketRaja.Core;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -26,6 +27,7 @@ namespace RocketRaja.Editor
             blue=ui.blueButton;ivory=ui.ivoryButton;row=Sprite("Ivory Row Frame");rounded=AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
             if(!ui.guidance)AuthorClassicGuidance();
             if(!ui.progression)AuthorClassicProgression();
+            ConnectStallLooks(ui, ui.transform.Find("SafeArea/Shop"));
             // Use a word on this new reader's close action: it stays legible on the smallest screen.
             var guidanceDialog=ui.dialogs.Single(v=>v.route=="Guidance");
             var close=guidanceDialog.window.Find("Header/Close").GetComponentInChildren<TMP_Text>();close.text="Back";close.fontSize=12;
@@ -52,7 +54,7 @@ namespace RocketRaja.Editor
             var guide=ui.gameObject.AddComponent<ClassicGuidance>();ui.guidance=guide;guide.ui=ui;
             var topics=JsonUtility.FromJson<ClassicGuideManifest>(File.ReadAllText("UI Builder/HTML/Redesign/guidance-topics.json")).topics.ToList();
             var catalogue=topics.Single(t=>t.id=="catalogue-filters");catalogue.brief="The next ten are ready in Player.";
-            catalogue.body="Player shows the next ten eligible cash upgrades. Each row states its effect and price. Buy directly, or open the catalogue to search and filter. These upgrades need only cash and their listed run requirements, never Fame or completed prestiges.";
+            catalogue.body="Player shows the next ten eligible cash upgrades. Each row states its effect and price. Buy directly, or open the catalogue to search and filter. These upgrades need only cash and their listed run requirements.";
             var batch=topics.Single(t=>t.id=="buy-all");batch.title="Buy affordable upgrades";batch.brief="Buy All spends cash on eligible upgrades.";
             batch.body="Player's Buy All immediately buys affordable eligible cash upgrades in price order. In the catalogue, Review Buy All shows the scoped list before purchase. Neither buys product levels or Talent, nor spends KK.";
             topics.Single(t=>t.id=="buy-first").brief="Tap to earn your first rupees, then stock Phuljhari.";
@@ -91,18 +93,19 @@ namespace RocketRaja.Editor
             var p=ui.gameObject.AddComponent<ClassicProgression>();ui.progression=p;p.ui=ui;
             p.appearances=AssetDatabase.LoadAssetAtPath<RedesignProductArt>(BuildRedesignUI.ProductArtPath);
             // ProductArtPath belongs to the existing art authoring module; never recrop at runtime.
-            if(!p.appearances||p.appearances.appearances.Length!=32||p.appearances.appearances.Any(s=>!s))throw new InvalidOperationException("Missing four-look product art");
+            if(!p.appearances||p.appearances.appearances.Length!=8*RedesignEngine.ProductAppearanceCount||p.appearances.appearances.Any(s=>!s))throw new InvalidOperationException("Missing level-based product art");
             p.shelves=ui.shelfProducts.Select(g=>g.GetComponent<Image>()).ToArray();
             p.rows=ui.products.Select(r=>r.artFrame.GetComponentsInChildren<Image>(true).First(i=>ui.productArt.Contains(i.sprite))).ToArray();
-            var world=ui.transform.Find("SafeArea/Shop");var root=Fill("Earned Classic decorations",world);root.SetSiblingIndex(1);
+            var world=ui.transform.Find("SafeArea/Shop");var root=Fill("Earned Classic decorations",world);
             var shop=root.gameObject.AddComponent<RedesignShopVisuals>();p.shop=shop;shop.layers=new GameObject[5];
             for(int i=0;i<5;i++){var layer=Fill(RedesignShopVisuals.Names[i+1],root);shop.layers[i]=layer.gameObject;}
-            Decoration("garland",shop.layers[0].transform,.10f,.63f,.90f,.69f);
-            Decoration("lantern",shop.layers[1].transform,.006f,.35f,.079f,.61f);
-            Decoration("lantern",shop.layers[1].transform,.925f,.35f,.998f,.61f);
-            Decoration("apron",shop.layers[2].transform,.11f,.106f,.79f,.22f);
-            Decoration("bunting",shop.layers[3].transform,.15f,.77f,.90f,.84f);
-            Decoration("crest",shop.layers[4].transform,.46f,.205f,.58f,.28f);
+            Decoration("garland",shop.layers[0].transform);
+            Decoration("lantern",shop.layers[1].transform);
+            Decoration("lantern",shop.layers[1].transform);
+            Decoration("apron",shop.layers[2].transform);
+            Decoration("bunting",shop.layers[3].transform);
+            Decoration("crest",shop.layers[4].transform);
+            PositionOpenShelvesDecorations(shop);
             p.summary=world.Find("Tap invitation").GetComponentInChildren<TMP_Text>(true);
             var stats=ui.dialogs.Single(v=>v.route=="Statistics");var info=Info(stats.scroll.content,"Your decorations","","",150);shop.progress=info.Find("Body").GetComponent<TMP_Text>();
         }
@@ -123,11 +126,11 @@ namespace RocketRaja.Editor
             target.progression.summary=label;target.motion.tapHint=invitation;target.motion.tapHintFace=face;
             target.toast.SetActive(false);
         }
-        static void Decoration(string key,Transform parent,float x0,float y0,float x1,float y1)
+        static void Decoration(string key,Transform parent)
         {
             var sprite=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/RedesignUI/Art/Decoration "+key+".asset");
             if(!sprite)throw new InvalidOperationException("Missing decoration "+key);
-            Picture("",Region(key,parent,x0,y0,x1,y1),sprite,false);
+            Picture("",Fill(key,parent),sprite,false);
         }
     }
 }

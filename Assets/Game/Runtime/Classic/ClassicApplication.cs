@@ -87,7 +87,7 @@ namespace RocketRaja.Classic
                 if (ui.CurrentDialog == "") ui.Open("DrawReveal");
                 return;
             }
-            if (state.offline.pending && state.offline.id != shownReceipt && ui.CurrentDialog == "")
+            if (state.offline.HasPendingPopup && state.offline.id != shownReceipt && ui.CurrentDialog == "")
             {
                 shownReceipt = state.offline.id;
                 ui.Open("Offline");

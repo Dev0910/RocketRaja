@@ -69,15 +69,15 @@ namespace RocketRaja.Classic
                 Text("stats-earned",Cash(s.eligibleEarnings));Text("stats-sales",Cash(e.NormalIncome())+" /s");
                 Text("stats-taps",Count(s.manualTaps));Text("stats-payout",Cash(e.TapPayout()));
                 Text("stats-upgrades",s.upgrades.Count+" / 1,000");Text("stats-prestiges",Count(s.completedPrestiges));
-                Text("stats-fame",Count(s.fame));Text("stats-discoveries",s.UniqueCount+" / 1,000");
+                Text("stats-discoveries",s.UniqueCount+" / 1,000");
                 Text("stats-cards",s.cardLevels.Count(n=>!n.IsZero)+" / 28");Text("stats-earned-lifetime",Cash(s.lifetimeEarnings));
             }
             if(texts.ContainsKey("stats-run-values"))
             {
                 Text("stats-run","Earned this run\nNormal sales\nManual taps\nTap payout\nOwned upgrades");
                 Text("stats-run-values",Cash(s.eligibleEarnings)+"\n"+Cash(e.NormalIncome())+"/sec\n"+Count(s.manualTaps)+"\n"+Cash(e.TapPayout())+"\n"+s.upgrades.Count+" / 1,000");
-                Text("stats-lifetime","Prestiges\nFame\nDiscovered upgrades\nTalent cards\nLifetime earnings");
-                Text("stats-lifetime-values",Count(s.completedPrestiges)+"\n"+Count(s.fame)+"\n"+s.UniqueCount+" / 1,000\n"+s.cardLevels.Count(n=>!n.IsZero)+" / 28\n"+Cash(s.lifetimeEarnings));
+                Text("stats-lifetime","Prestiges\nDiscovered upgrades\nTalent cards\nLifetime earnings");
+                Text("stats-lifetime-values",Count(s.completedPrestiges)+"\n"+s.UniqueCount+" / 1,000\n"+s.cardLevels.Count(n=>!n.IsZero)+" / 28\n"+Cash(s.lifetimeEarnings));
                 Text("stats-shop","Products stocked\nShop name");Text("stats-shop-values",s.products.Count(n=>n>0)+" / 8\n"+DisplayStoreName(s.storeName));
             }
             if(exactSelection=="tap"||exactSelection=="product")
@@ -103,7 +103,13 @@ namespace RocketRaja.Classic
                 if(clock.track){clock.track.enabled=!locked;clock.track.color=cooldown?new Color32(127,137,143,255):new Color32(142,107,51,255);}
                 if(clock.disc)clock.disc.color=cooldown||locked?new Color32(102,115,128,255):clock.statusBadge&&i>0?new Color32(242,211,139,255):new Color32(23,76,123,255);
                 if(clock.statusBadge){clock.statusBadge.color=cooldown||locked?new Color32(231,228,217,255):new Color32(251,227,170,255);clock.status.color=cooldown||locked?new Color32(89,102,109,255):new Color32(117,81,30,255);}
-                if(clock.artwork){clock.artwork.sprite=locked?lockArt:skillArt[i];clock.artwork.material=cooldown||locked?undiscoveredMaterial:null;clock.artwork.color=cooldown?new Color(1,1,1,.65f):Color.white;}
+                if(clock.artwork)
+                {
+                    clock.artwork.sprite=locked?lockArt:skillArt[i];
+                    bool showingKeeper=motion.ShowsKeeperSkill(clock.artwork);
+                    clock.artwork.material=!showingKeeper&&(cooldown||locked)?undiscoveredMaterial:null;
+                    clock.artwork.color=!showingKeeper&&cooldown?new Color(1,1,1,.65f):Color.white;
+                }
                 if(clock.activate)clock.activate.interactable=driver.Session.CanMutate&&state=="READY";
                 if(clock.actionLabel)clock.actionLabel.text=active?"Active":cooldown?TimeLabel(Math.Ceiling(s.readyAt[i]-s.now)):locked?"Locked":"Activate";
                 if(clock.effect)clock.effect.text=SkillEffect(i);

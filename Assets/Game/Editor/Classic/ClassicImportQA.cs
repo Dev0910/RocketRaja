@@ -32,7 +32,8 @@ namespace RocketRaja.Editor
             var income=(RectTransform)home.Find("Income");income.sizeDelta=new Vector2(income.sizeDelta.x,77);income.anchoredPosition=new Vector2(0,88);
             var skills=(RectTransform)home.Find("Skills");skills.sizeDelta=new Vector2(0,82);
             var circle=AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            foreach(var image in skills.GetComponentsInChildren<Image>(true))if(image.name=="Skill disc"||image.name=="Ready glow"){image.sprite=circle;image.type=Image.Type.Simple;}
+            var skillCircle = BuildClassicUI.LoadSkillCircle();
+            foreach(var image in skills.GetComponentsInChildren<Image>(true))if(image.name=="Skill disc"||image.name=="Ready glow"){image.sprite=skillCircle;image.type=Image.Type.Simple;}
             var tap=ui.transform.Find("SafeArea/Panels/Player/Scroll/Viewport/Content/Salesmanship/Train").GetComponent<ClassicControl>();tap.action="BuyLevels";tap.parameter="-1";
             const string materialPath="Assets/Game/ClassicUI/Undiscovered.mat";
             var material=AssetDatabase.LoadAssetAtPath<Material>(materialPath);if(!material){material=new Material(Shader.Find("UI/Classic Grayscale"));AssetDatabase.CreateAsset(material,materialPath);}ui.undiscoveredMaterial=material;

@@ -125,12 +125,18 @@ namespace RocketRaja.Editor
                 balanceState.eligibleEarnings = balanceState.target;
                 ui.InvalidateQuotes(); ui.SetTab("Player"); ui.Open("Prestige");
                 await System.Threading.Tasks.Task.Delay(700); Canvas.ForceUpdateCanvases();
-                var fameLabel = ui.textBindings.Single(b => b.key == "fame").text;
-                var prestigeLabel = ui.textBindings.Single(b => b.key == "prestige-copy").text;
-                Check(fameLabel.text.Contains("products ×") && fameLabel.text.Contains("taps ×"), "Player shows separate product and tap Fame bonuses");
-                Check(prestigeLabel.text.Contains("Products ×") && prestigeLabel.text.Contains("taps ×"), "Prestige review shows both resulting Fame bonuses");
-                fameLabel.ForceMeshUpdate(); prestigeLabel.ForceMeshUpdate();
-                Check(!fameLabel.isTextOverflowing && !prestigeLabel.isTextOverflowing, "Fame and prestige bonus labels fit the saved UI");
+                var perks = ui.textBindings.Single(b => b.key == "prestige-perks").text;
+                var products = ui.textBindings.Single(b => b.key == "prestige-product-income").text;
+                var taps = ui.textBindings.Single(b => b.key == "prestige-tap-earnings").text;
+                var quote = ui.Engine.PreviewPrestige();
+                Check(perks.text.Contains("Products ×") && perks.text.Contains("taps ×"), "Player shows separate product and tap bonuses");
+                Check(products.text == "×" + quote.ResultingIncomeMultiplier && taps.text == "×" + quote.ResultingTapIncomeMultiplier,
+                    "Prestige review shows both resulting bonuses");
+                foreach (var label in new[] { perks, products, taps })
+                {
+                    label.ForceMeshUpdate();
+                    Check(!label.isTextOverflowing, "Prestige bonus label fits: " + label.text);
+                }
                 ScreenCapture.CaptureScreenshot(Path.GetFullPath("Temp/tap-balance-prestige.png"));
                 File.WriteAllLines(Report, checks);
                 SessionState.SetFloat(Key + ".exit", (float)EditorApplication.timeSinceStartup + 1);
@@ -179,9 +185,12 @@ namespace RocketRaja.Editor
                 Check(Mathf.Abs(ui.products[1].progress.fillAmount - expected[i]) < .001f && Mathf.Abs(ui.imageBindings.Single(b => b.key == "product-progress").image.fillAmount - expected[i]) < .001f, "Tile and popup agree at level " + levels[i]);
             }
             ui.Engine.State.products = Enumerable.Repeat(50, 8).ToArray(); ui.Engine.State.products[7] = 49; ui.Refresh();
-            Check(ui.textBindings.Single(b => b.key == "synergy-progress-label").text.text == "7/8 products at Lvl 50" && ui.textBindings.Single(b => b.key == "synergy-copy").text.text.Contains("Celebration boxes (49)"), "Synergy identifies the final product below its shared threshold");
+            ui.Handle("Info", "product-levels");
+            Check(ui.CurrentDialog == "Guidance" && ui.guidance.body.text.Contains("Celebration boxes (49)"), "Product info identifies the final product below the synergy threshold");
+            ui.Close();
+            Check(ui.textBindings.Single(b => b.key == "synergy-progress-label").text.text == "7/8 at Lv 50", "Synergy shows how many products met the target");
             ui.Engine.State.products[7] = 50; ui.Refresh();
-            Check(ui.textBindings.Single(b => b.key == "synergy-progress-label").text.text == "0/8 products at Lvl 100" && ui.textBindings.Single(b => b.key == "synergy-reward").text.text.Contains("×2"), "Synergy displays the earned multiplier and advances to the next threshold");
+            Check(ui.textBindings.Single(b => b.key == "synergy-progress-label").text.text == "0/8 at Lv 100" && ui.textBindings.Single(b => b.key == "synergy-reward").text.text == "×2 all products", "Synergy advances to the next threshold and shows its reward");
             ui.Engine.State.products = new int[8]; ui.Engine.State.cash = new RocketRaja.Core.Amount(1, 12); ui.Handle("BuyLevels", "0");
             Check(ui.Engine.State.products[0] == 1, "Stock shelf buys one initial level even with Max selected");
             ui.Handle("BuyLevels", "0"); Check(ui.Engine.State.products[0] > 1, "The next purchase upgrades with Max");

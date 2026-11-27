@@ -38,7 +38,7 @@ namespace RocketRaja.Editor
             foreach (var dialog in ui.dialogs) dialog.root.SetActive(false);
             ui.toast.SetActive(false);
             ui.textBindings.Single(b=>b.key=="cash").text.text="₹—";
-            foreach(var key in new[]{"home-income","home-tap","home-goal","fame","legacy-kk","shop-kk"})
+            foreach(var key in new[]{"home-income","home-tap","home-goal","prestige-perks","legacy-kk","shop-kk"})
                 ui.textBindings.Single(b=>b.key==key).text.text="—";
             for(int i=0;i<3;i++)
             {

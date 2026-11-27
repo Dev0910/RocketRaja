@@ -45,6 +45,21 @@ static partial class Program
         if (globalAt >= 0) EconomyBalance.CardGlobalGainOverride = double.Parse(args[globalAt + 1], System.Globalization.CultureInfo.InvariantCulture);
         if (!double.IsNaN(EconomyBalance.CardGlobalGainOverride) && (!double.IsFinite(EconomyBalance.CardGlobalGainOverride) || EconomyBalance.CardGlobalGainOverride <= 0)) throw new ArgumentException("Invalid card global gain");
         if (args.Contains("--export-only")) return;
+        if (args.Contains("--patron-checks")) { BazaarPatronChecks(catalog); return; }
+        if (args.Contains("--daily-ad-checks")) { DailyAdChecks(catalog); return; }
+        if (args.Contains("--daily-login-checks")) { DailyLoginChecks(catalog); return; }
+        if (args.Contains("--rocket-courier-checks")) { RocketCourierChecks(catalog); return; }
+        if (args.Contains("--achievement-checks"))
+        {
+            AchievementChecks(catalog);
+            SkillProjectionChecks(catalog);
+            OfflineTimelineChecks(catalog);
+            BazaarPatronChecks(catalog);
+            DailyAdChecks(catalog);
+            DailyLoginChecks(catalog);
+            RocketCourierChecks(catalog);
+            return;
+        }
         if (args.Contains("--card-experiment-checks")) { CardExperimentChecks(catalog); return; }
         if (args.Contains("--tap-matrix")) { TapBalanceMatrix(catalog, args); return; }
         if (args.Contains("--fit-tap-targets")) { FitTapTargets(catalog, args); return; }
@@ -68,6 +83,10 @@ static partial class Program
         RebalanceChecks(catalog);
         EngineChecks(catalog);
         OfflineTimelineChecks(catalog);
+        BazaarPatronChecks(catalog);
+        DailyAdChecks(catalog);
+        DailyLoginChecks(catalog);
+        RocketCourierChecks(catalog);
         NativeAdChecks(catalog).GetAwaiter().GetResult();
         AchievementChecks(catalog);
         CloudChecks(catalog).GetAwaiter().GetResult();

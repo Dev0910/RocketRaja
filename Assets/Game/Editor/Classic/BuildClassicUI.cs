@@ -53,6 +53,7 @@ namespace RocketRaja.Editor
             ui.cardArt=data.Cards.Select(c=>art[c.id]).ToArray();ui.miniFrames=new[]{art["folk-common"],art["folk-rare"],art["folk-legendary"]};
             ui.outerFrames=new[]{art["full-outer-border"],art["full-rare-outer"],art["full-legendary-outer"]};ui.innerFrames=new[]{art["full-inner-border"],art["full-rare-inner"],art["full-legendary-inner"]};
             ui.textBindings=texts.ToArray();ui.imageBindings=images.ToArray();ui.dialogs=views.ToArray();
+            ClassicKeeperAnimationAuthoring.ConfigurePresentation(ui);
             if(!scene.GetRootGameObjects().Any(g=>g.GetComponent<EventSystem>())){var es=new GameObject("Classic EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));Undo.RegisterCreatedObjectUndo(es,"Author Classic input");SceneManager.MoveGameObjectToScene(es,scene);}
             foreach(var panel in ui.panels)panel.root.SetActive(panel.route=="Home");foreach(var dialog in ui.dialogs)dialog.root.SetActive(false);ui.toast.SetActive(false);
             Canvas.ForceUpdateCanvases();foreach(var t in root.GetComponentsInChildren<RedesignSavedText>(true))t.ForceMeshUpdate(true,true);
@@ -63,6 +64,9 @@ namespace RocketRaja.Editor
             ClassicProductionAuthoring.Integrate();
             ClassicAchievementStagesAuthoring.Author();
             ClassicRedDotAuthoring.Author();
+            RefinePrestigePopup();
+            RefineOfflineStorageDial();
+            RefineProductLookPreview();
             var saved=SceneManager.GetSceneByPath(ScenePath).GetRootGameObjects().Single(g=>g.name==RootName);
             Selection.activeGameObject=saved;Debug.Log("CLASSIC_UI_SAVED objects="+saved.GetComponentsInChildren<Transform>(true).Length+" dialogs="+saved.GetComponent<ClassicUI>().dialogs.Length);
         }
@@ -153,7 +157,7 @@ namespace RocketRaja.Editor
         static void Height(RectTransform r,float height){var el=r.gameObject.AddComponent<LayoutElement>();el.minHeight=height;el.preferredHeight=height;r.sizeDelta=new Vector2(r.sizeDelta.x,height);}
         static RectTransform Row(string name,Transform parent,float height=66){var r=New(name,parent);Height(r,height);Face(r,Color.white,row);r.gameObject.AddComponent<CanvasGroup>();return r;}
         static RectTransform List(Transform parent,string name){var r=New(name,parent);r.anchorMin=new Vector2(0,1);r.anchorMax=Vector2.one;r.pivot=new Vector2(.5f,1);r.sizeDelta=Vector2.zero;var l=r.gameObject.AddComponent<VerticalLayoutGroup>();l.padding=new RectOffset(9,9,7,12);l.spacing=7;l.childControlHeight=true;l.childControlWidth=true;l.childForceExpandHeight=false;l.childForceExpandWidth=true;r.gameObject.AddComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;return r;}
-        static ScrollRect Scroll(RectTransform rect,out RectTransform content){var viewport=Fill("Viewport",rect);viewport.gameObject.AddComponent<RectMask2D>();Face(viewport,new Color(1,1,1,.001f),null,true);content=List(viewport,"Content");var scroll=rect.gameObject.AddComponent<ScrollRect>();scroll.viewport=viewport;scroll.content=content;scroll.horizontal=false;scroll.vertical=true;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=24;AddScrollIndicator(scroll);return scroll;}
+        static ScrollRect Scroll(RectTransform rect,out RectTransform content,bool showIndicator=true){var viewport=Fill("Viewport",rect);viewport.gameObject.AddComponent<RectMask2D>();Face(viewport,new Color(1,1,1,.001f),null,true);content=List(viewport,"Content");var scroll=rect.gameObject.AddComponent<ScrollRect>();scroll.viewport=viewport;scroll.content=content;scroll.horizontal=false;scroll.vertical=true;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=24;if(showIndicator)AddScrollIndicator(scroll);return scroll;}
         static void AddScrollIndicator(ScrollRect scroll)
         {
             if(scroll.verticalScrollbar)return;
@@ -163,21 +167,29 @@ namespace RocketRaja.Editor
             var bar=track.gameObject.AddComponent<Scrollbar>();bar.transition=Selectable.Transition.None;bar.handleRect=handle;bar.targetGraphic=thumb;bar.direction=Scrollbar.Direction.BottomToTop;bar.interactable=false;
             scroll.verticalScrollbar=bar;scroll.verticalScrollbarVisibility=ScrollRect.ScrollbarVisibility.AutoHide;
         }
+        internal static bool UsesScrollIndicator(string route)
+        {
+            switch (route)
+            {
+                case "Player":
+                case "Products":
+                case "Legacy":
+                case "Shop":
+                case "Achievements":
+                case "Prestige":
+                case "Offline":
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
         public static int AddSavedScrollIndicators()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before authoring scroll indicators");
             var scene=SceneManager.GetSceneByPath(ScenePath);if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open the saved Main scene before authoring scroll indicators");
             var owner=scene.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();int added=0;
-            foreach(var view in owner.panels.Concat(owner.dialogs))if(view.scroll&&!view.scroll.verticalScrollbar){AddScrollIndicator(view.scroll);EditorUtility.SetDirty(view.scroll);added++;}
-            if(added>0){EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");}
-            return added;
-        }
-        public static int AddSavedNavigationIndicators()
-        {
-            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Stop Play before authoring navigation indicators");
-            var scene=SceneManager.GetSceneByPath(ScenePath);if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open the saved Main scene before authoring navigation indicators");
-            var owner=scene.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();int added=0;
-            foreach(var button in owner.navigation)if(!button.transform.Find("Selected indicator")){AddNavigationIndicator((RectTransform)button.transform);added++;}
+            foreach(var view in owner.panels.Concat(owner.dialogs))if(UsesScrollIndicator(view.route)&&view.scroll&&view.scroll.enabled&&!view.scroll.verticalScrollbar){AddScrollIndicator(view.scroll);EditorUtility.SetDirty(view.scroll);added++;}
             if(added>0){EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");}
             return added;
         }

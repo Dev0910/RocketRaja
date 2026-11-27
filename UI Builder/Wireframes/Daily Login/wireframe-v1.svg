@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="990" viewBox="0 0 880 990" role="img" aria-labelledby="title desc">
+<title id="title">Rocket Raja Daily Login wireframe</title>
+<desc id="desc">Two versions of a seven-day calendar. Each shows Monday through Saturday in two rows of three and a full-width Sunday reward. Wednesday can be collected and Tuesday can be recovered with a rewarded ad.</desc>
+<style>
+text {font-family:'Segoe UI',Arial,sans-serif;fill:#203a38}
+.boardTitle{font-size:30px;font-weight:750}.caption{font-size:18px;font-weight:700}
+.phoneIcon{font-size:23px}.cash{font-size:23px;font-weight:750}.caps{font-size:11px;font-weight:700}
+.stall{font-size:15px;font-weight:700}.smallBold{font-size:12px;font-weight:700}
+.heading{font-size:24px;font-weight:750}.normal{font-size:14px}
+.tileDay{font-size:14px;font-weight:700}.tileAmount{font-size:16px;font-weight:750}
+.bigAmount{font-size:23px;font-weight:750}.small{font-size:12px;fill:#475b52}
+.missed{font-size:12px;font-weight:700;fill:#755019}.detailTitle{font-size:15px;font-weight:700}
+.button{font-size:14px;font-weight:700;fill:#fffaeb}.footer{font-size:12px;font-weight:600;fill:#40564c}
+</style>
+<rect x="0" y="0" width="880" height="990" rx="0" fill="#f2f0e9"/>
+<text x="32" y="49" class="boardTitle">Daily Login</text>
+<text x="32" y="94" class="caption">Collect today’s reward</text>
+<text x="458" y="94" class="caption">Recover a missed day</text>
+<g id="today" transform="translate(32 115)">
+<rect x="0" y="0" width="390" height="844" rx="23" fill="#efe5d2" stroke="#50605e" stroke-width="2"/>
+<rect x="1" y="1" width="388" height="425" rx="22" fill="#86979c"/>
+<rect x="12" y="12" width="42" height="42" rx="7" fill="#dbe5e3" stroke="#4f676d" stroke-width="1"/>
+<text x="33" y="42" class="phoneIcon" text-anchor="middle">⚙</text>
+<text x="195" y="39" class="cash" text-anchor="middle">₹12.4K</text>
+<text x="195" y="58" class="caps" text-anchor="middle">CASH BALANCE</text>
+<rect x="12" y="66" width="42" height="42" rx="7" fill="#f5e5bc" stroke="#4f676d" stroke-width="1"/>
+<rect x="23" y="76" width="20" height="18" rx="3" fill="#f9f3df" stroke="#4f676d" stroke-width="1.3"/>
+<path d="M23 81h20 M28 73v6 M38 73v6" stroke="#4f676d" stroke-width="1.6"/>
+<rect x="8" y="116" width="374" height="302" rx="10" fill="#b5a593" stroke="#5e5144" stroke-width="1"/>
+<rect x="36" y="128" width="318" height="35" rx="6" fill="#cfc0a6" stroke="#827461" stroke-width="1"/>
+<text x="195" y="150" class="stall" text-anchor="middle">DIWALI DUKAAN</text>
+<rect x="28" y="229" width="334" height="8" rx="2" fill="#8d7861"/>
+<rect x="43" y="190" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="125" y="190" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="207" y="190" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="289" y="190" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="28" y="333" width="334" height="8" rx="2" fill="#8d7861"/>
+<rect x="43" y="294" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="125" y="294" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="207" y="294" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="289" y="294" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="115" y="412" width="160" height="32" rx="7" fill="#f5e3ad" stroke="#776c59" stroke-width="1"/>
+<text x="195" y="434" class="caps" text-anchor="middle">TAP TO EARN</text>
+<rect x="11" y="589" width="368" height="86" rx="7" fill="#faf1dd" stroke="#a7a193" stroke-width="1"/>
+<text x="24" y="614" class="caps">AUTOMATIC SALES</text>
+<text x="24" y="639" class="cash">₹870/sec</text>
+<circle cx="62" cy="715" r="24" fill="#cbd6d3" stroke="#6d7d7c"/>
+<text x="62" y="753" class="smallBold" text-anchor="middle">Rush</text>
+<circle cx="195" cy="715" r="24" fill="#cbd6d3" stroke="#6d7d7c"/>
+<text x="195" y="753" class="smallBold" text-anchor="middle">Helping Hands</text>
+<circle cx="328" cy="715" r="24" fill="#cbd6d3" stroke="#6d7d7c"/>
+<text x="328" y="753" class="smallBold" text-anchor="middle">Bulk Order</text>
+<rect x="6" y="783" width="87" height="53" rx="7" fill="#dbe2db" stroke="#7a8782" stroke-width="1"/>
+<text x="49.5" y="815" class="smallBold" text-anchor="middle">Player</text>
+<rect x="103" y="783" width="87" height="53" rx="7" fill="#dbe2db" stroke="#7a8782" stroke-width="1"/>
+<text x="146.5" y="815" class="smallBold" text-anchor="middle">Products</text>
+<rect x="200" y="783" width="87" height="53" rx="7" fill="#dbe2db" stroke="#7a8782" stroke-width="1"/>
+<text x="243.5" y="815" class="smallBold" text-anchor="middle">Legacy</text>
+<rect x="297" y="783" width="87" height="53" rx="7" fill="#dbe2db" stroke="#7a8782" stroke-width="1"/>
+<text x="340.5" y="815" class="smallBold" text-anchor="middle">Shop</text>
+<rect x="1" y="1" width="388" height="842" rx="22" fill="#1d2c33" opacity=".64"/>
+<g id="today-calendar">
+<rect x="18" y="173" width="354" height="501" rx="14" fill="#fcf8ee" stroke="#55726d" stroke-width="1.5"/>
+<rect x="20" y="175" width="350" height="53" rx="12" fill="#dce9e2"/>
+<rect x="20" y="212" width="350" height="16" rx="0" fill="#dce9e2"/>
+<text x="34" y="208" class="heading">Daily Login</text>
+<circle cx="341" cy="201" r="16" fill="#f8fbf8" stroke="#647c75"/>
+<path d="M336 196l10 10m0-10l-10 10" fill="none" stroke="#415d58" stroke-width="1.6" stroke-linecap="round"/>
+<text x="34" y="251" class="normal">Collect today for free.</text>
+<text x="34" y="270" class="normal">Missed a day? Watch an ad to recover it.</text>
+<g id="today-mon" data-day="Mon" data-state="collected">
+<rect x="34" y="287" width="100" height="76" rx="8" fill="#edf3e9" stroke="#a6a99a" stroke-width="1"/>
+<text x="46" y="307" class="tileDay">Mon</text>
+<text x="122" y="307" class="smallBold" text-anchor="middle">✓</text>
+<path d="M55 322 l9 8 -9 8 -9 -8z" fill="#f1d99c" stroke="#847451" stroke-width="1.15"/>
+<path d="M51 330 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="71" y="335" class="tileAmount">5 KK</text>
+<text x="46" y="352" class="small">Collected</text>
+</g>
+<g id="today-tue" data-day="Tue" data-state="missed">
+<rect x="145" y="287" width="100" height="76" rx="8" fill="#fdf0d9" stroke="#a6a99a" stroke-width="1"/>
+<text x="157" y="307" class="tileDay">Tue</text>
+<text x="233" y="307" class="smallBold" text-anchor="middle"></text>
+<path d="M166 322 l9 8 -9 8 -9 -8z" fill="#f1d99c" stroke="#847451" stroke-width="1.15"/>
+<path d="M162 330 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="182" y="335" class="tileAmount">8 KK</text>
+<text x="157" y="352" class="missed">Missed</text>
+</g>
+<g id="today-wed" data-day="Wed" data-state="today">
+<rect x="256" y="287" width="100" height="76" rx="8" fill="#e7f1eb" stroke="#315b53" stroke-width="2.35"/>
+<text x="268" y="307" class="tileDay">Wed</text>
+<text x="344" y="307" class="smallBold" text-anchor="middle"></text>
+<path d="M277 322 l9 8 -9 8 -9 -8z" fill="#f1d99c" stroke="#847451" stroke-width="1.15"/>
+<path d="M273 330 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="293" y="335" class="tileAmount">10 KK</text>
+<text x="268" y="352" class="small">Today</text>
+</g>
+<g id="today-thu" data-day="Thu" data-state="upcoming">
+<rect x="34" y="372" width="100" height="76" rx="8" fill="#f3f0e7" stroke="#a6a99a" stroke-width="1"/>
+<text x="46" y="392" class="tileDay">Thu</text>
+<text x="122" y="392" class="smallBold" text-anchor="middle"></text>
+<path d="M55 407 l9 8 -9 8 -9 -8z" fill="#e7e3d8" stroke="#847451" stroke-width="1.15"/>
+<path d="M51 415 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="71" y="420" class="tileAmount">12 KK</text>
+<text x="46" y="437" class="small">Upcoming</text>
+</g>
+<g id="today-fri" data-day="Fri" data-state="upcoming">
+<rect x="145" y="372" width="100" height="76" rx="8" fill="#f3f0e7" stroke="#a6a99a" stroke-width="1"/>
+<text x="157" y="392" class="tileDay">Fri</text>
+<text x="233" y="392" class="smallBold" text-anchor="middle"></text>
+<path d="M166 407 l9 8 -9 8 -9 -8z" fill="#e7e3d8" stroke="#847451" stroke-width="1.15"/>
+<path d="M162 415 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="182" y="420" class="tileAmount">15 KK</text>
+<text x="157" y="437" class="small">Upcoming</text>
+</g>
+<g id="today-sat" data-day="Sat" data-state="upcoming">
+<rect x="256" y="372" width="100" height="76" rx="8" fill="#f3f0e7" stroke="#a6a99a" stroke-width="1"/>
+<text x="268" y="392" class="tileDay">Sat</text>
+<text x="344" y="392" class="smallBold" text-anchor="middle"></text>
+<path d="M277 407 l9 8 -9 8 -9 -8z" fill="#e7e3d8" stroke="#847451" stroke-width="1.15"/>
+<path d="M273 415 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="293" y="420" class="tileAmount">20 KK</text>
+<text x="268" y="437" class="small">Upcoming</text>
+</g>
+<g id="today-sun" data-day="Sun" data-state="upcoming">
+<rect x="34" y="457" width="322" height="76" rx="8" fill="#f7edda" stroke="#b8a376" stroke-width="1.2"/>
+<path d="M63 486 l9 8 -9 8 -9 -8z" fill="#f1d99c" stroke="#847451" stroke-width="1.15"/>
+<path d="M59 494 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="84" y="486" class="tileDay">Sunday</text>
+<text x="84" y="508" class="small">Upcoming</text>
+<text x="286" y="502" class="bigAmount" text-anchor="middle">30 KK</text>
+</g>
+<rect x="34" y="548" width="322" height="76" rx="8" fill="#eaf1eb" stroke="#c2d0c6" stroke-width="1"/>
+<text x="47" y="575" class="detailTitle">Wednesday reward</text>
+<text x="47" y="600" class="normal">10 Kaju Katli</text>
+<rect x="230" y="562" width="115" height="48" rx="7" fill="#285850"/>
+<text x="287" y="592" class="button" text-anchor="middle">Collect</text>
+<text x="195" y="649" class="footer" text-anchor="middle">Resets Monday at 00:00 UTC</text>
+</g></g>
+<g id="recovery" transform="translate(458 115)">
+<rect x="0" y="0" width="390" height="844" rx="23" fill="#efe5d2" stroke="#50605e" stroke-width="2"/>
+<rect x="1" y="1" width="388" height="425" rx="22" fill="#86979c"/>
+<rect x="12" y="12" width="42" height="42" rx="7" fill="#dbe5e3" stroke="#4f676d" stroke-width="1"/>
+<text x="33" y="42" class="phoneIcon" text-anchor="middle">⚙</text>
+<text x="195" y="39" class="cash" text-anchor="middle">₹12.4K</text>
+<text x="195" y="58" class="caps" text-anchor="middle">CASH BALANCE</text>
+<rect x="12" y="66" width="42" height="42" rx="7" fill="#f5e5bc" stroke="#4f676d" stroke-width="1"/>
+<rect x="23" y="76" width="20" height="18" rx="3" fill="#f9f3df" stroke="#4f676d" stroke-width="1.3"/>
+<path d="M23 81h20 M28 73v6 M38 73v6" stroke="#4f676d" stroke-width="1.6"/>
+<rect x="8" y="116" width="374" height="302" rx="10" fill="#b5a593" stroke="#5e5144" stroke-width="1"/>
+<rect x="36" y="128" width="318" height="35" rx="6" fill="#cfc0a6" stroke="#827461" stroke-width="1"/>
+<text x="195" y="150" class="stall" text-anchor="middle">DIWALI DUKAAN</text>
+<rect x="28" y="229" width="334" height="8" rx="2" fill="#8d7861"/>
+<rect x="43" y="190" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="125" y="190" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="207" y="190" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="289" y="190" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="28" y="333" width="334" height="8" rx="2" fill="#8d7861"/>
+<rect x="43" y="294" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="125" y="294" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="207" y="294" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="289" y="294" width="33" height="32" rx="5" fill="#d6c3a6" stroke="#857257" stroke-width="1"/>
+<rect x="115" y="412" width="160" height="32" rx="7" fill="#f5e3ad" stroke="#776c59" stroke-width="1"/>
+<text x="195" y="434" class="caps" text-anchor="middle">TAP TO EARN</text>
+<rect x="11" y="589" width="368" height="86" rx="7" fill="#faf1dd" stroke="#a7a193" stroke-width="1"/>
+<text x="24" y="614" class="caps">AUTOMATIC SALES</text>
+<text x="24" y="639" class="cash">₹870/sec</text>
+<circle cx="62" cy="715" r="24" fill="#cbd6d3" stroke="#6d7d7c"/>
+<text x="62" y="753" class="smallBold" text-anchor="middle">Rush</text>
+<circle cx="195" cy="715" r="24" fill="#cbd6d3" stroke="#6d7d7c"/>
+<text x="195" y="753" class="smallBold" text-anchor="middle">Helping Hands</text>
+<circle cx="328" cy="715" r="24" fill="#cbd6d3" stroke="#6d7d7c"/>
+<text x="328" y="753" class="smallBold" text-anchor="middle">Bulk Order</text>
+<rect x="6" y="783" width="87" height="53" rx="7" fill="#dbe2db" stroke="#7a8782" stroke-width="1"/>
+<text x="49.5" y="815" class="smallBold" text-anchor="middle">Player</text>
+<rect x="103" y="783" width="87" height="53" rx="7" fill="#dbe2db" stroke="#7a8782" stroke-width="1"/>
+<text x="146.5" y="815" class="smallBold" text-anchor="middle">Products</text>
+<rect x="200" y="783" width="87" height="53" rx="7" fill="#dbe2db" stroke="#7a8782" stroke-width="1"/>
+<text x="243.5" y="815" class="smallBold" text-anchor="middle">Legacy</text>
+<rect x="297" y="783" width="87" height="53" rx="7" fill="#dbe2db" stroke="#7a8782" stroke-width="1"/>
+<text x="340.5" y="815" class="smallBold" text-anchor="middle">Shop</text>
+<rect x="1" y="1" width="388" height="842" rx="22" fill="#1d2c33" opacity=".64"/>
+<g id="recovery-calendar">
+<rect x="18" y="173" width="354" height="501" rx="14" fill="#fcf8ee" stroke="#55726d" stroke-width="1.5"/>
+<rect x="20" y="175" width="350" height="53" rx="12" fill="#dce9e2"/>
+<rect x="20" y="212" width="350" height="16" rx="0" fill="#dce9e2"/>
+<text x="34" y="208" class="heading">Daily Login</text>
+<circle cx="341" cy="201" r="16" fill="#f8fbf8" stroke="#647c75"/>
+<path d="M336 196l10 10m0-10l-10 10" fill="none" stroke="#415d58" stroke-width="1.6" stroke-linecap="round"/>
+<text x="34" y="251" class="normal">Collect today for free.</text>
+<text x="34" y="270" class="normal">Missed a day? Watch an ad to recover it.</text>
+<g id="recovery-mon" data-day="Mon" data-state="collected">
+<rect x="34" y="287" width="100" height="76" rx="8" fill="#edf3e9" stroke="#a6a99a" stroke-width="1"/>
+<text x="46" y="307" class="tileDay">Mon</text>
+<text x="122" y="307" class="smallBold" text-anchor="middle">✓</text>
+<path d="M55 322 l9 8 -9 8 -9 -8z" fill="#f1d99c" stroke="#847451" stroke-width="1.15"/>
+<path d="M51 330 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="71" y="335" class="tileAmount">5 KK</text>
+<text x="46" y="352" class="small">Collected</text>
+</g>
+<g id="recovery-tue" data-day="Tue" data-state="missed">
+<rect x="145" y="287" width="100" height="76" rx="8" fill="#fdf0d9" stroke="#315b53" stroke-width="2.35"/>
+<text x="157" y="307" class="tileDay">Tue</text>
+<text x="233" y="307" class="smallBold" text-anchor="middle"></text>
+<path d="M166 322 l9 8 -9 8 -9 -8z" fill="#f1d99c" stroke="#847451" stroke-width="1.15"/>
+<path d="M162 330 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="182" y="335" class="tileAmount">8 KK</text>
+<text x="157" y="352" class="missed">Missed</text>
+</g>
+<g id="recovery-wed" data-day="Wed" data-state="today">
+<rect x="256" y="287" width="100" height="76" rx="8" fill="#e7f1eb" stroke="#a6a99a" stroke-width="1"/>
+<text x="268" y="307" class="tileDay">Wed</text>
+<text x="344" y="307" class="smallBold" text-anchor="middle"></text>
+<path d="M277 322 l9 8 -9 8 -9 -8z" fill="#f1d99c" stroke="#847451" stroke-width="1.15"/>
+<path d="M273 330 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="293" y="335" class="tileAmount">10 KK</text>
+<text x="268" y="352" class="small">Today</text>
+</g>
+<g id="recovery-thu" data-day="Thu" data-state="upcoming">
+<rect x="34" y="372" width="100" height="76" rx="8" fill="#f3f0e7" stroke="#a6a99a" stroke-width="1"/>
+<text x="46" y="392" class="tileDay">Thu</text>
+<text x="122" y="392" class="smallBold" text-anchor="middle"></text>
+<path d="M55 407 l9 8 -9 8 -9 -8z" fill="#e7e3d8" stroke="#847451" stroke-width="1.15"/>
+<path d="M51 415 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="71" y="420" class="tileAmount">12 KK</text>
+<text x="46" y="437" class="small">Upcoming</text>
+</g>
+<g id="recovery-fri" data-day="Fri" data-state="upcoming">
+<rect x="145" y="372" width="100" height="76" rx="8" fill="#f3f0e7" stroke="#a6a99a" stroke-width="1"/>
+<text x="157" y="392" class="tileDay">Fri</text>
+<text x="233" y="392" class="smallBold" text-anchor="middle"></text>
+<path d="M166 407 l9 8 -9 8 -9 -8z" fill="#e7e3d8" stroke="#847451" stroke-width="1.15"/>
+<path d="M162 415 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="182" y="420" class="tileAmount">15 KK</text>
+<text x="157" y="437" class="small">Upcoming</text>
+</g>
+<g id="recovery-sat" data-day="Sat" data-state="upcoming">
+<rect x="256" y="372" width="100" height="76" rx="8" fill="#f3f0e7" stroke="#a6a99a" stroke-width="1"/>
+<text x="268" y="392" class="tileDay">Sat</text>
+<text x="344" y="392" class="smallBold" text-anchor="middle"></text>
+<path d="M277 407 l9 8 -9 8 -9 -8z" fill="#e7e3d8" stroke="#847451" stroke-width="1.15"/>
+<path d="M273 415 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="293" y="420" class="tileAmount">20 KK</text>
+<text x="268" y="437" class="small">Upcoming</text>
+</g>
+<g id="recovery-sun" data-day="Sun" data-state="upcoming">
+<rect x="34" y="457" width="322" height="76" rx="8" fill="#f7edda" stroke="#b8a376" stroke-width="1.2"/>
+<path d="M63 486 l9 8 -9 8 -9 -8z" fill="#f1d99c" stroke="#847451" stroke-width="1.15"/>
+<path d="M59 494 l4 -3.5 4 3.5 -4 3.5z" fill="none" stroke="#847451" stroke-width=".8"/>
+<text x="84" y="486" class="tileDay">Sunday</text>
+<text x="84" y="508" class="small">Upcoming</text>
+<text x="286" y="502" class="bigAmount" text-anchor="middle">30 KK</text>
+</g>
+<rect x="34" y="548" width="322" height="76" rx="8" fill="#eaf1eb" stroke="#c2d0c6" stroke-width="1"/>
+<text x="47" y="575" class="detailTitle">Recover Tuesday</text>
+<text x="47" y="600" class="normal">8 Kaju Katli</text>
+<rect x="230" y="562" width="115" height="48" rx="7" fill="#285850"/>
+<rect x="241" y="580" width="19" height="14" rx="3" fill="#264b51" stroke="#efd790" stroke-width="1.15"/>
+<path d="M248 583.5 l6 3.5 -6 3.5z" fill="#fff2c8"/>
+<text x="299" y="592" class="button" text-anchor="middle">Watch ad</text>
+<text x="195" y="649" class="footer" text-anchor="middle">Resets Monday at 00:00 UTC</text>
+</g></g>
+</svg>

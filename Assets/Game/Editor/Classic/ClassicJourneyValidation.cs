@@ -73,7 +73,7 @@ namespace RocketRaja.Editor
                     Check(e.BuyLevels(0,1)&&e.ProductAppearance(0)==0&&e.State.UniqueCount==unique,"Rebuild starts with basic art and retains discovery count");
                     var first=data.AppearanceUpgrade(0,1);int oldUnique=e.State.UniqueCount;
                     e.Advance(Amount.Ratio(e.UpgradeCost(first),e.NormalIncome())+.01);
-                    Check(e.BuyUpgrade(first)&&e.State.UniqueCount==oldUnique&&e.ProductAppearance(0)==1,"Signature repurchase changes run art without counting a new discovery");
+                    Check(e.BuyUpgrade(first)&&e.State.UniqueCount==oldUnique&&e.ProductAppearance(0)==0,"Signature repurchase retains basic art and the existing discovery count");
                 }
                 File.WriteAllText(Path.Combine(root,"earned-after-two-prestiges.json"),JsonUtility.ToJson(e.State,true));
                 log.Add("Earned checkpoint: "+root);

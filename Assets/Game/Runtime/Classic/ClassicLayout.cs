@@ -17,10 +17,46 @@ namespace RocketRaja.Classic
         RectTransform nextDisplay;
         RectTransform cashLabel,shopName,cashCaption;
         Vector2 cashMin,cashMax,nameMin,nameMax,captionPosition;
+        ShopLabelFit captionLine, tapLine;
         RectTransform[] shelfSlots,shelfNames;
         Graphic[] shelfHits;
+        ShopLabelFit[] shelfLines;
         Graphic counterHit;
         Vector4 counterPadding;
+        LayoutElement[] prestigeRows;
+        static readonly (string Name, float Tall, float Compact)[] PrestigeRows =
+        {
+            ("Stall journey", 190, 98),
+            ("Next run bonuses", 97, 76),
+            ("Run progress", 97, 76),
+            ("Resets", 64, 56),
+            ("Keeps", 70, 63)
+        };
+
+        readonly struct ShopLabelFit
+        {
+            readonly TMP_Text label;
+            readonly Vector4 authoredMargin;
+
+            public ShopLabelFit(TMP_Text label)
+            {
+                this.label = label;
+                authoredMargin = label ? label.margin : Vector4.zero;
+            }
+
+            public void Apply(float minimumHeight)
+            {
+                if (!label) return;
+                var margin = authoredMargin;
+                float available = label.rectTransform.rect.height - margin.y - margin.w;
+                float padding = Mathf.Max(0, minimumHeight - available) * .5f;
+                // Give TextMeshPro room for its line metrics without moving the plaque or hit area.
+                margin.y -= padding;
+                margin.w -= padding;
+                if (label.margin != margin) label.margin = margin;
+            }
+        }
+
         void LateUpdate()=>Apply();
         public void Apply()
         {
@@ -38,6 +74,7 @@ namespace RocketRaja.Classic
                 }
             }
             world.anchorMin=new Vector2(0,edge);panels.anchorMax=new Vector2(1,edge);
+            ExtendShopBackdrop();
             bool compact=height<600||panels.rect.height<230;income.sizeDelta=new Vector2(income.sizeDelta.x,compact?compactIncomeHeight:77);income.anchoredPosition=new Vector2(0,compact?compactIncomeBottom:88);skills.sizeDelta=new Vector2(0,82);
             if(Application.isPlaying&&(!cashLabel||!shopName||!cashCaption))
             {
@@ -51,6 +88,8 @@ namespace RocketRaja.Classic
                 {
                     cashMin=cashLabel.offsetMin;cashMax=cashLabel.offsetMax;
                     nameMin=shopName.offsetMin;nameMax=shopName.offsetMax;captionPosition=cashCaption.anchoredPosition;
+                    captionLine = new ShopLabelFit(cashCaption.GetComponent<TMP_Text>());
+                    tapLine = new ShopLabelFit(ui.progression ? ui.progression.summary : null);
                 }
             }
             if(Application.isPlaying&&cashLabel&&shopName&&cashCaption)
@@ -59,8 +98,19 @@ namespace RocketRaja.Classic
                 float nameHeight=(shopName.anchorMax.y-shopName.anchorMin.y)*worldHeight+nameMax.y-nameMin.y;
                 float cashExtra=Mathf.Max(0,34-cashHeight),nameExtra=Mathf.Max(0,24-nameHeight);
                 cashLabel.offsetMin=cashMin+Vector2.down*cashExtra;
-                shopName.offsetMin=nameMin+Vector2.down*(nameExtra*.5f);shopName.offsetMax=nameMax+Vector2.up*(nameExtra*.5f);
+                var progression = ui.progression;
+                // The upgraded stalls share a higher signboard than the starter canvas.
+                bool upgradedSign = progression && progression.stall && progression.stallLooks.Length > 0
+                    && progression.stall.sprite != progression.stallLooks[0];
+                var signShift = Vector2.up * (upgradedSign ? worldHeight * .015f : 0);
+                shopName.offsetMin=nameMin+signShift+Vector2.down*(nameExtra*.5f);
+                shopName.offsetMax=nameMax+signShift+Vector2.up*(nameExtra*.5f);
                 cashCaption.anchoredPosition=captionPosition+Vector2.down*(cashExtra*.5f);
+                // On the shortest shop layouts the rupee amount uses the available header space.
+                bool showCaption = worldHeight >= 220;
+                if (cashCaption.gameObject.activeSelf != showCaption) cashCaption.gameObject.SetActive(showCaption);
+                if (showCaption) captionLine.Apply(14);
+                tapLine.Apply(23);
             }
             foreach(var graphic in touchGraphics)
             {
@@ -89,16 +139,59 @@ namespace RocketRaja.Classic
                     // Authored fixed-content dialogs retain their correct size while inactive in Edit Mode.
                     // Unity's inactive LayoutGroup otherwise reports zero preferred height.
                     float desired=dialog.preferredHeight>0?dialog.preferredHeight:LayoutUtility.GetPreferredHeight(dialog.scroll.content)+body.offsetMin.y-body.offsetMax.y;
+                    if (dialog.route == "Offline" && ui.offlineView) desired -= ui.offlineView.HiddenActionHeight;
                     dialog.window.anchorMin=new Vector2(0,.5f);dialog.window.anchorMax=new Vector2(1,.5f);dialog.window.pivot=new Vector2(.5f,.5f);dialog.window.sizeDelta=new Vector2(0,Mathf.Min(area.rect.height,Mathf.Max(220,desired)));dialog.window.anchoredPosition=Vector2.zero;
+                    if (dialog.route == "Prestige" && dialog.preferredHeight > 0) FitPrestigeContent(dialog, desired);
+                    if (dialog.route == "Offline" && ui.offlineView) ui.offlineView.FitIllustration(desired - dialog.window.rect.height);
                 }
             }
         }
+
+        void FitPrestigeContent(ClassicView dialog, float desiredHeight)
+        {
+            if (prestigeRows == null || prestigeRows.Length != PrestigeRows.Length || !prestigeRows[0])
+            {
+                prestigeRows = new LayoutElement[PrestigeRows.Length];
+                for (int i = 0; i < PrestigeRows.Length; i++)
+                    prestigeRows[i] = dialog.scroll.content.Find(PrestigeRows[i].Name)?.GetComponent<LayoutElement>();
+            }
+            float compact = Mathf.Clamp01((desiredHeight - dialog.window.rect.height) / 132);
+            for (int i = 0; i < prestigeRows.Length; i++)
+            {
+                var row = prestigeRows[i];
+                float height = Mathf.Lerp(PrestigeRows[i].Tall, PrestigeRows[i].Compact, compact);
+                if (row && !Mathf.Approximately(row.preferredHeight, height)) row.minHeight = row.preferredHeight = height;
+            }
+        }
+
+        void ExtendShopBackdrop()
+        {
+            if (!ui.progression || !ui.progression.prestigeBackground) return;
+            var viewport = (RectTransform)ui.transform;
+            var bottomLeft = world.InverseTransformPoint(viewport.TransformPoint(viewport.rect.min));
+            var topRight = world.InverseTransformPoint(viewport.TransformPoint(viewport.rect.max));
+            var worldBounds = world.rect;
+            // These two non-interactive layers fill the shop. Extend their sides and top to
+            // the viewport so the safe-area layout can still keep the stall and controls inset.
+            var min = new Vector2(Mathf.Min(0, bottomLeft.x - worldBounds.xMin), 0);
+            var max = new Vector2(Mathf.Max(0, topRight.x - worldBounds.xMax), Mathf.Max(0, topRight.y - worldBounds.yMax));
+            ExtendBackdropLayer(ui.progression.prestigeBackground.rectTransform, min, max);
+            if (ui.festivalFeel && ui.festivalFeel.prestigeVeil)
+                ExtendBackdropLayer(ui.festivalFeel.prestigeVeil.rectTransform, min, max);
+        }
+
+        static void ExtendBackdropLayer(RectTransform layer, Vector2 min, Vector2 max)
+        {
+            if (layer.offsetMin != min) layer.offsetMin = min;
+            if (layer.offsetMax != max) layer.offsetMax = max;
+        }
+
         void PartitionShelfHits()
         {
             if(shelfSlots==null)
             {
                 if(!ui.tapTarget||ui.shelfProducts==null||ui.shelfProducts.Length!=8)return;
-                var slots=new RectTransform[8];var names=new RectTransform[8];var hits=new Graphic[8];
+                var slots=new RectTransform[8];var names=new RectTransform[8];var hits=new Graphic[8];var lines=new ShopLabelFit[8];
                 for(int i=0;i<8;i++)
                 {
                     if(!ui.shelfProducts[i])return;
@@ -106,9 +199,10 @@ namespace RocketRaja.Classic
                     if(!slots[i])return;
                     names[i]=slots[i].Find("Nameplate") as RectTransform;hits[i]=slots[i].GetComponent<Graphic>();
                     if(!names[i]||!hits[i])return;
+                    lines[i]=new ShopLabelFit(names[i].GetComponent<TMP_Text>());
                 }
                 var counter=ui.tapTarget.GetComponent<Graphic>();if(!counter)return;
-                shelfSlots=slots;shelfNames=names;shelfHits=hits;counterHit=counter;counterPadding=counter.raycastPadding;
+                shelfSlots=slots;shelfNames=names;shelfHits=hits;shelfLines=lines;counterHit=counter;counterPadding=counter.raycastPadding;
             }
             if(!counterHit)return;
             var counterRect=counterHit.rectTransform;float lowestInCounter=float.PositiveInfinity;
@@ -116,6 +210,8 @@ namespace RocketRaja.Classic
             {
                 var top=shelfSlots[col];var bottom=shelfSlots[col+4];var name=shelfNames[col];
                 if(!top||!bottom||!name||!shelfHits[col]||!shelfHits[col+4])return;
+                shelfLines[col].Apply(10);
+                shelfLines[col+4].Apply(10);
                 // The upper label may extend below its slot. Give it that full
                 // area, then end the lower hit area just beneath the label.
                 var boundary=name.TransformPoint(new Vector3(0,name.rect.yMin,0));

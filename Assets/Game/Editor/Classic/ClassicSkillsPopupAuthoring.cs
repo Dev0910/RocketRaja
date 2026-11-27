@@ -31,6 +31,7 @@ namespace RocketRaja.Editor
             Undo.RecordObject(ui, "Bind Skills presentation");
             var panel = Surface("skills-list-panel", true);
             var row = Surface("skills-list-row", false);
+            var skillCircle = BuildClassicUI.LoadSkillCircle();
             var serif = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Game/ClassicUI/Fonts/Card Serif SDF.asset");
             var bold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Game/ClassicUI/Fonts/Bold SDF.asset");
 
@@ -67,6 +68,7 @@ namespace RocketRaja.Editor
                 Skin(r.GetComponent<Image>(), row);
                 var portrait = (RectTransform)r.Find("Portrait");
                 Box(portrait, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(8, -25.5f), new Vector2(59, 25.5f));
+                portrait.GetComponent<Image>().sprite = skillCircle;
                 var name = r.Find("Name").GetComponent<TMP_Text>();
                 CopyBox(name.rectTransform, 66, 9, 90, 20);
                 Text(name, 14, 11, TextAlignmentOptions.MidlineLeft, Ink); name.font = bold; name.fontStyle = FontStyles.Normal;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Ump.Api;
@@ -7,18 +8,21 @@ using UnityEngine;
 
 namespace RocketRaja
 {
-    /// <summary>One cached rewarded ad. All SDK callbacks enter through the Unity-thread queue.</summary>
+    /// <summary>Buffers rewarded ads and handles SDK callbacks on the Unity thread.</summary>
     public sealed class AdMobRewardedAds : IRewardedAds
     {
         readonly RewardedAdsSettings settings;
         readonly Func<bool> beginPresentation;
         readonly Func<Task<bool>> endPresentation;
         readonly ConcurrentQueue<Action> callbacks = new ConcurrentQueue<Action>();
-        RewardedAd loaded, showing;
+        const int BufferSize = 3;
+        const double AdLifetimeSeconds = 3300;
+        readonly List<(RewardedAd Ad, double LoadedAt)> buffer = new List<(RewardedAd, double)>(BufferSize);
+        RewardedAd showing;
         Action<bool, string> completion;
         bool started, disposed, consentReady, sdkReady, loading, gatheringConsent, presenting;
         bool rewardEarned;
-        double retryAt, loadedAt;
+        double retryAt;
         int failures, loadVersion;
         string status = "Loading ad…";
         static bool sdkInitialized, sdkInitializing;
@@ -27,7 +31,8 @@ namespace RocketRaja
 
         public AdMobRewardedAds(RewardedAdsSettings settings, Func<bool> beginPresentation, Func<Task<bool>> endPresentation)
         { this.settings = settings; this.beginPresentation = beginPresentation; this.endPresentation = endPresentation; }
-        public bool Ready => !disposed && !presenting && !gatheringConsent && consentReady && ConsentInformation.CanRequestAds() && loaded != null && loaded.CanShowAd();
+        bool CanPresent => !disposed && !presenting && !gatheringConsent && consentReady && ConsentInformation.CanRequestAds();
+        public bool Ready => CanPresent && NextAdIndex() >= 0;
         public bool PrivacyOptionsRequired => !disposed && ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
         public string Status => status;
         double Now => Time.realtimeSinceStartupAsDouble;
@@ -77,7 +82,7 @@ namespace RocketRaja
             if (!started || !settings || !settings.enabledInGame || string.IsNullOrWhiteSpace(settings.RewardedUnitId) || gatheringConsent || presenting) return;
             if (!consentReady) { if (Now >= retryAt) UpdateConsent(); return; }
             if (!ConsentInformation.CanRequestAds())
-            { consentReady = false; DestroyLoaded(); retryAt = Now + 30; return; }
+            { consentReady = false; ClearBuffer(); retryAt = Now + 30; return; }
             if (!sdkReady)
             {
                 if (sdkInitialized) sdkReady = true;
@@ -93,12 +98,37 @@ namespace RocketRaja
                 }
                 return;
             }
-            if (loaded != null && (Now - loadedAt >= 3300 || !loaded.CanShowAd())) DestroyLoaded();
-            if (loaded == null && !loading && Now >= retryAt) Load();
+            RemoveExpiredAds();
+            if (buffer.Count < BufferSize && !loading && Now >= retryAt) Load();
         }
+
+        bool IsUsable((RewardedAd Ad, double LoadedAt) entry, double now) =>
+            now - entry.LoadedAt < AdLifetimeSeconds && entry.Ad.CanShowAd();
+
+        int NextAdIndex()
+        {
+            double now = Now;
+            for (int i = 0; i < buffer.Count; i++)
+                if (IsUsable(buffer[i], now)) return i;
+            return -1;
+        }
+
+        void RemoveExpiredAds()
+        {
+            double now = Now;
+            for (int i = buffer.Count - 1; i >= 0; i--)
+            {
+                if (IsUsable(buffer[i], now)) continue;
+                buffer[i].Ad.Destroy();
+                buffer.RemoveAt(i);
+            }
+        }
+
         void Load()
         {
-            loading = true; status = "Loading ad…"; int version = ++loadVersion;
+            loading = true;
+            if (buffer.Count == 0) status = "Loading ad…";
+            int version = ++loadVersion;
             RewardedAd.Load(settings.RewardedUnitId, new AdRequest(), (ad, error) =>
             {
                 // Even after disposal, queue cleanup for a late native load result.
@@ -110,18 +140,22 @@ namespace RocketRaja
                     {
                         ad?.Destroy(); failures = Math.Min(failures + 1, 6);
                         retryAt = Now + Math.Min(120, 5 * Math.Pow(2, failures - 1));
-                        status = "Ad unavailable right now. Retrying…";
+                        if (NextAdIndex() < 0) status = "Ad unavailable right now. Retrying…";
                         return;
                     }
-                    loaded = ad; loadedAt = Now; failures = 0; status = "Complete an ad to add one extra reward.";
+                    buffer.Add((ad, Now));
+                    failures = 0;
+                    status = "Complete an ad to add one extra reward.";
                 });
             });
         }
         public void Show(Action<bool, string> completed)
         {
-            if (!Ready || !beginPresentation()) { completed?.Invoke(false, "Ad unavailable."); return; }
+            int index = CanPresent ? NextAdIndex() : -1;
+            if (index < 0 || !beginPresentation()) { completed?.Invoke(false, "Ad unavailable."); return; }
             presenting = true; rewardEarned = false; completion = completed;
-            showing = loaded; loaded = null;
+            showing = buffer[index].Ad;
+            buffer.RemoveAt(index);
             var ad = showing;
             ad.OnAdFullScreenContentClosed += () => Post(() => Finish(ad, null));
             ad.OnAdFullScreenContentFailed += error => Post(() => Finish(ad, "Ad could not be shown."));
@@ -137,13 +171,13 @@ namespace RocketRaja
             try { resumed = await endPresentation(); }
             catch (Exception e) { Debug.LogWarning("Could not resume rewarded ad session: " + e.GetType().Name); }
             if (disposed) return;
-            presenting = false; retryAt = Now;
+            presenting = false;
             callback?.Invoke(earned && error == null && resumed, resumed ? error : "Reconnect to continue.");
         }
         public void PrivacyOptions()
         {
             if (!PrivacyOptionsRequired || presenting || gatheringConsent || !beginPresentation()) return;
-            gatheringConsent = true; DestroyLoaded(); ++loadVersion; loading = false;
+            gatheringConsent = true; ClearBuffer();
             ConsentForm.ShowPrivacyOptionsForm(error => Post(async () =>
             {
                 bool resumed = await endPresentation();
@@ -152,11 +186,17 @@ namespace RocketRaja
                 status = consentReady ? "Loading ad…" : "Ads unavailable. Your normal reward is saved.";
             }));
         }
-        void DestroyLoaded() { loaded?.Destroy(); loaded = null; }
+        void ClearBuffer()
+        {
+            ++loadVersion;
+            loading = false;
+            foreach (var entry in buffer) entry.Ad.Destroy();
+            buffer.Clear();
+        }
         public void Dispose()
         {
             if (disposed) return;
-            disposed = true; ++loadVersion; DestroyLoaded(); showing?.Destroy(); showing = null; completion = null;
+            disposed = true; ClearBuffer(); showing?.Destroy(); showing = null; completion = null;
             while (callbacks.TryDequeue(out _)) { }
         }
     }

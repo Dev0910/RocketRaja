@@ -16,6 +16,12 @@ static partial class Program
         var hands = e.PreviewSkill(1); Check(!hands.owned && hands.power == 3 && hands.duration == 30 && e.BuyUpgrade(hands.unlockId), "Hands projection identifies its independent base skill and power");
         var order = e.PreviewSkill(2); Check(!order.owned && order.duration == 0 && order.orderPayout > e.NormalIncome() * order.power, "Order projection includes Talent and is an instant payout");
         e.BuyUpgrade(order.unlockId); var cash = e.State.cash; Check(e.ActivateSkill(2) && Math.Abs(Amount.Ratio(e.State.cash - cash, order.orderPayout) - 1) < 1e-12, "Order preview equals actual payout while Rush is active");
+        Check(e.ActivateSkill(1) && e.State.festivalRushUses == 1 && e.State.helpingHandsUses == 1 &&
+            e.State.bulkOrderUses == 1 && e.State.rushHourCombos == 1 && !e.ActivateSkill(1),
+            "A valid overlap records one combo and cooldown presses grant nothing");
+        e.Advance(e.SkillCooldown(1));
+        Check(e.ActivateSkill(1) && e.State.helpingHandsUses == 2 && e.State.rushHourCombos == 1,
+            "Helping Hands without an active Rush only advances skill mastery");
         var upgraded = RedesignState.Fresh(); upgraded.cash = Amount.Pow10(100); upgraded.products[0] = 1;
         upgraded.upgrades.AddRange(data.Upgrades.Where(u => u.target == 0 && u.effect >= CashEffect.SkillPower && u.effect <= CashEffect.SkillCooldown).Select(u => u.id)); upgraded.everPurchased.AddRange(upgraded.upgrades);
         var max = new RedesignEngine(data, upgraded, _ => { }).PreviewSkill(0); Check(max.owned && max.power == RedesignCatalog.SkillPower[0].Last() && max.duration > 30 && max.cooldown < 300, "Owned skill projection uses upgraded power and timings");

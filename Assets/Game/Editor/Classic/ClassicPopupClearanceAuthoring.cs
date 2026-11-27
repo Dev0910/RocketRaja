@@ -15,6 +15,21 @@ namespace RocketRaja.Editor
     public static class ClassicPopupClearanceAuthoring
     {
         const string BootstrapPath = "Assets/Scenes/Bootstrap.unity";
+        const string PaperSpritePath = "Assets/Game/Bootstrap/Art/Rounded Surface.png";
+
+        [MenuItem("Rocket Raja/Classic/Fit paper inside popup frames")]
+        public static void ApplySavedBacking()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Edit Mode required");
+            var main = SceneManager.GetSceneByPath(BuildClassicUI.ScenePath);
+            if (!main.isLoaded || main.isDirty)
+                throw new InvalidOperationException("Open saved Main before fitting popup paper");
+
+            var ui = main.GetRootGameObjects().Single(g => g.name == BuildClassicUI.RootName).GetComponent<ClassicUI>();
+            foreach (var view in ui.dialogs) ApplyBacking(view);
+            EditorSceneManager.MarkSceneDirty(main);
+            if (!EditorSceneManager.SaveScene(main)) throw new InvalidOperationException("Could not save Main");
+        }
 
         [MenuItem("Rocket Raja/Classic/Refine all popup close spacing")]
         public static void Apply()
@@ -37,10 +52,27 @@ namespace RocketRaja.Editor
         // Called last by scoped builders so a later art refinement retains the shared clearance.
         public static void ApplyView(ClassicView view)
         {
+            ApplyBacking(view);
             if (view.route == "SaveRecovery" || view.route == "RecoveryExit") return;
+            if (view.route == "ProductDetail" && view.scroll.content.Find("Look comparison")) return;
+            if (view.route == "Prestige" && view.scroll.content.Find("Stall journey"))
+            {
+                BuildClassicUI.FitPrestigeHeader(view);
+                return;
+            }
+            if (view.route == "Offline" && view.scroll.content.Find("Offline rewards"))
+            {
+                BuildClassicUI.FitOfflineDialHeader(view);
+                return;
+            }
             var header = view.window.Find("Header") as RectTransform;
             var close = (header ? header.Find("Close") : view.window.Find("Close")) as RectTransform;
             if (!close) throw new InvalidOperationException("Missing saved close: " + view.route);
+            if (view.route == "Achievements" && header.Find("Ledger trophy"))
+            {
+                FitAchievementLedger(view, header, close);
+                return;
+            }
             Undo.RecordObject(close, "Inset popup close");
             float inset = view.route == "CardDetail" ? 36 : 22;
             Box(close, Vector2.one, Vector2.one, new Vector2(-inset - 48, -inset - 48), new Vector2(-inset, -inset));
@@ -73,6 +105,71 @@ namespace RocketRaja.Editor
             var body = (RectTransform)view.scroll.transform;
             Undo.RecordObject(body, "Keep popup body below header");
             body.offsetMax = new Vector2(body.offsetMax.x, -height - (view.route == "Statistics" ? 4 : 2));
+        }
+
+        static void FitAchievementLedger(ClassicView view, RectTransform header, RectTransform close)
+        {
+            var title = (RectTransform)header.Find("Title");
+            var trophy = (RectTransform)header.Find("Ledger trophy");
+            var summary = (RectTransform)view.window.Find("Ledger summary");
+            var body = (RectTransform)view.scroll.transform;
+            Undo.RecordObjects(new UnityEngine.Object[] { header, title, trophy, close, summary, body }, "Fit achievement ledger");
+            header.sizeDelta = new Vector2(header.sizeDelta.x, 76);
+            Box(close, Vector2.one, Vector2.one, new Vector2(-64, -62), new Vector2(-16, -14));
+            Box(trophy, Vector2.up, Vector2.up, new Vector2(13, -66), new Vector2(68, -10));
+            Box(title, Vector2.zero, Vector2.one, new Vector2(70, 9), new Vector2(-70, -9));
+            Box(summary, Vector2.up, Vector2.one, new Vector2(12, -121), new Vector2(-12, -76));
+            Box(body, Vector2.zero, Vector2.one, new Vector2(10, 35), new Vector2(-10, -127));
+        }
+
+        internal static void ApplyBacking(ClassicView view)
+        {
+            var frame = view.window.Find("Painted gold and cobalt frame");
+            bool talentCard = view.route == "CardDetail";
+            if (!talentCard && (!frame || !frame.gameObject.activeSelf)) return;
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PaperSpritePath);
+            if (!sprite) throw new InvalidOperationException("Missing rounded popup paper sprite");
+            var surface = view.window.GetComponent<Image>();
+            Undo.RecordObject(surface, "Fit paper inside the painted frame");
+
+            if (talentCard)
+            {
+                // The card art has transparent margins on all four sides.
+                var existing = view.window.Find("Talent card paper");
+                var paper = existing ? existing.GetComponent<Image>() : null;
+                if (!paper)
+                {
+                    var backing = new GameObject("Talent card paper", typeof(RectTransform), typeof(Image));
+                    Undo.RegisterCreatedObjectUndo(backing, "Add fitted Talent card paper");
+                    backing.transform.SetParent(view.window, false);
+                    backing.transform.SetAsFirstSibling();
+                    paper = backing.GetComponent<Image>();
+                    paper.color = surface.color;
+                    paper.raycastTarget = false;
+                }
+                Undo.RecordObject(paper, "Fit Talent card paper");
+                Undo.RecordObject(paper.rectTransform, "Inset Talent card paper");
+                Box(paper.rectTransform, Vector2.zero, Vector2.one, Vector2.one * 4, Vector2.one * -4);
+                paper.sprite = sprite;
+                paper.type = Image.Type.Sliced;
+                paper.pixelsPerUnitMultiplier = 2.75f;
+                var hitColor = surface.color;
+                hitColor.a = 0;
+                surface.color = hitColor;
+                return;
+            }
+
+            if (surface.sprite && surface.sprite.name == "skills-list-panel")
+                surface.color = new Color32(255, 244, 219, 255);
+            surface.sprite = sprite;
+            surface.type = Image.Type.Sliced;
+            surface.pixelsPerUnitMultiplier = 1.8f;
+
+            if (view.window.Find("Gouache paper") is RectTransform texture)
+            {
+                Undo.RecordObject(texture, "Inset the product paper texture");
+                Box(texture, Vector2.zero, Vector2.one, Vector2.one * 7, Vector2.one * -7);
+            }
         }
 
         public static void ApplyBootstrap(RectTransform panel)

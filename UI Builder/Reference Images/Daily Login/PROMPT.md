@@ -1,0 +1,21 @@
+# Daily Login painted reference v1
+
+Generated with the built-in ImageGen tool from the approved Daily Login wireframe v2 on 27 November 2026. The painted reference is pending review.
+
+- [Approved Daily Login wireframe v2](../../Wireframes/Daily%20Login/wireframe-v2.png) supplies the layout, claims and states.
+- [Gouache Storybook Home](../Home/Style%20Explorations/2026-09-17-scene-only/05-gouache-storybook.png) supplies the stall and lighting.
+- [Bazaar Patron painted reference](../Bazaar%20Patron/painted-reference-v1.png) supplies the parchment, buttons and gold trim.
+
+[Painted reference v1](painted-reference-v1.png)
+
+## Generation prompt
+
+```text
+Use case: ui-mockup. Make one polished painted reference board for the Daily Login popup in Rocket Raja, an original Diwali fireworks idle game. Input 1 is the approved Daily Login v2 wireframe and is the exact layout and behavior reference. Input 2 is the approved Gouache Storybook Home art and supplies the painted Diwali stall, amber lanterns, textiles and indigo dusk. Input 3 is the approved Bazaar Patron art board and supplies only the existing popup materials, gold linework, typography feel and button treatment. The sole subject of this board is the Daily Login popup, matching image 1. Do not add a patron or borrow that feature's wording.
+
+Compose a square-ish editorial UI presentation with two equal full portrait phone screens side by side, shown straight-on, uncropped, on a simple warm ivory sheet. A modest board heading “Daily Login” and two captions “Collect today’s reward” and “Recover a missed day”. Both phone screens share the same dimmed native-style Rocket Raja Home backdrop. Include a small calendar control at the upper left below Settings, the shop signage “DIWALI DUKAAN”, and the usual subtle bottom navigation. Keep the visual focus on the modal. In both phones use the approved structure and spacing. Dark painted teal header, readable cream “Daily Login”, small round close button in its upper-right, warm smooth parchment body with narrow antique gold border, crisp dark blue game text, slight gouache surface grain and hand-painted shading. The instruction text is exactly “Collect today for free.” and “Missed a day? Watch an ad to recover it.” Use the exact same clear grid in both: row one is three equal cards Mon, Tue, Wed. Row two is three equal cards Thu, Fri, Sat. Row three is exactly one large full-width Sunday reward card. Seven cards per phone, exactly 3, 3, and 1, without any extra day cards or empty slots. Make Sunday special through warm golden framing only. Kaju Katli icons are small silver-leaf almond-colored diamond sweets, simple and recognizable. All gameplay text must be clean, aligned and legible at normal portrait scale.
+
+In both grids the exact card copy is “Mon” / “5 KK” / “Collected”; “Tue” / “8 KK” / “Missed”; “Wed” / “10 KK” / “Today”; “Thu” / “12 KK” / “Upcoming”; “Fri” / “15 KK” / “Upcoming”; “Sat” / “20 KK” / “Upcoming”; and “Sunday” / “30 KK” / “Upcoming”. Monday has a small checkmark; Tuesday gets pale amber; Wednesday gets pale sage; upcoming cards are quiet parchment with visible text. Use a stronger teal border on Wednesday in the left phone and Tuesday in the right phone.
+
+At the bottom of the left modal the selected section says “Wednesday reward” over two aligned controls, neither clipped. The lighter left button reads “Collect free” with “10 KK” beneath. The deep teal right button shows a small gold rounded rectangular video icon with a cream play triangle, then reads “Watch ad · 2×” with “20 KK” beneath. At the bottom of the right modal the section reads “Recover Tuesday” and “8 Kaju Katli” with a single matching “Watch ad” button and the gold rectangular video icon. Each footer reads “Resets Monday at 00:00 UTC”. The left screen offers the two ways to claim the same day. The right screen shows one ordinary recovery. No third phone, text badges, new headings, extra prizes, diamonds as currency, reward icons that look like real money, or ornate borders around individual lines of text. Reserve a comfortable lower margin so the buttons and whole calendar remain visible. Produce an original Rocket Raja concept render with strong readable value hierarchy, restrained warm ochre golds, deep teal, sage, parchment cream and the authentic painterly dusk behind it.
+```

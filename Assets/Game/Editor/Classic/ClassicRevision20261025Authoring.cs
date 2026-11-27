@@ -48,6 +48,7 @@ namespace RocketRaja.Editor
             var gear = (RectTransform)settings.transform;
             gear.anchorMin = gear.anchorMax = gear.pivot = new Vector2(0, 1); gear.sizeDelta = new Vector2(48, 48); gear.anchoredPosition = new Vector2(8, -8);
             foreach (var r in ui.nextUpgrades.Concat(ui.catalogueRows)) RevisionUpgradeRow(r);
+            foreach (var r in ui.nextUpgrades) CompactPlayerUpgradeRow(r);
             foreach (var p in ui.products)
             {
                 var buy = (RectTransform)p.buy.transform; buy.anchorMin = buy.anchorMax = new Vector2(1, .5f); buy.pivot = new Vector2(1, .5f); buy.sizeDelta = new Vector2(90, 56); buy.anchoredPosition = new Vector2(-10, 0);

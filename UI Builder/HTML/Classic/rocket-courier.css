@@ -1,0 +1,214 @@
+#app {
+ --courier-gold: #cc994e;
+ --courier-ink: #17304e;
+ --courier-paper: #fff0d2;
+ --courier-cobalt: #153f78;
+}
+
+#app .courier-sky {
+ position: absolute;
+ z-index: 24;
+ inset: 0;
+ overflow: hidden;
+ pointer-events: none;
+}
+
+#app #rocket-courier-invitation {
+ position: absolute;
+ top: 0;
+ left: 0;
+ display: grid;
+ place-items: center;
+ width: 118px;
+ height: 91px;
+ padding: 0;
+ border: 0;
+ background: none;
+ touch-action: manipulation;
+ pointer-events: auto;
+}
+
+#app #rocket-courier-invitation[hidden], #app #rocket-courier-trail[hidden], #app .courier-status[hidden] { display: none; }
+#app #rocket-courier-invitation:focus-visible { outline: 2px solid #ffe09c; outline-offset: 1px; }
+
+#rocket-courier-trail {
+ position: absolute;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ pointer-events: none;
+}
+
+.courier-flight-art {
+ width: 100%;
+ height: 71px;
+ object-fit: contain;
+ transform: translateY(-4px) rotate(var(--courier-tilt, 0deg)) scale(var(--courier-scale, 1));
+ filter: drop-shadow(0 3px 2px #2e182e8c);
+ pointer-events: none;
+}
+
+.courier-chip {
+ position: absolute;
+ right: 7px;
+ bottom: 0;
+ border: 1.5px solid #efba66;
+ border-radius: 6px;
+ padding: 2px 9px;
+ background: #203e69;
+ color: #fff0cf;
+ box-shadow: 0 2px 4px #20191d80;
+ font: 800 13px/1.15 'Native UI', sans-serif;
+ pointer-events: none;
+}
+
+#app[data-native-compact=true] #rocket-courier-invitation { width: 98px; height: 73px; }
+#app[data-native-compact=true] .courier-flight-art { height: 59px; }
+
+html body #app.app .modal-layer[data-screen=RocketCourier] {
+ display: grid;
+ place-items: center;
+ padding: 12px;
+ background: #181725aa;
+}
+
+html body #app.app .modal-layer[data-screen=RocketCourier] .modal-card {
+ position: relative;
+ inset: auto;
+ display: flex;
+ flex-direction: column;
+ width: 322px;
+ max-width: 100%;
+ height: auto;
+ min-height: 0;
+ max-height: 100%;
+ margin: 0;
+ padding: 0;
+ overflow: hidden;
+ border: 2px solid var(--courier-gold);
+ border-radius: 14px;
+ background: var(--courier-paper) url('../Home/assets/gouache-paper.svg') center/240px;
+ color: var(--courier-ink);
+ box-shadow: inset 0 0 0 1px #fff8e8, 0 8px 24px #18111d80;
+}
+
+html body #app.app .modal-layer[data-screen=RocketCourier] .modal-card::before,
+html body #app.app .modal-layer[data-screen=RocketCourier] .modal-card::after { display: none; }
+
+html body #app.app .modal-layer[data-screen=RocketCourier] .modal-head {
+ display: grid;
+ place-items: center;
+ flex: 0 0 53px;
+ min-height: 0;
+ margin: 0;
+ padding: 0 46px;
+ border: 0;
+ border-bottom: 1px solid #b3874e;
+ background: linear-gradient(#22606a, #174b55);
+}
+
+html body #app.app .modal-layer[data-screen=RocketCourier] .modal-head h2 {
+ margin: 0;
+ color: #fff4d8;
+ font: 700 22px/1.1 'Native Heading', Georgia, serif;
+ text-align: center;
+}
+
+html body #app.app .modal-layer[data-screen=RocketCourier] .modal-card.popup-has-close > .close {
+ position: absolute;
+ inset: 2px 2px auto auto;
+ display: grid;
+ place-items: center;
+ width: 48px;
+ min-width: 48px;
+ height: 48px;
+ padding: 0;
+ border: 0 !important;
+ border-image: none !important;
+ background: transparent !important;
+ box-shadow: none !important;
+}
+
+#rocket-courier-close span {
+ display: grid;
+ place-items: center;
+ width: 27px;
+ height: 27px;
+ border: 1px solid #bf8839;
+ border-radius: 50%;
+ background: #fff0ce;
+ color: var(--courier-ink);
+ font: 800 20px/1 'Native UI', sans-serif;
+}
+
+html body #app.app .modal-layer[data-screen=RocketCourier] .modal-body {
+ flex: 1 1 auto;
+ min-height: 0;
+ padding: 12px 13px 4px;
+ overflow-y: auto;
+}
+
+.courier-hero {
+ display: grid;
+ grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+ align-items: center;
+ gap: 9px;
+ min-height: 98px;
+}
+
+.courier-hero img { width: 100%; height: 96px; object-fit: contain; }
+.courier-hero h3 { margin: 0 0 5px; font: 700 15px/1.2 'Native Heading', Georgia, serif; }
+.courier-hero p, .courier-reward p { margin: 0; font: 700 13px/1.3 'Native UI', sans-serif; }
+
+.courier-reward {
+ margin-top: 8px;
+ padding: 11px 6px;
+ border: 1px solid #c19b61;
+ border-radius: 7px;
+ background: #e5ebee url('../Home/assets/gouache-paper.svg') center/240px;
+ text-align: center;
+}
+
+.courier-reward strong {
+ display: block;
+ margin-bottom: 3px;
+ font: 800 28px/1.05 'Native UI', sans-serif;
+ overflow-wrap: anywhere;
+}
+
+.courier-status { margin: 8px 0 3px; color: #764b27; font: 700 12px/1.25 'Native UI', sans-serif; }
+
+html body #app.app .modal-layer[data-screen=RocketCourier] .modal-footer {
+ display: grid;
+ grid-template-columns: .94fr 1.06fr;
+ gap: 8px;
+ margin: 0;
+ padding: 9px 13px 13px;
+ border: 0;
+ background: none;
+}
+
+#app .modal-layer[data-screen=RocketCourier] .modal-footer button {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ gap: 6px;
+ min-width: 0;
+ min-height: 48px;
+ padding: 4px 6px;
+ border: 1.5px solid #a97236;
+ border-radius: 8px;
+ background: linear-gradient(#fff3d8, #f1d196);
+ color: var(--courier-ink);
+ box-shadow: inset 0 0 0 1px #ffedc7, 0 2px 1px #60442244;
+ font: 700 15px/1.12 'Native Heading', Georgia, serif;
+}
+
+#app .modal-layer[data-screen=RocketCourier] #rocket-courier-watch {
+ background: linear-gradient(#22548f, var(--courier-cobalt));
+ color: #fff5dd;
+ box-shadow: inset 0 0 0 1px #d7a357, 0 2px 1px #60442244;
+}
+
+#rocket-courier-watch img { width: 23px; height: 23px; object-fit: contain; }
+#app .modal-layer[data-screen=RocketCourier] #rocket-courier-watch:disabled { opacity: .62; }

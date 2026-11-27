@@ -123,7 +123,7 @@ namespace RocketRaja.Editor
                     case 3:
                         Click(app.retained.recoveryRetry);
                         Check(!app.Ready && app.router.Session == original && !app.router.driver.Recovering, "Offline Retry preserves the blocked binding and does not create a guest save");
-                        cloud.Online = true; cloud.Offset += 60; cloud.HoldHeartbeat = new TaskCompletionSource<CloudRecord>();
+                        cloud.Online = true; cloud.Offset += OfflineReceipt.MinimumPopupAbsenceSeconds + 1; cloud.HoldHeartbeat = new TaskCompletionSource<CloudRecord>();
                         Click(app.retained.recoveryRetry); Click(app.retained.recoveryRetry);
                         Check(app.router.driver.Recovering && cloud.HeartbeatCalls == 2 && !app.Ready, "Repeated Retry shares one in-flight renewal and keeps gameplay closed");
                         cloud.CompleteHeartbeat(); deadline = EditorApplication.timeSinceStartup + .5; break;
@@ -132,7 +132,7 @@ namespace RocketRaja.Editor
                         Check(!original.CanMutate && !oldContext.CanMutate() && !oldContext.Execute(e => e.BuyLevels(0, 1)), "Old lifecycle and screen callbacks stay fenced after recovery");
                         Check(account.State.manualTaps.Value == taps && !checkpoint.Load(account.Uid).pending, "Pending account command survives reconnect exactly once and checkpoint acknowledgment is durable");
                         receipt = account.State.offline.id;
-                        Check(app.router.CurrentRoute == "offline" && account.State.offline.pending && account.State.offline.creditedSeconds >= 59, "Recovered Main displays its already-saved offline receipt");
+                        Check(app.router.CurrentRoute == "offline" && account.State.offline.HasPendingPopup, "Recovered Main displays its already-saved offline receipt");
                         Click(app.router.offline.close);
                         Check(!account.State.offline.pending, "Native acknowledgment closes the recovered receipt once");
                         app.router.Navigate("kajushop", "");

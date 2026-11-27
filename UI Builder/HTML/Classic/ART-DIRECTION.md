@@ -1,5 +1,46 @@
 # Classic UI / current functionality — candidate 1
 
+## Daily Login — 27 November 2026
+
+The user approved the painted design, reviewed the HTML, and explicitly requested Unity implementation. The Classic preview uses the approved 3–3–1 calendar, Sunday’s full-width Talent tile and the four-hour Saturday reward. [Wireframe v4](../../Wireframes/Daily%20Login/wireframe-v4.svg) · [Painted reference v3](../../Reference%20Images/Daily%20Login/painted-reference-v3.png) · [Calendar rules](../../Wireframes/Daily%20Login/NOTES.md)
+
+| Element or state | Approved intent | Unity evidence | HTML evidence | Difference and treatment |
+| --- | --- | --- | --- | --- |
+| Open and select | Home calendar button, current weekday selected, exactly seven tiles | Saved Main and `ClassicUI.Open` | Calendar below Settings and `daily-login.js` | Both use the existing Classic modal flow |
+| Today and past days | Free or doubled today, one ad for each missed tile | `ClassicDailyLogin` uses the shared rewarded provider and calls `RedesignEngine.ClaimDailyLogin` | Exact quotes and explicit completed, early close, failed, unavailable and save-error outcomes | Browser uses simulated ad outcomes |
+| Rewards and rollover | Cash, Kaju Katli, timed cash and free Talent pulls, with a Monday UTC reset | `RedesignEngine` and `RedesignState` own weekly receipts and cash expiry | Wednesday by default. Use the day selector or Advance one day to review the week. | Unity saves rewards and caps overlapping timed cash multipliers at 2× |
+
+The review controls choose a fixture weekday and simulated ad result. The default sample starts on Wednesday with Monday collected and Tuesday missed. The HTML applies the approved rules to the existing Classic fixture rates and updates the displayed balance, Talent credits or Home cash boost label. It holds claims in memory and uses the existing local Kaju Katli, cash and Talent art, plus a byte-identical copy of the native gold ad icon. The feature has no SDK call or save side effects.
+
+[Open Daily Login](index.html?screen=DailyLogin) · [Today](renders/daily-login/today-390x844.png) · [Missed day](renders/daily-login/recovery-390x844.png) · [Saturday](renders/daily-login/saturday-390x844.png) · [Sunday](renders/daily-login/sunday-390x844.png)
+
+Passed 33 Chromium checks at 360×540, 390×844 and 1080×2200. Coverage includes week rollover, ad cancellation and save failure, single-claim behavior, two-hour boosts, the eight-hour Saturday ad payout, and Sunday Talent credits. [Browser checks](renders/daily-login/checks.txt)
+
+## Bazaar Patron — 27 November 2026
+
+The user approved the wireframe, painted reference, two-hour reward scope and animated HTML before requesting the native transfer. The visitor, dialog, and countdown now use the saved Classic Home and modal hierarchy in Unity. [Wireframe](../../Wireframes/Bazaar%20Patron/wireframe-v1.png) · [Painted reference](../../Reference%20Images/Bazaar%20Patron/painted-reference-v1.png) · [Native implementation](../../../Documentation/Implementation/Classic-HTML-to-Unity-TODO.md#h2u-029--bazaar-patron-rewarded-visit-27-november-2026--done)
+
+| Element/state | Approved intent + source | Unity evidence | HTML evidence | Difference | Treatment |
+| --- | --- | --- | --- | --- | --- |
+| Left-edge invitation | Approved wireframe and painted board | `ClassicBazaarPatron` under Classic Home, with saved portrait and curves | `bazaar-patron.js` and `bazaar-patron.css` | Unity uses native RectTransforms and curves | One tap target, foreground Home scheduling, Reduced Motion pose |
+| Opt-in ad and retries | One completed ad starts the approved boost | `ClassicBazaarPatron` uses `AdMobRewardedAds.Show` through the existing provider | Offer in `index.html`, shared modal stack and review outcome selector | Browser ad outcomes are simulated | One saved grant per confirmed request |
+| Active boost | Double cash, Kaju Katli, Fame and free Talent draws for two hours | `RedesignEngine`, `RedesignState`, and the claim, offline and Prestige settlements | Home rates, manual tap feedback, achievement claim and Prestige quote in the fixture | Browser uses fixture amounts and memory-only time | Unity saves expiry and applies the reward multiplier at settlement |
+
+Open [Classic](index.html) and use **Show patron visit** and **Patron ad result** in the review panel. For clean state captures use `?capture=1&patron=arrived`, `offer`, or `active`. The offer honors `patronResult=completed|cancelled|failed|unavailable|save-error`. Combine with `state=prestige` to review the boosted Fame, free draws and second-Prestige gift. The offline popup shows its existing historical receipt fixture. The browser ad outcomes are explicit simulations and have no native or stored side effects.
+
+[Arrival](renders/bazaar-patron/arrival-390x844.png) · [Offer](renders/bazaar-patron/offer-390x844.png) · [Active](renders/bazaar-patron/active-390x844.png) · [Compact offer](renders/bazaar-patron/offer-360x540.png) · [Ad unavailable](renders/bazaar-patron/unavailable-390x844.png) · [Browser checks](renders/bazaar-patron/checks.txt)
+
+The portrait approaches in two quick steps over 880 ms, settles, and repeats a 4.8-second breathing and leaning cycle while the invitation is visible. The offer chip fades in on arrival and holds its position. Reduced Motion shows both in their resting pose. Checked motion, tap targets, shelf clearance, and modal entry at 390×844 and 360×540. [Normal-speed visit](renders/bazaar-patron/visit-motion-390x844.gif) · [Motion checks](renders/bazaar-patron/motion-checks.txt)
+
+The [merchant sprite](assets/bazaar-patron/merchant.png) was made with built-in ImageGen from the approved painted board and resized to a 320×399 transparent PNG. The invitation and offer use the same sprite over live UI.
+
+<details>
+<summary>ImageGen prompt for the patron sprite</summary>
+
+Extract and faithfully finish one cutout sprite of the already-approved Bazaar Patron character from the hero on the right side of the CENTER modal in the supplied Rocket Raja painted reference. This is the production art for his in-game arrival and modal. Maintain the character's recognizable friendly middle-aged Indian face, swept short black hair and moustache, warm brown skin, cream kurta with sleeves, dark teal Nehru vest, loose marigold scarf and red khata ledger held at the chest with both hands. Respect the reference pose, head angle, silhouette, rich hand-painted opaque gouache, crisp earthy ink edges and amber lantern lighting. Keep a three-quarter waist-up portrait, fully contained, and continue the lower part of the torso just enough for it to sit at the stall edge. No other character, no text, no UI, no scenery, no framing, no shadow, no coin graphics. Genuine transparent background. Fill about 90 percent of the square canvas with the complete bust and keep clean margins around the hair, ledger and hands. Output one transparent PNG cutout.
+
+</details>
+
 ## Current Unity parity cleanup — 31 October 2026
 
 The user requested that the existing HTML match the current Unity project. The saved production Main scene is now the visual authority for this revision. The historical design explorations below remain context; `unity-parity.css`, `unity-reference.js` and `unity-presentation.js` reconcile them with native measurements and current artwork.
@@ -195,3 +236,21 @@ Click or tap outside the top popup card to close it and restore the previous pop
 Applied the user-directed chatgpt-ui-to-html pass to all 29 existing popup routes. Generated 26 distinct new ChatGPT image_gen references; Account shares Welcome, while Skills and SkillDetail preserve the previously selected list/Hero references. The shared local transparent painted frame, new Settings symbols, semantic flowing text, illustrated panels and readable action hierarchy carry the cream/cobalt/gold direction throughout. All action/parameter identities are retained except the expressly removed Settings bottom Back button. Outside close and required recovery guards remain.
 
 References, exact prompts, responsive captures and comparison gallery: `../../Reference Images/PopupRefresh/2026-10-19/README.md`. HTML is awaiting visual review. H2U-013 tracks the separate Unity transfer.
+
+## Rocket Courier — 28 November 2026
+
+The user approved [wireframe v3](../../Wireframes/Rocket%20Courier/wireframe-v3.png) and [painted reference v2](../../Reference%20Images/Rocket%20Courier/painted-reference-v2.png). The HTML uses separate rider/rocket art, live labels and a responsive offer on the Classic Home stage. The fixture picks a first visit after 4–6 eligible minutes and repeats after 8–12, subject to review. It waits when a Bazaar Patron visit occupies Home. No ads or save writes occur in the preview.
+
+| Approved element | HTML review evidence |
+| --- | --- |
+| A boy flying in front of the upper-half product shelves | [Flight at 390 × 844](renders/rocket-courier/flight-390x844.png) |
+| Cash offer for 10 minutes of normal sales, with the shared ad icon | [Offer at 390 × 844](renders/rocket-courier/offer-390x844.png) and [offer at 360 × 540](renders/rocket-courier/offer-360x540.png) |
+| Tappable parcel and decorative shelf art | Click the flight parcel to open the offer. Product Details remain available through Products. |
+
+`?courier=flight` starts the moving encounter, and `?courier=loop` repeats the flyby for review. `?screen=RocketCourier` opens the offer directly. The review controls can replay the flight and choose a simulated ad outcome. H2U-031 tracks the separate Unity implementation.
+
+The flyby has a quick entrance, a slower bank over the shelves with a small change in depth, and a climbing exit. Hand-painted gold and orange in the exhaust art carry into a short trail of fading sparks. The Parcel button stays upright throughout the pass and the trail sits in a noninteractive layer. Reduced Motion shows a stationary, tappable courier without the trail.
+
+The rider and rocket use an ImageGen cutout based on the approved painted reference. Prompt:
+
+> Extract the approved small boy Rocket Courier as one clean game art cutout from the provided Rocket Raja reference. Match the depiction in the right popup: same original little Indian boy with curly dark hair and round joyful face, cream kurta, marigold vest and teal scarf, riding the side-facing indigo and gold paper storybook rocket pointed right, with a single tied red parcel behind him. Include a compact orange and gold propulsion flourish at the tail, keep it short. No background art, UI, text, Parcel chip, large trail, frames or shadows. Whole sprite centered, compact horizontally oriented silhouette, with all edges visible. Match the gouache paint rendering, deep indigo, teal, orange, red and brass. True transparent background.

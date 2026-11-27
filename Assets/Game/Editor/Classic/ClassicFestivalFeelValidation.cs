@@ -83,8 +83,12 @@ namespace RocketRaja.Editor
                 Check(ui.Engine.State.products[0]==10&&f.MilestoneCount==1&&f.milestone.text.Contains("Level 10"),"Real level 9 to 10 purchase triggers its milestone once");await Capture("milestone-390x844");await Task.Delay(2300);
                 Check(!f.milestoneGroup.gameObject.activeSelf,"Milestone receipt recycles");
                 ui.SetTab("Home");ui.Handle("ActivateSkill","0");ui.Handle("ActivateSkill","1");ui.Handle("ActivateSkill","2");await Task.Delay(100);
-                Check(f.warmLight.gameObject.activeSelf&&f.hands.All(h=>h.gameObject.activeSelf)&&f.parcel.gameObject.activeSelf,"Three successful skill activations show warmth, hands and a parcel");await Capture("skills-390x844");
-                ui.Handle("ActivateSkill","2");Check(ui.Engine.State.readyAt[2]>ui.Engine.State.now,"Bulk Order remains guarded by its cooldown");await Task.Delay(1400);Check(!f.parcel.gameObject.activeSelf,"Parcel recycles");
+                Check(f.warmLight.gameObject.activeSelf&&f.hands.All(h=>h.gameObject.activeSelf),"Successful skill activations show warmth and working hands");
+                var keeper=ui.motion.keeper.GetComponentInChildren<Image>();
+                await Until(()=>ui.motion.keeperBulkOrder.Any(frame=>frame.sprite==keeper.overrideSprite));
+                Check(!f.parcel.gameObject.activeSelf,"The shopkeeper handles the parcel in the Bulk Order pose");await Capture("skills-390x844");
+                ui.Handle("ActivateSkill","2");Check(ui.Engine.State.readyAt[2]>ui.Engine.State.now,"Bulk Order remains guarded by its cooldown");
+                await Until(()=>ui.motion.keeperIdle.Any(frame=>frame.sprite==keeper.overrideSprite));
                 Check(ui.driver.Command(e=>{e.State.activeUntil[0]=e.State.activeUntil[1]=0;return e.Save();}),"Advanced fixture expires active intervals");await Task.Delay(100);
                 Check(!f.warmLight.gameObject.activeSelf&&f.hands.All(h=>!h.gameObject.activeSelf),"Skill appearance ends with active time");
                 ui.Open("Achievements");await Task.Delay(400);var kk=ui.Engine.State.kajuKatli;ui.Handle("ClaimAchievement","products-1");

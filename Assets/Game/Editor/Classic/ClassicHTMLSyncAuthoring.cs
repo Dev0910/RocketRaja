@@ -53,6 +53,7 @@ namespace RocketRaja.Editor
             var privacy=views.Single(v=>v.route=="Privacy").scroll.content;
             privacy.Find("Purchases & information/Body").GetComponent<TMP_Text>().text="Progress is saved on this device. Store purchases are currently unavailable. Rewarded ads are optional.";
             ui.textBindings=texts.ToArray();ui.imageBindings=images.ToArray();ui.dialogs=views.ToArray();ui.skillClocks=clocks.ToArray();
+            ClassicKeeperAnimationAuthoring.ConfigurePresentation(ui);
             ui.guidance.rows=ui.guidance.rows.Where(r=>r.root).ToArray();
             var layout=ui.GetComponent<ClassicLayout>();
             layout.infoRows=ui.GetComponentsInChildren<LayoutElement>(true).Where(e=>e.transform.Find("Heading")&&e.transform.Find("Body")&&e.transform.Find("Body").GetComponent<TMP_Text>()).Select(e=>new ClassicInfoFit{layout=e,copy=e.transform.Find("Body").GetComponent<TMP_Text>()}).ToArray();
@@ -87,7 +88,7 @@ namespace RocketRaja.Editor
         static void SyncHome()
         {
             var shop=ui.transform.Find("SafeArea/Shop");shop.Find("Tap invitation").gameObject.SetActive(false);
-            var sign=shop.Find("Shop sign").GetComponent<TMP_Text>();Put(sign.rectTransform,.24f,.675f,.76f,.76f);sign.alignment=TextAlignmentOptions.Center;sign.margin=Vector4.zero;sign.fontSizeMin=7;
+            PositionOpenShelvesSign(shop.Find("Shop sign").GetComponent<TMP_Text>());
             var home=ui.panels.Single(v=>v.route=="Home").root.transform;
             var income=home.Find("Income");
             foreach(var n in new[]{"Coins","Unit","Caption","Tap caption"})income.Find(n).gameObject.SetActive(false);
@@ -117,7 +118,7 @@ namespace RocketRaja.Editor
         {
             var player=ui.panels.Single(v=>v.route=="Player");
             foreach(var name in new[]{"Stats","Skills"}){var b=player.scroll.content.Find("Toolbar/"+name).GetComponent<Button>();var image=(Image)b.targetGraphic;image.sprite=null;image.color=Color.clear;b.transition=Selectable.Transition.None;}
-            foreach(var r in ui.nextUpgrades.Concat(ui.catalogueRows))
+            foreach(var r in ui.catalogueRows)
             {
                 var rect=(RectTransform)r.buy.transform;rect.anchorMax=new Vector2(1,rect.anchorMax.y);rect.offsetMax=new Vector2(-10,rect.offsetMax.y);
                 r.title.rectTransform.anchorMax=new Vector2(.69f,r.title.rectTransform.anchorMax.y);r.copy.rectTransform.anchorMax=new Vector2(.69f,r.copy.rectTransform.anchorMax.y);
@@ -143,7 +144,7 @@ namespace RocketRaja.Editor
             var subtitle=New("Subtitle",v.scroll.content);Height(subtitle,24);Label("skills-subtitle",Fill("Copy",subtitle),"Unlock skills in Player's upgrades",11,false,Muted,TextAlignmentOptions.Center);
             for(int i=0;i<3;i++)
             {
-                var r=Row("Skill "+i,v.scroll.content,113);var disc=Fixed("Portrait",r,9,24,49,49);Face(disc,Ink,AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"));var picture=Picture("",Fill("Artwork",disc,6),ui.skillArt[i]);
+                var r=Row("Skill "+i,v.scroll.content,113);var disc=Fixed("Portrait",r,9,24,49,49);Face(disc,Ink,LoadSkillCircle());var picture=Picture("",Fill("Artwork",disc,6),ui.skillArt[i]);
                 Label("",Region("Name",r,.21f,.76f,.72f,.96f),new[]{"Festival Rush","Helping Hands","Bulk Order"}[i],14,true);
                 var status=Label("skills-state-"+i,Region("State",r,.21f,.59f,.72f,.77f),"READY",8,true,Gold);
                 var effect=Label("",Region("Effect",r,.21f,.25f,.72f,.60f),"",10);var timing=Label("",Region("Timing",r,.21f,.04f,.72f,.27f),"",12,false,new Color32(53,88,121,255));
@@ -158,7 +159,7 @@ namespace RocketRaja.Editor
         {
             var v=views.Single(d=>d.route=="SkillDetail");NoFooter(v);ClearChildren(v.scroll.content);
             var identity=New("Hero artwork",v.scroll.content);Height(identity,164);
-            var disc=New("Portrait",identity);disc.anchorMin=disc.anchorMax=new Vector2(.5f,.6f);disc.sizeDelta=new Vector2(122,122);Face(disc,Ink,AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"));
+            var disc=New("Portrait",identity);disc.anchorMin=disc.anchorMax=new Vector2(.5f,.6f);disc.sizeDelta=new Vector2(122,122);Face(disc,Ink,LoadSkillCircle());
             var picture=Picture("skill-art",Fill("Artwork",disc,10),ui.skillArt[0]);var status=Label("skill-state",Bottom("Status",identity,25),"READY",12,true,new Color32(117,81,30,255),TextAlignmentOptions.Center);clocks.Add(Clock(-1,disc,picture,status,null));
             var name=New("Name",v.scroll.content);Height(name,34);Label("skill-title",Fill("Title",name),"Festival Rush",25,true,Ink,TextAlignmentOptions.Center,serif);
             var tiles=New("Effect panels",v.scroll.content);Height(tiles,106);
@@ -194,6 +195,7 @@ namespace RocketRaja.Editor
             if(v.route=="CardDetail")return;
             var surface=v.window.GetComponent<Image>();surface.color=Cream;surface.sprite=rounded;
             var frame=Picture("",Fill("Painted gold and cobalt frame",v.window,-2),popupFrame,false);frame.type=Image.Type.Sliced;frame.fillCenter=false;frame.pixelsPerUnitMultiplier=7.2f;frame.transform.SetAsLastSibling();
+            ClassicPopupClearanceAuthoring.ApplyBacking(v);
             var header=(RectTransform)v.window.Find("Header");header.sizeDelta=new Vector2(0,64);
             var ribbon=header.Find("Red title ribbon");if(ribbon)ribbon.gameObject.SetActive(false);
             var title=header.Find("Title").GetComponent<TMP_Text>();Put(title.rectTransform,.06f,.08f,.80f,.92f);title.font=serif;title.fontSize=22;title.fontSizeMax=22;title.fontSizeMin=15;title.enableAutoSizing=true;title.alignment=TextAlignmentOptions.Center;title.color=Ink;
@@ -213,10 +215,7 @@ namespace RocketRaja.Editor
             {
                 var v=views.FirstOrDefault(x=>x.route==pair.Item1);if(v==null)continue;var r=New("Painted emblem",v.scroll.content);Height(r,68);var icon=New("Artwork",r);icon.anchorMin=icon.anchorMax=new Vector2(.5f,.5f);icon.sizeDelta=new Vector2(62,62);Picture("",icon,AssetDatabase.LoadAssetAtPath<Sprite>(SyncArt+pair.Item2+".png"));r.SetAsFirstSibling();
             }
-            foreach(var route in new[]{"Prestige","Offline"})
-            {
-                var v=views.Single(x=>x.route==route);var r=New("Reward artwork",v.scroll.content);Height(r,68);Picture("",Region("Artwork",r,.38f,0,.62f,1),Sprite(route=="Prestige"?"Icon Legacy":"Coins"));r.SetAsFirstSibling();
-            }
+            var offline=views.Single(x=>x.route=="Offline");var reward=New("Reward artwork",offline.scroll.content);Height(reward,68);Picture("",Region("Artwork",reward,.38f,0,.62f,1),Sprite("Coins"));reward.SetAsFirstSibling();
             var stats=views.Single(x=>x.route=="Statistics");int i=0;foreach(var r in stats.scroll.content.GetComponentsInChildren<LayoutElement>().Where(r=>r.transform.Find("Heading")))
             {
                 var headingText=r.transform.Find("Heading").GetComponent<TMP_Text>();headingText.rectTransform.offsetMax=new Vector2(-48,0);Picture("",Fixed("Ledger artwork",r.transform,260,8,35,35),Sprite(i++==0?"Coins":"Icon Legacy"));
@@ -322,10 +321,8 @@ namespace RocketRaja.Editor
                     var validation=New("Name validation",naming.scroll.content);Height(validation,30);var label=Label("",Fill("Error",validation,2),"",10,true,new Color32(154,39,57,255));
                     native.textBindings=native.textBindings.Concat(new[]{new ClassicTextBinding{key="naming-error",text=label}}).ToArray();validation.gameObject.SetActive(false);
                 }
-                foreach(var route in new[]{"TapTraining","ProductDetail"})
-                {
-                    var v=native.dialogs.Single(d=>d.route==route);if(!v.scroll.content.Find("Exact price")){var price=New("Exact price",v.scroll.content);Height(price,48);var b=Button(price,"Exact",route=="TapTraining"?"tap":"product","","See exact price",secondary);b.GetComponent<ClassicControl>().htmlStyle=2;}
-                }
+                var training=native.dialogs.Single(d=>d.route=="TapTraining");
+                if(!training.scroll.content.Find("Exact price")){var price=New("Exact price",training.scroll.content);Height(price,48);var b=Button(price,"Exact","tap","","See exact price",secondary);b.GetComponent<ClassicControl>().htmlStyle=2;}
                 var appearance=native.dialogs.Single(d=>d.route=="Appearance");
                 for(int i=1;i<4;i++)appearance.scroll.content.Find("Phuljhari appearance "+i+"/Milestone").GetComponent<TMP_Text>().text=new[]{"","Signature I","Signature IV","Signature X"}[i]+" · cash upgrade this run";
                 if(!appearance.scroll.content.Find("Permanent shop decorations"))
@@ -341,6 +338,9 @@ namespace RocketRaja.Editor
                 }
                 foreach(var v in native.dialogs)
                 {
+                    if(v.route=="Prestige"&&v.scroll.content.Find("Stall journey"))continue;
+                    if(v.route=="Offline"&&v.scroll.content.Find("Offline rewards"))continue;
+                    if(v.route=="ProductDetail"&&v.scroll.content.Find("Look comparison"))continue;
                     var popupHeader=v.window.Find("Header");
                     if(popupHeader&&v.route!="Skills"&&v.route!="SkillDetail"){var title=popupHeader.Find("Title").GetComponent<TMP_Text>();Put(title.rectTransform,.06f,.08f,.80f,.92f);title.fontSizeMin=15;title.fontSizeMax=22;}
                     if(popupHeader&&(v.route=="SaveRecovery"||v.route=="RecoveryExit")){var title=popupHeader.Find("Title").GetComponent<TMP_Text>();Put(title.rectTransform,.07f,.08f,.93f,.92f);title.fontSizeMin=16;title.fontSizeMax=22;}
@@ -427,7 +427,7 @@ namespace RocketRaja.Editor
             if(!flow.Find("Painted shop artwork"))
             {
                 var artRow=New("Painted shop artwork",flow);Height(artRow,300);artRow.SetSiblingIndex(1);
-                var mainUI=main.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();Picture("",Fill("Stall",artRow,4),mainUI.transform.Find("SafeArea/Shop/Painted Stall").GetComponent<Image>().sprite);
+                Picture("",Fill("Stall",artRow,4),Sprite("Stall Background"));
             }
             if(!opener)
             {

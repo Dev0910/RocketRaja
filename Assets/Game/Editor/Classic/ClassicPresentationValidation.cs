@@ -90,13 +90,14 @@ namespace RocketRaja.Editor
                 // Ambient time intentionally pauses under a modal; the keeper's response
                 // must still use that same clock once the modal closes.
                 ui.Open("Settings");ui.Handle("Setting","motion");await Task.Delay(1000);ui.Close();await Task.Delay(350);
-                ui.motion.NodKeeper();await Task.Delay(200);
-                if(Mathf.Abs(Mathf.DeltaAngle(0,ui.motion.keeper.localEulerAngles.z))<1)
-                    throw new InvalidOperationException("Keeper did not nod after the modal paused ambient motion");
-                ui.Handle("Setting","motion");await Task.Delay(150);ui.motion.NodKeeper();await Task.Delay(200);
-                if(Mathf.Abs(Mathf.DeltaAngle(0,ui.motion.keeper.localEulerAngles.z))>.01f)
-                    throw new InvalidOperationException("Reduced motion did not suppress the keeper nod");
-                lines.Add("PASS keeper nod after paused ambient motion, and suppression under reduced motion");
+                var keeper=ui.motion.keeper.GetComponentInChildren<Image>();
+                ui.motion.CelebrateKeeper();await Task.Delay(200);
+                if(!ui.motion.keeperMilestone.Any(frame=>frame.sprite==keeper.overrideSprite))
+                    throw new InvalidOperationException("Keeper did not play the milestone sprites after the modal paused ambient motion");
+                ui.Handle("Setting","motion");await Task.Delay(150);ui.motion.CelebrateKeeper();await Task.Delay(200);
+                if(keeper.overrideSprite!=ui.motion.keeperIdle[0].sprite)
+                    throw new InvalidOperationException("Reduced motion did not restore the keeper's neutral sprite");
+                lines.Add("PASS keeper celebration after paused ambient motion, and suppression under reduced motion");
                 if(errors.Count!=0)throw new InvalidOperationException("Runtime errors: "+string.Join(" | ",errors));
                 lines.Add("PASS: 10 isolated settings reloads; no runtime errors. Profile: "+root);
             }
@@ -196,7 +197,7 @@ namespace RocketRaja.Editor
                 ui.SetTab("Home");ui.Handle("Setting","music");ui.Handle("Setting","sound");await Task.Delay(150);audio.SendMessage("OnApplicationPause",true);
                 Check(!audio.music.isPlaying&&!audio.effects.isPlaying,"Background pauses music and stops effects");audio.SendMessage("OnApplicationPause",false);await Task.Delay(150);Check(audio.music.isPlaying,"Foreground resumes one music source");
                 ui.Open("Settings");await Capture("Settings");ui.SetTab("Home");
-                ui.driver.Command(e=>e.Save());ui.driver.Command(e=>e.ResolveOffline(e.State.now+120));await Task.Delay(200);
+                ui.driver.Command(e=>e.Save());ui.driver.Command(e=>e.ResolveOffline(e.State.now+OfflineReceipt.MinimumPopupAbsenceSeconds));await Task.Delay(200);
                 Check(ui.CurrentDialog=="Offline"&&ui.guidance.CurrentTopic=="return-play","Settled offline receipt presents contextual return guidance");
                 string receipt=ui.Engine.State.offline.id;ui.Handle("Tip","");await Capture("Return-guidance");ui.Handle("LearnTip","");await Task.Delay(250);ui.Handle("Offline","");await Task.Delay(250);
                 Check(ui.Engine.State.learnedTopics.Contains("return-play")&&!ui.Engine.State.offline.pending&&ui.Engine.State.offline.id==receipt,"Return guidance acknowledgment and Continue retain the single settled receipt");
@@ -209,16 +210,16 @@ namespace RocketRaja.Editor
                 ui.SetTab("Player");var affordable=ui.nextUpgrades.Where(r=>r.root.activeSelf&&r.buy.interactable).ToArray();
                 Check(affordable.All(r=>((Image)r.buy.targetGraphic).sprite==ui.blueButton),"Passive affordability refresh updates button appearance");
                 // Read-only presentation matrix on an explicitly marked in-memory fixture, separate from earned journey state.
-                var fixture=ui.Engine.State.Copy();fixture.developmentFixture=true;fixture.products=Enumerable.Repeat(1,8).ToArray();
-                for(int tier=0;tier<4;tier++)
+                var fixture=ui.Engine.State.Copy();fixture.developmentFixture=true;
+                for(int tier=0;tier<RedesignEngine.ProductAppearanceCount;tier++)
                 {
                     fixture.upgrades.Clear();fixture.everPurchased.Clear();
-                    if(tier>0)for(int p=0;p<8;p++){string id=ui.Engine.Data.AppearanceUpgrade(p,tier);fixture.upgrades.Add(id);fixture.everPurchased.Add(id);}
+                    fixture.products=Enumerable.Repeat(RedesignEngine.ProductAppearanceLevel(tier),8).ToArray();
                     var engine=new RedesignEngine(ui.Engine.Data,fixture.Copy(),s=>throw new InvalidOperationException("Presentation matrix cannot save"));
                     Check(Enumerable.Range(0,8).All(p=>engine.ProductAppearance(p)==tier&&ui.progression.appearances.At(p,tier)),"All eight product mappings select appearance tier "+tier);
                     ui.SetTab("Home");ui.enabled=false;ui.toast.SetActive(false);
-                    for(int p=0;p<8;p++){ui.shelfProducts[p].SetActive(true);ui.progression.shelves[p].sprite=tier==0?ui.productArt[p]:ui.progression.appearances.At(p,tier);}
-                    ui.progression.summary.text="Product look "+(tier+1)+"/4 · art preview";
+                    for(int p=0;p<8;p++){ui.shelfProducts[p].SetActive(true);ui.progression.shelves[p].sprite=ui.progression.appearances.At(p,tier);}
+                    ui.progression.summary.text="Product look "+(tier+1)+"/"+RedesignEngine.ProductAppearanceCount+" · art preview";
                     await Capture("Product-look-"+(tier+1)+"-matrix");ui.enabled=true;ui.Refresh();
                 }
                 fixture.upgrades.Clear();ui.SetTab("Home");

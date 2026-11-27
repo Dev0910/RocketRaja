@@ -102,14 +102,12 @@ namespace RocketRaja.Editor
                 ClassicImportQA.Viewport(360,540);await Capture("04-product-360x540");PointerCenter();
                 ClassicImportQA.Viewport(360,640);await Task.Delay(200);
                 await Click("BuyLevels","0");await Note(TutorialNote.ProductResult,"Home");await Dismiss();
-                int firstProductLevel=ui.Engine.State.products[0];await Click("Navigate","ProductDetail:0");
-                var productView=ui.dialogs.Single(v=>v.route=="ProductDetail");Canvas.ForceUpdateCanvases();productView.scroll.verticalNormalizedPosition=0;productView.scroll.StopMovement();await Task.Delay(200);
-                await Click("Exact","product");ui.Refresh();var firstQuote=ui.Engine.LevelQuote(0,int.MaxValue);
-                var exact=ui.textBindings.Single(b=>b.key=="exact-values").text.text;
-                string fullPrice="₹"+firstQuote.cost.mantissa.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+" × 10^"+firstQuote.cost.exponent;
-                Check(ui.CurrentDialog=="Exact"&&exact.Contains("Phuljhari")&&exact.Contains(fullPrice),"Earned first product shows its exact current quote");
-                ui.Close();await Task.Delay(200);Check(ui.CurrentDialog=="ProductDetail"&&productView.scroll.verticalNormalizedPosition<.01f,"Price Back restores Product Detail at its previous scroll position");
-                ui.Close();await Task.Delay(200);Check(ui.CurrentDialog==""&&ui.Engine.State.products[0]==firstProductLevel,"Reviewing a price leaves product ownership unchanged");
+                int firstProductLevel=ui.Engine.State.products[0];ui.SetTab("Products");await Task.Delay(200);await Click("Navigate","ProductDetail:0");
+                var productView=ui.dialogs.Single(v=>v.route=="ProductDetail");
+                await Task.Delay(200);Canvas.ForceUpdateCanvases();
+                Check(!productView.scroll.enabled&&!productView.scroll.content.Find("Exact price")
+                    &&productView.scroll.content.rect.height<=productView.scroll.viewport.rect.height+.5f,"Product details fit without scrolling");
+                ui.Close();await Task.Delay(200);Check(ui.CurrentDialog==""&&ui.Engine.State.products[0]==firstProductLevel,"Reviewing Product Detail leaves product ownership unchanged");ui.SetTab("Home");
                 // Accelerated elapsed time uses the authoritative engine rate; no cash is seeded.
                 ui.Engine.Advance(Amount.Ratio(ui.Engine.UpgradeCost(RedesignEngine.TutorialUpgrade),ui.Engine.NormalIncome())+.1);
                 await Note(TutorialNote.Upgrade,"Player");PointerCenter();await Capture("05-upgrade");
@@ -143,7 +141,7 @@ namespace RocketRaja.Editor
                 Check(!ui.tutorial.Active,"Card-benefit acknowledgement completes course");
                 var after=ui.GetComponentsInChildren<Component>(true).Select(c=>c.GetEntityId().ToString());
                 Check(identities.SetEquals(after),"All UI component identities retained through full journey; no runtime construction");
-                ui.Open("Settings");await Task.Delay(400);await Click("Navigate","TutorialHelp");await Capture("11-help");
+                ui.Handle("TutorialTip","");await Task.Delay(400);await Capture("11-help");
                 await Click("TutorialReplay");await Note(TutorialNote.Welcome,"Home");
                 Check(ui.Engine.State.completedPrestiges.Value==1&&ui.Engine.State.freeCredits.Value==credits.Value-1,"Replay preserves earned progress and rewards");
                 int serial=ui.Engine.State.tutorial.serial;

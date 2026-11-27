@@ -47,8 +47,12 @@ static partial class Program
         lifetime.bestProductCollectionLevel = 500;
         lifetime.completedPrestiges = 1000; lifetime.fame = 1000; lifetime.secondPrestigeGift = true;
         lifetime.target = ProgressionNumbers.RunTarget(lifetime.completedPrestiges, lifetime.fame);
+        lifetime.cardLevels = Enumerable.Repeat((Natural)1, lifetime.cardLevels.Length).ToArray();
+        lifetime.festivalRushUses = lifetime.helpingHandsUses = lifetime.bulkOrderUses = 200;
+        lifetime.rushHourCombos = 50;
+        lifetime.dailyLoginRewardsCollected = lifetime.rewardedAdsCompleted = 100;
         var completed = new RedesignEngine(catalog, lifetime, _ => { });
-        Check(RedesignAchievements.ReadyCount(completed.State) == 5, "Only the current stage of each achievement category shows as ready");
+        Check(RedesignAchievements.ReadyCount(completed.State) == 12, "Only the current stage of each achievement category shows as ready");
         Check(!completed.CanClaimAchievement("taps-1000000"), "Completed future tap stages wait for earlier claims");
         foreach (var a in RedesignAchievements.All) Check(completed.ClaimAchievement(a.Id), "Claim milestone " + a.Id);
         Check(completed.State.kajuKatli.Value == RedesignAchievements.All.Sum(a => a.Reward) && RedesignAchievements.ReadyCount(completed.State) == 0,
@@ -59,12 +63,13 @@ static partial class Program
         Check(oldClaims.Valid(catalog), "Existing saves with previously claimed later milestones remain valid");
         var migrated = new RedesignEngine(catalog, oldClaims, _ => { });
         Check(migrated.ClaimAchievement("taps-100") && migrated.ClaimAchievement("taps-1000") && migrated.ClaimAchievement("taps-7500") && !migrated.ClaimAchievement("taps-10000") && RedesignAchievements.CurrentStage(migrated.State, AchievementMetric.Taps).Id == "taps-75000", "Existing rewards are preserved and skipped when advancing stages");
-        Check(RedesignAchievements.All.Count == 40 && Enum.GetValues<AchievementMetric>().All(m => RedesignAchievements.StageCount(m) == 8), "Forty milestones provide eight stages in each existing category");
-        Check(RedesignAchievements.All.Select(a => a.Id).Distinct().Count() == 40, "All forty receipt IDs are unique");
+        Check(RedesignAchievements.All.Count == 61, "Five original tracks and seven new tracks provide 61 stages");
+        Check(RedesignAchievements.All.Select(a => a.Id).Distinct().Count() == 61, "All receipt IDs are unique");
         foreach (AchievementMetric metric in Enum.GetValues<AchievementMetric>())
         {
             var stages = RedesignAchievements.All.Where(a => a.Metric == metric).ToArray();
-            Check(stages.Select(RedesignAchievements.StageNumber).SequenceEqual(Enumerable.Range(1, 8)), "Sequential stage labels for " + metric);
+            int expectedCount = metric <= AchievementMetric.Prestiges ? 8 : 3;
+            Check(stages.Select(RedesignAchievements.StageNumber).SequenceEqual(Enumerable.Range(1, expectedCount)), "Sequential stage labels for " + metric);
             Check(stages.Zip(stages.Skip(1), (a, b) => metric == AchievementMetric.Earnings ? b.EarningsTarget > a.EarningsTarget
                 : metric == AchievementMetric.Products ? b.ProductLevel > a.ProductLevel || b.ProductLevel == a.ProductLevel && b.Target > a.Target
                 : b.Target > a.Target).All(x => x), "Strictly harder successive stages for " + metric);
@@ -83,6 +88,15 @@ static partial class Program
                     case AchievementMetric.Products:
                         boundary.products = Enumerable.Range(0, 8).Select(i => i < target ? a.ProductLevel : 0).ToArray(); break;
                     case AchievementMetric.Prestiges: boundary.completedPrestiges = target; break;
+                    case AchievementMetric.TalentCollection:
+                        // Levels and duplicates leave the number of owned cards unchanged.
+                        boundary.cardLevels = boundary.cardLevels.Select((_, i) => (Natural)(i < target ? 3 : 0)).ToArray(); break;
+                    case AchievementMetric.FestivalRush: boundary.festivalRushUses = target; break;
+                    case AchievementMetric.HelpingHands: boundary.helpingHandsUses = target; break;
+                    case AchievementMetric.BulkOrder: boundary.bulkOrderUses = target; break;
+                    case AchievementMetric.RushHour: boundary.rushHourCombos = target; break;
+                    case AchievementMetric.DailyLogin: boundary.dailyLoginRewardsCollected = target; break;
+                    case AchievementMetric.RewardedAds: boundary.rewardedAdsCompleted = target; break;
                 }
             }
             SetProgress(false); Check(!a.Complete(boundary), "Below target stays incomplete: " + a.Id);

@@ -39,7 +39,7 @@ namespace RocketRaja.Editor
             var upper = Fill("Collection area", root, 0, 0, 126, 0); var content = FlowScroll(upper, out ui.scroll);
             var balances = Panel(content, "Balances", "Permanent collection"); ui.balances = FlowText(balances, "talent-balances", "0 free draws · 0 Kaju Katli");
             ui.status = FlowText(balances, "talent-status", "Cards apply automatically when relevant.", 13);
-            var locked = Panel(content, "Talent locked", "Grow your Fame first"); ui.lockedPanel = locked.gameObject;
+            var locked = Panel(content, "Talent locked", "Complete your first Prestige"); ui.lockedPanel = locked.gameObject;
             FlowText(locked, "Unlock instructions", "Talent is available from the start. Prestige rewards free draws.", 14);
             ui.prestige = FlowButton(locked, "talent-to-prestige", "View Prestige");
             FlowText(content, "Tier odds", "Common 75% · Rare 22% · Legendary 3%", 13);
@@ -95,11 +95,11 @@ namespace RocketRaja.Editor
         static void BuildPrestige(RectTransform root)
         {
             var ui = root.gameObject.AddComponent<RedesignPrestigeScreen>(); var content = FlowScroll(root, out ui.scroll);
-            var fame = Panel(content, "Fame", "Guaranteed permanent income"); ui.fame = FlowText(fame, "prestige-fame", "Fame 0 → 1\nFame income multiplier ×1 → ×6");
+            var income = Panel(content, "Prestige bonuses", "Permanent income"); ui.fame = FlowText(income, "prestige-income", "Product income ×1 → ×6");
             var credits = Panel(content, "Draw credits", "Free Talent draws"); ui.credits = FlowText(credits, "prestige-credits", "3 free draws");
             var reset = Panel(content, "Reset and keep", "Reset / keep");
             FlowText(reset, "Reset", "RESET: cash, product and tap levels, cash upgrades, skill ownership/effects and run earnings.", 14);
-            FlowText(reset, "Keep", "KEEP: Fame, cards, KK, unused credits, lifetime first purchases, settings/name, learned topics and earned decorations.", 14);
+            FlowText(reset, "Keep", "KEEP: Cards, KK, unused credits, lifetime first purchases, settings/name, learned topics and earned decorations.", 14);
             var rebuild = Panel(content, "Rebuild", "Rebuild with permanent gains"); ui.rebuild = FlowText(rebuild, "prestige-rebuild", "A manual first purchase starts the new run.", 14);
             var milestones = Panel(content, "Milestones", "Targets and next rewards"); ui.thresholds = FlowText(milestones, "prestige-next", "Current and next run targets", 14);
             ui.status = FlowText(content, "prestige-status", "Review your rewards before resetting.", 13);

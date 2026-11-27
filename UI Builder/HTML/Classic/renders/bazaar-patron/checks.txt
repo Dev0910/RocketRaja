@@ -1,0 +1,45 @@
+PASS Visitor touch area leaves the tap banner clear at 390×844
+PASS Invitation hit does not tap the stall at 390×844
+PASS Modal and actions fit at 390×844
+PASS Offer blocks the stall and navigation at 390×844
+PASS Back closes without starting a boost at 390×844
+PASS Visitor touch area leaves the tap banner clear at 360×540
+PASS Invitation hit does not tap the stall at 360×540
+PASS Modal and actions fit at 360×540
+PASS Offer blocks the stall and navigation at 360×540
+PASS Back closes without starting a boost at 360×540
+PASS Visitor touch area leaves the tap banner clear at 360×640
+PASS Invitation hit does not tap the stall at 360×640
+PASS Modal and actions fit at 360×640
+PASS Offer blocks the stall and navigation at 360×640
+PASS Back closes without starting a boost at 360×640
+PASS Visitor touch area leaves the tap banner clear at 1080×2200
+PASS Invitation hit does not tap the stall at 1080×2200
+PASS Modal and actions fit at 1080×2200
+PASS Offer blocks the stall and navigation at 1080×2200
+PASS Back closes without starting a boost at 1080×2200
+PASS Only one ad request while the fixture is pending
+PASS Completed ad starts one timer and retires the visitor
+PASS Cash rates update without an immediate currency grant
+PASS Achievement quote previews twice the normal Kaju Katli
+PASS Achievement grants double once
+PASS Expiry restores the normal rates
+PASS Receipt continues to show the amount that was actually claimed
+PASS Prestige preview doubles the fixture Fame and free draws
+PASS Prestige grants fixture double draws and Kaju Katli gift and keeps the timer
+PASS Prestige Fame is reflected in Statistics
+PASS Ad closed early gives no timer and leaves a reviewable retry
+PASS Ad unavailable gives no timer and leaves a reviewable retry
+PASS could not play gives no timer and leaves a reviewable retry
+PASS could not be saved gives no timer and leaves a reviewable retry
+PASS Dismissing during an ad makes its late outcome stale
+PASS No visit in the unstocked fixture
+PASS Reduced motion presents the visitor in place
+PASS One embedded metadata contract covers the three actions, 7200-second timer and four reward classes
+PASS No visit before the first eligible wait elapses
+PASS Eligible Home time schedules a visit automatically
+PASS An ignored visitor retreats after twenty seconds
+PASS The visitor can return after the later delay
+PASS The two-hour deadline expires after elapsed time
+PASS No browser or missing asset errors
+PASS Editable preview opens as a local file and a failed ad can be retried successfully.

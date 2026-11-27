@@ -71,8 +71,13 @@ namespace RocketRaja.Editor
                 driver.Session.Tick(10);
                 Check(!driver.TapGameplaySurface() && driver.Session.Engine.State.eligibleEarnings > before, "Runtime browsing accrues production while blocking the gameplay input surface");
                 Check(driver.Session.Suspend() && !driver.Command(e => e.BuyLevels(0, 1)), "Runtime suspension saves departure and gates spending");
-                double resume = driver.Session.Engine.State.now + 100;
-                Check(driver.Session.Resume(resume) && driver.Session.Engine.State.offline.pending, "Runtime resume durably settles a return before commands");
+                var runtimeEngine = driver.Session.Engine;
+                var beforeShortResume = runtimeEngine.State.cash;
+                double resume = runtimeEngine.State.now + OfflineReceipt.MinimumPopupAbsenceSeconds - 1;
+                Check(driver.Session.Resume(resume) && !runtimeEngine.State.offline.HasPendingPopup &&
+                    runtimeEngine.State.cash > beforeShortResume, "A short absence earns cash without opening the offline popup");
+                Check(driver.Session.Suspend() && driver.Session.Resume(resume + OfflineReceipt.MinimumPopupAbsenceSeconds) &&
+                    runtimeEngine.State.offline.HasPendingPopup, "An absence of exactly 15 minutes qualifies for the offline popup");
             }
             finally { UnityEngine.Object.DestroyImmediate(runtimeObject); }
             File.WriteAllLines("Documentation/Implementation/Unity-Core.txt", results);

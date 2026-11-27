@@ -19,12 +19,15 @@ namespace RocketRaja.Classic
             Text("shop-profit-detail", e.ShopProfitActive
                 ? "2× profits active · " + ((int)remaining.TotalHours).ToString("00") + remaining.ToString(@"\:mm\:ss") + " left"
                 : "2× product and tap earnings\nFor the next 24 hours");
-            string cashAction = canBuyCash ? "Buy cash" : spendingBlocked ? "Unavailable" : dayCash.CompareTo(Amount.Zero)==0 ? "Stock first" : s.kajuKatli.Value<RedesignEngine.ShopCashCost ? "Need KK" : "Unavailable";
-            string profitAction = canBuyProfit ? "Buy boost" : spendingBlocked ? "Unavailable" : s.kajuKatli.Value<RedesignEngine.ShopProfitCost ? "Need KK" : "Unavailable";
-            Text("shop-cash-cost", RedesignEngine.ShopCashCost + " KK\n" + cashAction);
-            Text("shop-profit-cost", e.ShopProfitActive ? "Active" : RedesignEngine.ShopProfitCost + " KK\n" + profitAction);
+            string cashAction = canBuyCash ? "Buy cash" : spendingBlocked ? "Unavailable" : dayCash.CompareTo(Amount.Zero)==0 ? "Stock first" : s.kajuKatli.Value<RedesignEngine.ShopCashCost ? "" : "Unavailable";
+            string profitAction = canBuyProfit ? "Buy boost" : spendingBlocked ? "Unavailable" : s.kajuKatli.Value<RedesignEngine.ShopProfitCost ? "" : "Unavailable";
+            Text("shop-cash-cost", ShopOfferPrice(RedesignEngine.ShopCashCost, cashAction));
+            Text("shop-profit-cost", e.ShopProfitActive ? "Active" : ShopOfferPrice(RedesignEngine.ShopProfitCost, profitAction));
             Enable("BuyShopCash", "", canBuyCash);
             Enable("BuyShopProfit", "", canBuyProfit);
         }
+
+        static string ShopOfferPrice(int cost, string action) =>
+            cost + " KK" + (action.Length == 0 ? "" : "\n" + action);
     }
 }

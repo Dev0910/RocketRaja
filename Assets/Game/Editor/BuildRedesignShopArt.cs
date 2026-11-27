@@ -10,7 +10,8 @@ namespace RocketRaja.Editor
     public static partial class BuildRedesignUI
     {
         [Serializable] sealed class ShopArtManifest { public string source, sha256; public int width, height; public ShopArtCell[] cells; public ShopArtKit[] kits; }
-        [Serializable] sealed class ShopArtCell { public string id; public ArtRegion rect; }
+        [Serializable] sealed class ShopArtCell { public string id; public ShopArtRegion rect; }
+        [Serializable] sealed class ShopArtRegion { public int x, yFromTop, width, height; }
         [Serializable] sealed class ShopArtKit { public string id; public float x, y, w, h; }
         public static void AddShopLayers()
         {

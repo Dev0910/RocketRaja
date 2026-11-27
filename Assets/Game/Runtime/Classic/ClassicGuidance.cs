@@ -68,12 +68,12 @@ namespace RocketRaja.Classic
             heading.text = text.title; body.text = text.body; ui.Open("Guidance");
             FitReader();
         }
-        public void OpenTopic(string id)
+        public void OpenTopic(string id, string details = null)
         {
             if (!ui.driver.Session.CanMutate) return;
             var text = topics.Single(t => t.id == id);
             CurrentTopic = id;
-            heading.text = text.title; body.text = text.body;
+            heading.text = text.title; body.text = string.IsNullOrEmpty(details) ? text.body : text.body + "\n\n" + details;
             ui.Open("Guidance"); FitReader();
         }
         void FitReader()

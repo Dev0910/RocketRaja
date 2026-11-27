@@ -7,7 +7,7 @@ namespace RocketRaja.Classic
 {
     /// <summary>Reviewed festival feedback on a fixed, Editor-authored pool. Owns no gameplay rewards.</summary>
     [DefaultExecutionOrder(110)]
-    public sealed class ClassicFestivalFeel : MonoBehaviour
+    public sealed partial class ClassicFestivalFeel : MonoBehaviour
     {
         public ClassicUI ui;
         public RectTransform overlay, scene;
@@ -39,11 +39,12 @@ namespace RocketRaja.Classic
         }
         public void Clear()
         {
+            if (ui && ui.progression) ui.progression.ReleasePrestigeBackground();
             if(ringAt!=null)for(int i=0;i<ringAt.Length;i++){ringAt[i]=-10;rings[i].gameObject.SetActive(false);}
             if(payoutAt!=null)for(int i=0;i<payoutAt.Length;i++){payoutAt[i]=-10;payouts[i].gameObject.SetActive(false);}
             foreach(var token in tokens)token.gameObject.SetActive(false);
             foreach(var spark in fireworkSparks)spark.gameObject.SetActive(false);
-            foreach(var hand in hands)hand.gameObject.SetActive(false);
+            HideHands();
             warmLight.gameObject.SetActive(false);parcel.gameObject.SetActive(false);prestigeVeil.gameObject.SetActive(false);
             fireworkTrail.gameObject.SetActive(false);milestoneGroup.gameObject.SetActive(false);
             tokenAt=parcelAt=prestigeAt=milestoneAt=fireworkAt=-10;
@@ -62,7 +63,7 @@ namespace RocketRaja.Classic
         }
         public void Tap(Vector3 origin,string value)
         {
-            if(!Moving)return;Ring(origin,26);
+            if(!Moving)return;ui.motion.NoteKeeperActivity();Ring(origin,26);
             for(int i=0;i<payouts.Length;i++)if(!payouts[i].gameObject.activeSelf)
             {
                 payoutAt[i]=Time.unscaledTime;var p=Point(origin);
@@ -71,25 +72,29 @@ namespace RocketRaja.Classic
                 payoutPosition[i]=p;payouts[i].text="+"+value;payouts[i].gameObject.SetActive(true);return;
             }
         }
-        public void Levels(int product,int before,int after)
+        public void Levels(int product,int before,int after,bool stallUpgrade=false)
         {
             if(!Ready)return;
             if(product>=0&&before==0&&after>0)
             {
                 StockCount++;
-                if(Moving){var target=(RectTransform)ui.shelfProducts[product].transform;ui.motion.Stock(target);ui.motion.Burst(target,0,10,.6f);}
+                if(Moving){var target=(RectTransform)ui.shelfProducts[product].transform;ui.motion.Stock(target);ui.motion.Burst(target,0,10,.6f);ui.motion.RestockKeeper();}
             }
             int crossed=0;foreach(int n in new[]{10,25,50,100})if(before<n&&after>=n)crossed=n;
             if(crossed==0)return;
-            MilestoneCount++;milestoneAt=Time.unscaledTime;
+            MilestoneCount++;
+            if(stallUpgrade){milestoneGroup.gameObject.SetActive(false);return;}
+            milestoneAt=Time.unscaledTime;
             milestone.text=(product<0?"Salesmanship":ui.Engine.Data.Products[product].name)+" · Level "+crossed+"!";
             milestoneGroup.gameObject.SetActive(true);
-            if(Moving){ui.motion.NodKeeper();ui.motion.Burst(product<0?ui.motion.tapHint:(RectTransform)ui.shelfProducts[product].transform,0,22,.7f);}
+            if(Moving){ui.motion.CelebrateKeeper();ui.motion.Burst(product<0?ui.motion.tapHint:(RectTransform)ui.shelfProducts[product].transform,0,22,.7f);}
         }
         public void Skill(int index)
         {
             if(index>=0&&index<3)Ring(ui.homeSkillImages[index].rectTransform.position,52,1);
-            if(index==2&&Moving){parcelAt=Time.unscaledTime;parcel.gameObject.SetActive(true);}
+            if(!Moving)return;
+            bool acting=ui.motion.PlayKeeperSkill(index);
+            if(index==2&&!acting){parcelAt=Time.unscaledTime;parcel.gameObject.SetActive(true);}
         }
         public void Reward(Vector3 origin)
         {
@@ -107,9 +112,11 @@ namespace RocketRaja.Classic
                 if(!mask.rectTransform.rect.Contains(mask.rectTransform.InverseTransformPoint(target.position)))return false;
             return true;
         }
-        public void Prestige()
+        public void Prestige(Sprite previousBackground = null)
         {
             if(!Ready)return;PrestigeCount++;if(!Moving)return;
+            if (ui.progression) ui.progression.HoldPrestigeBackground(previousBackground);
+            ui.motion.BowKeeper();
             prestigeAt=Time.unscaledTime;prestigeVeil.gameObject.SetActive(true);
         }
         void Firework()
@@ -127,16 +134,10 @@ namespace RocketRaja.Classic
             float now=Time.unscaledTime;
             if(!ui.motion.dialogOpen)sceneTime+=Time.unscaledDeltaTime;
             var s=ui.Engine.State;
-            bool rush=s.activeUntil[0]>s.now,help=s.activeUntil[1]>s.now;
+            bool rush=s.activeUntil[0]>s.now;
             warmLight.gameObject.SetActive(rush);
             warmLight.color=new Color(1,1,1,reduced?.2f:.2f+.035f*Mathf.Sin(sceneTime*Mathf.PI));
-            for(int i=0;i<hands.Length;i++)
-            {
-                hands[i].gameObject.SetActive(help&&!reduced);
-                float phase=(sceneTime+i*.65f)*Mathf.PI*2/1.3f;
-                hands[i].rectTransform.anchoredPosition=Vector2.up*(1-Mathf.Cos(phase))*3.5f;
-                hands[i].rectTransform.localRotation=Quaternion.Euler(0,0,Mathf.Cos(phase)*7);
-            }
+            AnimateHands(s, !reduced && !ui.motion.dialogOpen);
             if(milestoneGroup.gameObject.activeSelf)
             {
                 float p=(now-milestoneAt)/2.2f;if(p>=1)milestoneGroup.gameObject.SetActive(false);
@@ -168,7 +169,10 @@ namespace RocketRaja.Classic
             }
             if(prestigeVeil.gameObject.activeSelf)
             {
-                float p=(now-prestigeAt)/1.35f;if(p>=1||ui.motion.dialogOpen)prestigeVeil.gameObject.SetActive(false);
+                float p=(now-prestigeAt)/1.35f;
+                bool finished=p>=1||ui.motion.dialogOpen;
+                if((p>=.5f||finished)&&ui.progression)ui.progression.ReleasePrestigeBackground();
+                if(finished)prestigeVeil.gameObject.SetActive(false);
                 else{prestigeVeil.color=new Color(.082f,.075f,.17f,.88f*Mathf.Sin(p*Mathf.PI));prestigeBloom.color=new Color(1,1,1,Mathf.Sin(p*Mathf.PI));prestigeBloom.rectTransform.localScale=Vector3.one*Mathf.Lerp(.1f,2.3f,Smooth(p));}
             }
             if(now>=nextFirework&&!ui.motion.dialogOpen&&ui.CurrentTab=="Home"){nextFirework=now+6.8f;Firework();}

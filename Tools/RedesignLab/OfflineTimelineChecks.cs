@@ -29,10 +29,12 @@ static partial class Program
         try { engine.RewardOfflineAd(receipt.id); } catch (IOException) { threw = true; }
         Check(threw && !engine.State.offline.adRewarded && Near(before, engine.State.cash), "Failed bonus save leaves both cash and claim flag unchanged");
         fail = false;
-        Check(engine.RewardOfflineAd(receipt.id) && Near(engine.State.cash - before, receipt.amount) && engine.State.offline.adRewarded,
+        Check(engine.RewardOfflineAd(receipt.id) && Near(engine.State.cash - before, receipt.amount) &&
+            engine.State.offline.adRewarded && engine.State.rewardedAdsCompleted == 1,
             "Completed ad saves exactly one extra base reward atomically");
         var total = engine.State.cash;
-        Check(!engine.RewardOfflineAd(receipt.id) && Near(total, engine.State.cash), "Duplicate callbacks cannot double an offline reward again");
+        Check(!engine.RewardOfflineAd(receipt.id) && Near(total, engine.State.cash) &&
+            engine.State.rewardedAdsCompleted == 1, "Duplicate callbacks cannot repeat an offline reward or ad milestone progress");
         engine = new RedesignEngine(catalog, disk, s => disk = Clone(s));
         Check(!engine.RewardOfflineAd(receipt.id) && engine.DismissOffline() && Near(total, engine.State.cash), "Reload and Continue preserve the claimed reward without another grant");
         engine.ResolveOffline(73000); var next = engine.State.offline;

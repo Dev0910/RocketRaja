@@ -33,10 +33,9 @@ namespace RocketRaja
             if (context == null || quote == null || context.Engine.State.reveal.pending) return;
             bool first = context.Engine.State.completedPrestiges.IsZero;
             bool gift = context.Engine.State.completedPrestiges.Value == 1;
-            var reviewed = quote;
             if (context.Execute(e => e.Prestige(quote)))
             {
-                quote = null; context.Notice(first ? "First Prestige complete · +" + RedesignCardCopy.Count(reviewed.Fame) + " Fame\n3 free draws ready. Shop decorations stay; products rebuild." :
+                quote = null; context.Notice(first ? "First Prestige complete\n3 free draws ready. Shop decorations stay; products rebuild." :
                     "Prestige complete · permanent gains saved.\nManual first purchase is ready." + (gift ? "\nOne-time gift: +100 Kaju Katli." : ""));
                 context.Navigate("talent", "");
             }
@@ -48,13 +47,12 @@ namespace RocketRaja
             if (context == null || quote == null) return; var e = context.Engine; var s = e.State;
             if (!quote.Eligible) { var current = e.PreviewPrestige(); if (current.Eligible) quote = current; }
             string Cash(Amount n) => RedesignUiContext.Cash(n, full);
-            fame.text = "Fame " + RedesignCardCopy.Count(s.fame, full) + " → " + RedesignCardCopy.Count(s.fame + quote.Fame, full) + "\nGuaranteed gain: " + RedesignCardCopy.Count(quote.Fame, full) +
-                "\nProduct Fame multiplier ×" + RedesignUiContext.Number(ProgressionNumbers.FameMultiplier(s.fame), full) + " → ×" + RedesignUiContext.Number(quote.ResultingIncomeMultiplier, full) +
-                "\nTap Fame multiplier ×" + RedesignUiContext.Number(ProgressionNumbers.TapFameMultiplier(s.fame), full) + " → ×" + RedesignUiContext.Number(quote.ResultingTapIncomeMultiplier, full);
+            fame.text = "Product income ×" + RedesignUiContext.Number(ProgressionNumbers.FameMultiplier(s.fame), full) + " → ×" + RedesignUiContext.Number(quote.ResultingIncomeMultiplier, full) +
+                "\nTap earnings ×" + RedesignUiContext.Number(ProgressionNumbers.TapFameMultiplier(s.fame), full) + " → ×" + RedesignUiContext.Number(quote.ResultingTapIncomeMultiplier, full);
             credits.text = RedesignCardCopy.Count(quote.Credits, full) + " free draw credits\n" + (s.completedPrestiges.IsZero ? "First prestige: exactly 3 credits once eligible." : "Run reward: " + RedesignCardCopy.Count(quote.RunCredits, full) + " · Catalogue bonus: " + quote.CatalogueCredits) +
                 "\nCard results are random. Unused credits persist." + (s.completedPrestiges.Value == 1 ? "\nSecond prestige: one-time gift of 100 KK." : "");
             thresholds.text = "Earned this run: " + Cash(s.eligibleEarnings) + "\nCurrent target: " + Cash(quote.CurrentTarget) + "\nNext run target: " + Cash(quote.NextTarget) +
-                "\nNext Fame gain at " + Cash(quote.NextFameEarnings) + (quote.NextDrawEarnings.mantissa == 0 ? "\nFirst-prestige credits stay at 3." : "\nNext run draw credit at " + Cash(quote.NextDrawEarnings)) +
+                (quote.NextDrawEarnings.mantissa == 0 ? "\nFirst-prestige credits stay at 3." : "\nNext run draw credit at " + Cash(quote.NextDrawEarnings)) +
                 (quote.NextUniqueMilestone == 0 ? "\nAll 1,000 first purchases counted." : (s.completedPrestiges.IsZero ? "\nOn later prestiges, next catalogue bonus: " : "\nNext catalogue bonus: ") + quote.NextUniqueMilestone + " first purchases, with earnings ≥ " + Cash(s.target * 4));
             rebuild.text = "Start with " + Cash(new Amount(30) * ProgressionNumbers.CardFactor(CardEffect.ProductCost, s.cardLevels[8])) + " for a manual Phuljhari purchase. This grant is not run earnings.";
             bool valid = e.CanCommitPrestige(quote);

@@ -18,17 +18,7 @@ namespace RocketRaja.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Edit Mode required.");
             var ui = Object.FindObjectsByType<ClassicUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Single(u => u.name == "ClassicProductionCanvas" && u.gameObject.scene.path == "Assets/Scenes/Main.unity");
-            if (ui.developerResetRow) return "Reset UI already authored.";
-            var settings = ui.dialogs.Single(v => v.route == "Settings");
-            var row = Object.Instantiate(settings.scroll.content.Find("Help").gameObject, settings.scroll.content);
-            row.name = "Developer Reset";
-            row.GetComponentInChildren<TMP_Text>(true).text = "Reset game (developer)";
-            var control = row.GetComponent<ClassicControl>();
-            control.owner = ui; control.action = "Navigate"; control.parameter = "DeveloperReset";
-            // The copied book icon belongs to Help, so keep only the action label and chevron.
-            var icon = row.transform.Find("Painted icon");
-            if (icon) Object.DestroyImmediate(icon.gameObject);
-            ui.developerResetRow = row;
+            if (ui.developerResetDialog) return "Reset UI already authored.";
 
             var source = ui.dialogs.Single(v => v.route == "RecoveryConfirm");
             var root = Object.Instantiate(source.root, source.root.transform.parent);
@@ -37,7 +27,7 @@ namespace RocketRaja.Editor
             {
                 if (text.name == "Title") text.text = "Reset game?";
                 else if (text.name == "Heading") text.text = "Start a fresh game";
-                else if (text.name == "Body") text.text = "Erase all local guest progress, including cash, products, upgrades, cards, Fame and settings. This cannot be undone. Google account saves are unchanged.";
+                else if (text.name == "Body") text.text = "Erase all local guest progress, including cash, products, upgrades, cards, Prestige progress and settings. This cannot be undone. Google account saves are unchanged.";
             }
             foreach (var c in root.GetComponentsInChildren<ClassicControl>(true))
             {
@@ -58,7 +48,7 @@ namespace RocketRaja.Editor
             EditorUtility.SetDirty(ui);
             EditorSceneManager.MarkSceneDirty(ui.gameObject.scene);
             EditorSceneManager.SaveScene(ui.gameObject.scene);
-            return "Authored developer reset row and confirmation in Main.";
+            return "Authored developer reset confirmation in Main.";
         }
 
         public static string Validate()

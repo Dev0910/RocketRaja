@@ -85,7 +85,8 @@ namespace RocketRaja
                 productImage.sprite = productArt ? productArt.At(target, Math.Max(0, tier)) : productSprites[target];
                 productImage.color = new Color(1, 1, 1, preview.beforeLevel > 0 ? 1 : .35f);
                 if (appearance) appearance.text = (tier < 0 ? "Preview · Basic display after ownership" : "Current display: " + RedesignProductArt.Label(tier)) +
-                    (tier < 0 ? "\nBuy your first level manually." : tier < 3 ? "\nNext look: " + RedesignProductArt.Label(tier + 1) + " · " + e.Data.AppearanceUpgrade(target, tier + 1) : "\nFinal look for this run.") +
+                    (tier < 0 ? "\nBuy your first level manually." :
+                        tier + 1 < RedesignEngine.ProductAppearanceCount ? "\nNext look at level " + RedesignEngine.ProductAppearanceLevel(tier + 1) : "\nFinal look for this run.") +
                     "\nProduct displays rebuild after Prestige. Shop decorations stay.";
             }
             status.text = !preview.available ? "Locked · Buy " + e.Data.Products[target - 1].name + " first" :

@@ -1,0 +1,13 @@
+PASS Two timed steps enter from outside the left edge at 390×844
+PASS Separate stride and anchored idle poses at 390×844
+PASS Invite chip settles and remains steady through idle at 390×844
+PASS Idle keeps the hit target, tap banner, and lower shelf clear at 390×844
+PASS Click still opens the offer and stops the stall motion at 390×844
+PASS Two timed steps enter from outside the left edge at 360×540
+PASS Separate stride and anchored idle poses at 360×540
+PASS Invite chip settles and remains steady through idle at 360×540
+PASS Idle keeps the hit target, tap banner, and lower shelf clear at 360×540
+PASS Click still opens the offer and stops the stall motion at 360×540
+PASS Reduced Motion presents the portrait and offer in their final positions
+PASS In-game Reduced Motion also bypasses the visit animations
+PASS No browser errors during the motion scenarios

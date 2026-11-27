@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1040" viewBox="0 0 1240 1040" role="img" aria-labelledby="title summary">
+  <title id="title">Bazaar Patron offer for Rocket Raja</title>
+  <desc id="summary">Three portrait wireframes show the visitor arriving from the left, the optional ad offer, and the active reward timer on Home.</desc>
+  <style>
+    text { font-family: 'Segoe UI', Arial, sans-serif; fill: #262e36; }
+    .title { font-size: 43px; font-weight: 750; }
+    .intro { font-size: 19px; fill: #52606a; }
+    .step { font-size: 21px; font-weight: 700; }
+    .step-detail { font-size: 14px; fill: #52606a; }
+    .warm { fill: #fff1d6; }
+    .light { fill: #fff8eb; }
+    .ink { fill: #2c4250; }
+    .muted { fill: #4f5b5e; }
+    .gold { fill: #ffe0a1; }
+    .bold { font-weight: 700; }
+    .tiny { font-size: 10px; }
+    .small { font-size: 12px; }
+    .normal { font-size: 14px; }
+    .mid { font-size: 17px; }
+    .amount { font-size: 23px; font-weight: 750; }
+    .modal-title { font-size: 20px; font-weight: 700; }
+    .reward { font-size: 29px; font-weight: 800; }
+  </style>
+  <defs>
+    <clipPath id="phone-clip"><rect width="360" height="780" rx="19"/></clipPath>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#344458"/><stop offset="1" stop-color="#59616b"/>
+    </linearGradient>
+    <pattern id="awning" width="72" height="28" patternUnits="userSpaceOnUse">
+      <path d="M0 0h36l-4 24H0z" fill="#b27860"/>
+      <path d="M36 0h36v24H32z" fill="#ddc1a0"/>
+    </pattern>
+    <g id="crate">
+      <rect x="-35" y="-64" width="70" height="66" rx="5" fill="#9b755b"/>
+      <path d="M-16-2v-29l9-13 9 13v29m6 0v-37l8-14 8 14v37" fill="#cfac82" stroke="#b68c66" stroke-width="2"/>
+      <rect x="-35" y="-5" width="70" height="16" rx="2" fill="#d9bd97"/>
+    </g>
+    <g id="shopkeeper">
+      <path d="M-22 0q-4-25 8-34l13-5 16 5q11 7 11 34z" fill="#dcc09b" stroke="#633f32" stroke-width="2"/>
+      <path d="M-13-33l7 33m21-33-7 33" stroke="#936256" stroke-width="5"/>
+      <ellipse cx="1" cy="-45" rx="13" ry="15" fill="#c58d6b" stroke="#633f32" stroke-width="2"/>
+      <path d="M-12-47q-3-17 12-19 15 0 15 15-8-2-13-8-5 7-14 12m6 7q8-5 14 0" fill="#493a35"/>
+    </g>
+    <g id="patron">
+      <path d="M4 84Q5 60 19 52l20-8 19 7q13 6 17 33Z" fill="#3c6764" stroke="#324847" stroke-width="2"/>
+      <path d="M33 52l7 14 8-16 6 3-3 31H29z" fill="#eee3cd"/>
+      <path d="M26 49l-6 8 1 23 11-4 4-22zm25 3 5 1 6 22-9 3-6-17z" fill="#c88941"/>
+      <ellipse cx="39" cy="30" rx="16" ry="19" fill="#ca956b" stroke="#684b3c" stroke-width="2"/>
+      <path d="M23 29q-8-9 1-18 7-9 21-6 10 2 12 16-9 0-18-9-5 12-16 17z" fill="#433832"/>
+      <path d="M35 39q5 5 11 0" fill="none" stroke="#674236" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="36" cy="29" r="1.5" fill="#332d2a"/><circle cx="47" cy="28" r="1.5" fill="#332d2a"/>
+      <path d="M47 62l22-9 12 24-23 8z" fill="#854c43" stroke="#603b32" stroke-width="2"/>
+      <path d="M55 65l12-5m-9 10 14-5" stroke="#ebbc78" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M45 79q12-3 17-8" stroke="#ca956b" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <g id="home">
+      <rect width="360" height="780" fill="#fff4dd"/>
+      <rect width="360" height="399" fill="url(#sky)"/>
+      <path d="M5 125v-34h17V61h27v40h26v28m208 2V95h25V75h24v29h21v32" fill="#454c57"/>
+      <path d="M5 89q78-47 152-4m48 0Q284 48 355 89" fill="none" stroke="#c19563" stroke-width="1.5"/>
+      <circle cx="23" cy="79" r="3" fill="#e1b476"/><circle cx="53" cy="70" r="3" fill="#e1b476"/>
+      <circle cx="302" cy="70" r="3" fill="#e1b476"/><circle cx="332" cy="79" r="3" fill="#e1b476"/>
+      <rect x="10" y="9" width="40" height="40" rx="8" fill="#365b6f" stroke="#e1b476" stroke-width="1.5"/>
+      <g stroke="#ffe9c5" stroke-width="2.5" stroke-linecap="round">
+        <circle cx="30" cy="29" r="8.5" fill="none"/>
+        <circle cx="30" cy="29" r="2" fill="#ffe9c5"/>
+        <path d="M30 16v4m0 18v4M17 29h4m18 0h4m-22-9 3 3m12 12 3 3m0-18-3 3m-12 12-3 3"/>
+      </g>
+      <path d="M16 97h328v285H16z" fill="#694f41"/>
+      <path d="M18 90h324l11 28H7z" fill="url(#awning)"/>
+      <path d="M18 118v257m324-257v257" stroke="#a47b5a" stroke-width="8"/>
+      <rect x="86" y="130" width="188" height="35" rx="5" fill="#7b5142" stroke="#c4986f"/>
+      <text x="180" y="152" text-anchor="middle" class="small warm bold">DIWALI DUKAAN</text>
+      <use href="#crate" transform="translate(61 238)"/><use href="#crate" transform="translate(140 238)"/>
+      <use href="#crate" transform="translate(219 238)"/><use href="#crate" transform="translate(298 238)"/>
+      <use href="#crate" transform="translate(61 316)"/><use href="#crate" transform="translate(140 316)"/>
+      <use href="#crate" transform="translate(219 316)"/><use href="#crate" transform="translate(298 316)"/>
+      <g text-anchor="middle" class="tiny">
+        <text x="61" y="244">Phuljhari</text><text x="140" y="244">Anar</text>
+        <text x="219" y="244">Chakri</text><text x="298" y="244">Rockets</text>
+        <text x="61" y="322">Small crackers</text><text x="140" y="322">Cracker strings</text>
+        <text x="219" y="322">Aerial shots</text><text x="298" y="322">Celebration boxes</text>
+      </g>
+      <rect x="18" y="249" width="324" height="5" fill="#bd9971"/>
+      <rect x="18" y="329" width="324" height="5" fill="#bd9971"/>
+      <path d="M17 352h325v43H17z" fill="#8a664e"/>
+      <path d="M10 376h341l-7 13H16z" fill="#b48a65"/>
+      <use href="#shopkeeper" transform="translate(316 379) scale(.72)"/>
+      <rect x="95" y="384" width="170" height="29" rx="14" fill="#efcc94" stroke="#465d6c" stroke-width="2"/>
+      <text x="180" y="403" text-anchor="middle" class="small bold ink">TAP TO EARN</text>
+      <rect x="14" y="431" width="332" height="49" rx="8" fill="#e9dcc6" stroke="#baab91"/>
+      <text x="27" y="451" class="small bold ink">A useful tap</text>
+      <text x="27" y="467" class="tiny muted">Only the counter earns tap cash.</text>
+      <circle cx="328" cy="455" r="9" fill="none" stroke="#718387"/>
+      <text x="328" y="459" text-anchor="middle" class="small bold ink">i</text>
+      <rect x="14" y="555" width="332" height="72" rx="8" fill="#fff8ea" stroke="#bbad96"/>
+      <text x="26" y="576" class="tiny bold muted">AUTOMATIC SALES</text>
+      <text x="26" y="604" class="tiny bold muted">PER TAP</text>
+      <g fill="#406275" stroke="#cca978" stroke-width="2">
+        <circle cx="62" cy="662" r="22"/><circle cx="180" cy="662" r="22"/><circle cx="298" cy="662" r="22"/>
+      </g>
+      <g text-anchor="middle" class="small bold">
+        <text x="62" y="666" class="gold">FR</text><text x="180" y="666" class="gold">HH</text><text x="298" y="666" class="gold">BO</text>
+        <text x="62" y="699" class="ink">Festival Rush</text><text x="180" y="699" class="ink">Helping Hands</text><text x="298" y="699" class="ink">Bulk Order</text>
+      </g>
+      <g text-anchor="middle" class="tiny muted">
+        <text x="62" y="713">READY</text><text x="180" y="713">READY</text><text x="298" y="713">READY</text>
+      </g>
+      <rect y="726" width="360" height="54" fill="#2b485b"/>
+      <path d="M90 736v34m90-34v34m90-34v34" stroke="#83929a"/>
+      <g text-anchor="middle" class="normal bold">
+        <text x="45" y="758" class="warm">Player</text><text x="135" y="758" class="warm">Products</text>
+        <text x="225" y="758" class="warm">Legacy</text><text x="315" y="758" class="warm">Shop</text>
+      </g>
+    </g>
+    <g id="normal-income">
+      <text x="180" y="35" text-anchor="middle" class="amount gold">₹2.1K</text>
+      <text x="180" y="54" text-anchor="middle" class="tiny light">CASH BALANCE</text>
+      <text x="26" y="590" class="small bold ink">₹870.90/s</text>
+      <text x="26" y="619" class="small bold ink">₹1.00</text>
+      <text x="332" y="579" text-anchor="end" class="tiny bold muted">EARNING NOW</text>
+      <text x="332" y="608" text-anchor="end" class="amount ink">₹870.90/s</text>
+    </g>
+    <g id="boosted-income">
+      <text x="180" y="35" text-anchor="middle" class="amount gold">₹2.1K</text>
+      <text x="180" y="54" text-anchor="middle" class="tiny light">CASH BALANCE</text>
+      <text x="26" y="590" class="small bold ink">₹1.74K/s</text>
+      <text x="26" y="619" class="small bold ink">₹2.00</text>
+      <rect x="197" y="562" width="135" height="25" rx="12" fill="#e1ebdc" stroke="#879a85"/>
+      <text x="264.5" y="578" text-anchor="middle" class="small bold" fill="#304e40">2× rewards · 1h 59m</text>
+      <text x="332" y="613" text-anchor="end" class="amount ink">₹1.74K/s</text>
+    </g>
+    <g id="invitation">
+      <use href="#patron" transform="translate(1 331) scale(.76)"/>
+      <rect x="7" y="377" width="80" height="28" rx="13" fill="#f7d897" stroke="#654d35" stroke-width="1.5"/>
+      <text x="47" y="396" text-anchor="middle" class="normal bold">2× · 2h</text>
+    </g>
+  </defs>
+  <rect width="1240" height="1040" fill="#f5efe5"/>
+  <text x="40" y="68" class="title">Bazaar Patron</text>
+  <text x="41" y="99" class="intro">Rocket Raja · Optional rewarded ad on Home</text>
+  <rect x="1040" y="48" width="160" height="31" rx="15" fill="#ebe1d2" stroke="#cabcab"/>
+  <text x="1120" y="68" text-anchor="middle" class="small bold muted">WIREFRAME FOR REVIEW</text>
+
+  <g id="arrives" transform="translate(40 160)">
+    <text x="0" y="-33" class="step">The patron arrives</text>
+    <text x="0" y="-12" class="step-detail">He peeks in from the left. Tap his offer to open it.</text>
+    <g clip-path="url(#phone-clip)">
+      <use href="#home"/><use href="#normal-income"/><use href="#invitation"/>
+    </g>
+    <rect width="360" height="780" rx="19" fill="none" stroke="#283b46" stroke-width="2"/>
+    <path d="M-24 365h20m-7-6 7 6-7 6" fill="none" stroke="#405d68" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g id="offer-open" transform="translate(440 160)">
+    <text x="0" y="-33" class="step">The player opens the offer</text>
+    <text x="0" y="-12" class="step-detail">One ad earns the boost. Not now returns to the stall.</text>
+    <g clip-path="url(#phone-clip)">
+      <use href="#home"/><use href="#normal-income"/><use href="#invitation"/>
+      <rect width="360" height="780" fill="#1e2630" opacity=".62"/>
+      <rect x="18" y="181" width="324" height="419" rx="14" fill="#fff5df" stroke="#786548" stroke-width="2"/>
+      <path d="M32 182h296q13 0 13 13v42H19v-42q0-13 13-13z" fill="#3e6561"/>
+      <text x="35" y="215" class="modal-title light">Bazaar Patron</text>
+      <rect x="289" y="185" width="48" height="48" fill="transparent"/>
+      <circle cx="313" cy="209" r="14" fill="#345653" stroke="#b6c6b8"/>
+      <path d="m308 204 10 10m-10 0 10-10" stroke="#fff4d7" stroke-width="2" stroke-linecap="round"/>
+      <text x="35" y="272" class="reward">2× all rewards</text>
+      <text x="35" y="296" class="mid bold ink">For 2 hours</text>
+      <text x="35" y="323" class="normal muted">Complete one ad to start.</text>
+      <use href="#patron" transform="translate(252 249) scale(.9)"/>
+      <path d="M35 340h290" stroke="#c6b597"/>
+      <g id="reward-breakdown">
+        <text x="35" y="363" class="normal bold">Cash earnings</text>
+        <text x="35" y="382" class="small muted">Sales, taps, skill payouts and offline earnings</text>
+        <text x="35" y="411" class="normal bold">Achievement rewards</text>
+        <text x="35" y="430" class="small muted">Kaju Katli</text>
+        <text x="35" y="459" class="normal bold">Prestige rewards</text>
+        <text x="35" y="478" class="small muted">Fame, free Talent draws and Kaju Katli gifts</text>
+      </g>
+      <path d="M35 498h290" stroke="#c6b597"/>
+      <rect x="35" y="521" width="135" height="51" rx="8" fill="#f0e3cd" stroke="#99866a"/>
+      <text x="102.5" y="552" text-anchor="middle" class="mid bold">Not now</text>
+      <rect x="182" y="521" width="143" height="51" rx="8" fill="#315d5b"/>
+      <path d="M203 539v15l12-7.5z" fill="#ffe1a1"/>
+      <text x="267" y="552" text-anchor="middle" class="mid bold light">Watch ad</text>
+    </g>
+    <rect width="360" height="780" rx="19" fill="none" stroke="#283b46" stroke-width="2"/>
+  </g>
+  <g id="active-boost" transform="translate(840 160)">
+    <text x="0" y="-33" class="step">The boost is active</text>
+    <text x="0" y="-12" class="step-detail">The countdown sits next to live earnings on Home.</text>
+    <g clip-path="url(#phone-clip)">
+      <use href="#home"/><use href="#boosted-income"/>
+    </g>
+    <rect width="360" height="780" rx="19" fill="none" stroke="#283b46" stroke-width="2"/>
+  </g>
+  <path d="M40 970h1160" stroke="#ccbeae"/>
+  <text x="40" y="998" class="step-detail">Proposed timing · First visit after 2–4 minutes of eligible Home play. If missed or declined, he returns after 6–10 minutes.</text>
+</svg>

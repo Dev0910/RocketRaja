@@ -1,5 +1,33 @@
 # Classic HTML → Unity TODO
 
+### H2U-031 — Rocket Courier, 28 November 2026 — Implemented in Unity
+
+The user approved the HTML flight and selected new rewards for Unity. In saved Main, the Parcel popup offers one choice per visit. Players can take cash equal to 30 minutes of normal sales, quoted when the popup opens, or 20 Kaju Katli. One in ten visits is free for either choice. Paid visits use the shared rewarded-ad provider, with a saved claim counter that prevents duplicate grants and an ad achievement increment only for a completed paid claim.
+
+The 7.6-second pass dives toward the shelves, slows through the center for tapping and accelerates out. The rider banks with the arc and a short stream of gold sparks follows the exhaust. Reduced Motion holds the invitation in place for 16 seconds. `ClassicRocketCourier` owns the Home timer and flight, `ClassicUI` owns the popup, and `RedesignEngine` owns the quote and saved grant. The first visit is scheduled after 4–6 eligible Home minutes and later visits after 8–12. Courier and Bazaar Patron visits are mutually exclusive. Home shelf art remains decorative.
+
+The [Classic HTML art direction and captures](../../UI%20Builder/HTML/Classic/ART-DIRECTION.md#rocket-courier--28-november-2026) show the approved motion and presentation. The HTML review loop and its original ten-minute sample are historical preview fixtures.
+
+Unity Play Mode passed 13 checks through production Bootstrap with a disposable profile and a simulated rewarded-ad provider. The game view was captured at 390 × 844 and 360 × 540. The economy suite passed 10 Courier checks, including unboosted cash, save retry, duplicate protection and older saves. Live mobile ad delivery remains unverified.
+
+### H2U-030 — Daily Login, 27 November 2026 — Done
+
+The user approved the HTML preview and asked for Unity implementation. The Home calendar in saved Main opens the 3–3–1 reward grid. Today can be collected free or doubled with one completed ad. A missed day in the current week requires one recovery ad. Monday at 00:00 UTC resets the week. Tuesday and Thursday award 2× cash for an hour, Saturday awards four hours of normal sales instantly, and Sunday awards one free Talent pull. Monday, Wednesday and Friday award Kaju Katli.
+
+The saved Main scene uses Editor-authored uGUI tiles, claim controls and the existing modal motion. `ClassicDailyLogin` uses the shared rewarded provider and a guarded C# claim command that saves the reward and weekly receipt together. The cash boost survives Prestige and overlaps other timed cash multipliers at 2×. Play Mode passed 34 checks through production Bootstrap on a disposable profile at 390×844 and 360×540. The targeted economy suite passed 13 checks. Ad outcomes were simulated in Unity. Live mobile ad delivery remains unverified. [Daily Login design and review](../../UI%20Builder/HTML/Classic/ART-DIRECTION.md#daily-login--27-november-2026)
+
+### H2U-029 — Bazaar Patron rewarded visit, 27 November 2026 — Done
+
+Added an optional visit to the editable Classic Home. The patron peeks in from the left, opens a painted offer on tap, and leaves when the player declines or accepts. A simulated completed ad starts a two-hour countdown by Home earnings. The approved reward scope is double cash, Kaju Katli, Fame and free Talent draws. The browser demonstrates the Home rates, manual tap presentation, achievement claim and Prestige awards using disposable fixtures.
+
+Affected HTML sources include `Classic/index.html`, `classic.js`, `bazaar-patron.js`, `bazaar-patron.css`, `achievements-ledger.js` and the independent portrait. The embedded contract maps the visit, offer, ad states, active timer, and reward ownership. The user approved the animated layout for the Unity transfer. [Design and evidence](../../UI%20Builder/HTML/Classic/ART-DIRECTION.md#bazaar-patron--27-november-2026)
+
+Motion follow-up for the same candidate. Added a two-step left-edge approach, a settling invitation chip, and a soft idle breath and lean anchored at the stall. The embedded contract includes the timings and static Reduced Motion presentation. The existing offer and ad flow passed its 44-case regression run, with 13 further motion checks on compact and tall layouts. [Motion evidence](../../UI%20Builder/HTML/Classic/renders/bazaar-patron/motion-checks.txt)
+
+The saved Main scene owns the native invitation, painted portrait, offer, earnings countdown and Prestige reward line. The arrival takes 880 ms and the idle loop takes 4.8 seconds. Reduced Motion shows the resting pose. With an ad ready, the first visit waits 2–4 eligible Home minutes, stays for 20 seconds, and later visits wait 6–10 eligible minutes. A successful completion from the shared rewarded-ad provider saves one two-hour expiry. Cash gains include skills and eligible offline time. The boost also applies to achievement and Prestige Kaju Katli, Fame, and free Talent draws. Overlap with the paid profit boost keeps cash at 2×.
+
+Validation uses a disposable local profile through production Bootstrap and Main. `ClassicBazaarPatronValidation.Start()` exercises the native offer at 390×844 and 360×540 with a fixture ad provider. `dotnet run --project Tools/RedesignLab -- --patron-checks` covers the four reward paths, expiry, save recovery and offline settlement. Unity’s Editor checks use simulated ad outcomes. Live mobile ad delivery remains unverified.
+
 Viewport review utility — 31 October 2026: `Classic/reviews/device-1080x2200.html` hosts the progressed fixture in an exact 1080×2200 iframe, with Fit/Actual size viewing. H2U-028 supersedes its initial partial-scaling implementation: `?viewport=1080x2200` now scales the entire canonical 360-unit canvas once, including text, spacing, effects and hit targets. No native transfer is needed for this review utility.
 
 ### H2U-028 — Clean HTML against current saved Unity, 31 October 2026 — Done, HTML ready for review

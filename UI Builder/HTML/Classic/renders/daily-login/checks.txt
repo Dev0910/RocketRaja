@@ -1,0 +1,33 @@
+PASS 3-3-1 calendar at 390×844
+PASS Card fits, art loads and both primary targets meet 48 units at 390×844
+PASS Live contract tracks controls at 390×844
+PASS 3-3-1 calendar at 360×540
+PASS Card fits, art loads and both primary targets meet 48 units at 360×540
+PASS Live contract tracks controls at 360×540
+PASS 3-3-1 calendar at 1080×2200
+PASS Card fits, art loads and both primary targets meet 48 units at 1080×2200
+PASS Live contract tracks controls at 1080×2200
+PASS Today shows 10 KK free and 20 KK with an ad
+PASS Free and ad share one weekday claim
+PASS Escape closes the calendar
+PASS The home calendar button does not tap the stall
+PASS Weekday remains collected after closing and reopening
+PASS Future days show no claim action
+PASS A pending ad locks repeat and selection input
+PASS A completed ad doubles exactly once
+PASS cancelled keeps the free claim available
+PASS failed keeps the free claim available
+PASS save-error keeps the free claim available
+PASS Unavailable ad still allows a free claim
+PASS A stale completion after closing cannot deliver a reward
+PASS Missed Tuesday offers one hour with a recovery ad
+PASS Recovery grants one hour and saves the weekday in the current preview
+PASS The earnings display and boost badge update
+PASS Thursday ad doubles duration to two hours
+PASS Saturday shows exact rupee quotes for 4h and 8h
+PASS Saturday ad pays eight hours of ordinary sales exactly
+PASS Sunday ad adds two free Talent pulls
+PASS Monday clears the weekly calendar while rewards stay granted
+PASS Rollover retains earned free pulls
+PASS Unstocked shops cannot consume a zero-value Saturday claim
+PASS No browser errors or failed asset requests: []

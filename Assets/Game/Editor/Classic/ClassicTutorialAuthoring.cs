@@ -66,7 +66,7 @@ namespace RocketRaja.Editor
             t.objective=ui.textBindings.Single(b=>b.key=="home-goal").text;
             t.objectiveRoot.GetComponent<ClassicControl>().action="TutorialObjective";
             t.objectiveRoot.GetComponent<Image>().raycastTarget=true;
-            // Reuse the approved production popup shell for explicit tutorial settings.
+            // Reuse the approved production popup shell for tutorial help.
             var source=ui.dialogs.Single(v=>v.route=="Guidance");
             var helpRoot=UnityEngine.Object.Instantiate(source.root,source.root.transform.parent,false);
             Undo.RegisterCreatedObjectUndo(helpRoot,"Author tutorial help");helpRoot.name="TutorialHelp";
@@ -83,12 +83,6 @@ namespace RocketRaja.Editor
             foreach(var c in helpRoot.GetComponentsInChildren<ClassicControl>(true)) {c.owner=ui;if(c.action=="LearnTip"){c.action="Close";var label=c.GetComponentInChildren<TMP_Text>();if(label)label.text="Back";}}
             var help=new ClassicView{route="TutorialHelp",root=helpRoot,window=window,group=helpRoot.GetComponent<CanvasGroup>(),scroll=scroll,preferredHeight=430};
             ui.dialogs=ui.dialogs.Concat(new[]{help}).ToArray();
-            var settingsView=ui.dialogs.Single(v=>v.route=="Settings");
-            var setting=New("Tutorial guidance",settingsView.scroll.content);Height(setting,60);
-            var settingButton=Button(setting,"Navigate","TutorialHelp","","Tutorial guidance",ivory);settingButton.GetComponent<ClassicControl>().htmlStyle=2;((Image)settingButton.targetGraphic).sprite=ui.popupSecondary;
-            // Zero means content-sized. Preserve it so adding a row cannot collapse the dialog.
-            if(settingsView.preferredHeight>0)
-                settingsView.preferredHeight+=60+settingsView.scroll.content.GetComponent<VerticalLayoutGroup>().spacing;
             bubble.gameObject.SetActive(false);t.hand.gameObject.SetActive(false);helpRoot.SetActive(false);
             EditorUtility.SetDirty(ui);EditorUtility.SetDirty(t);
             ui.GetComponent<ClassicLayout>().Apply();Canvas.ForceUpdateCanvases();

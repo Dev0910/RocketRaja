@@ -163,6 +163,7 @@ namespace RocketRaja.Core
             string session = SessionKey;
             var next = State.Copy();
             if (!change(next)) return false;
+            next.paidTalentDraw = State.HasPaidTalentDraw || next.HasPaidTalentDraw;
             ObserveTutorial(next);
             next.mostProductsStocked = Math.Max(next.mostProductsStocked, Math.Max(State.products.Count(n => n > 0), next.products.Count(n => n > 0)));
             next.bestProductCollectionLevel = Math.Max(next.bestProductCollectionLevel, Math.Max(State.products.Min(), next.products.Min()));
@@ -170,7 +171,7 @@ namespace RocketRaja.Core
             if (structural) next.commandRevision += (Natural)1;
             next.savedAt = next.now;
             var effects = new RunEffects(Data, next);
-            next.departureRate = NormalIncome(next, effects) / ShopProfitMultiplier(next);
+            next.departureRate = NormalIncome(next, effects) / TimedCashMultiplier(next);
             if (!next.Valid(Data)) throw new InvalidOperationException("Command produced invalid state");
             if (!MutationAllowed() || session != SessionKey) return false;
             persist(next); // Exceptions intentionally leave State and its caches unchanged.
@@ -178,7 +179,7 @@ namespace RocketRaja.Core
             return true;
         }
         bool Same(string qOwner, string qSession, string qRun, string qCommand) => MutationAllowed() && qOwner == owner && qSession == SessionKey && qRun == State.runId && qCommand == State.commandRevision.digits;
-        static Amount Global(RedesignState s, RunEffects f) => f.global * ProgressionNumbers.FameMultiplier(s.fame) * ProgressionNumbers.CardMultiplier(CardEffect.GlobalProfit, s.cardLevels[26]) * ShopProfitMultiplier(s);
+        static Amount Global(RedesignState s, RunEffects f) => f.global * ProgressionNumbers.FameMultiplier(s.fame) * ProgressionNumbers.CardMultiplier(CardEffect.GlobalProfit, s.cardLevels[26]) * TimedCashMultiplier(s);
         Amount ProductIncome(int p, RedesignState s, RunEffects f) => new Amount(Data.Products[p].income) * s.products[p] * EconomyBalance.MilestoneMultiplier(s.products[p]) * EconomyBalance.SynergyMultiplier(s.products.Min()) * f.profit[p] * ProgressionNumbers.CardMultiplier(CardEffect.ProductProfit, s.cardLevels[p]) * Global(s, f);
         Amount NormalIncome(RedesignState s, RunEffects f) { Amount sum = 0; for (int p = 0; p < 8; p++) sum += ProductIncome(p, s, f); return sum; }
         public Amount ProductIncome(int product) => ProductIncome(product, State, Effects);
@@ -322,6 +323,15 @@ namespace RocketRaja.Core
                 s.readyAt[skill] = s.now + cooldown;
                 if (skill == 2) Earn(s, BulkOrderPayout(s, Effects));
                 else { s.activeUntil[skill] = s.now + duration; if (skill == 1) s.nextHandsAt[1] = s.now + 1 / RedesignCatalog.SkillPower[1][Effects.skillPower[1] - 1]; }
+                switch (skill)
+                {
+                    case 0: s.festivalRushUses++; break;
+                    case 1:
+                        s.helpingHandsUses++;
+                        if (s.activeUntil[0] > s.now) s.rushHourCombos++;
+                        break;
+                    case 2: s.bulkOrderUses++; break;
+                }
                 return true;
             });
         }
@@ -333,22 +343,23 @@ namespace RocketRaja.Core
             // Ownership, levels and cards cannot change within this accrual call.
             // Reuse their rates across the independent Helping Hands events;
             // temporary Rush multipliers still change at their exact boundaries.
-            Amount normalRate = NormalIncome() / ShopProfitMultiplier(State), handsBase = BaseTapPayout(true, State, Effects) / ShopProfitMultiplier(State);
+            double cashBoostUntil = TimedCashUntil(State);
+            Amount normalRate = NormalIncome() / TimedCashMultiplier(State), handsBase = BaseTapPayout(true, State, Effects) / TimedCashMultiplier(State);
             // Split exactly at temporary effect expiries and independent Helping Hands events.
             while (State.now < end)
             {
                 double next = end;
-                if (State.shopProfitUntil > State.now) next = Math.Min(next, State.shopProfitUntil);
+                if (cashBoostUntil > State.now) next = Math.Min(next, cashBoostUntil);
                 for (int i = 0; i < 2; i++) if (State.activeUntil[i] > State.now) next = Math.Min(next, State.activeUntil[i]);
                 bool hands = SkillOwned(1) && State.activeUntil[1] > State.now;
                 if (hands) next = Math.Min(next, Math.Max(State.now, State.nextHandsAt[1]));
                 double dt = next - State.now;
                 double rush = State.activeUntil[0] > State.now && SkillOwned(0) ? RedesignCatalog.SkillPower[0][Effects.skillPower[0] - 1] : 1;
-                Earn(State, normalRate * rush * ShopProfitMultiplier(State) * dt); State.now = next; State.runSeconds += dt;
+                Earn(State, normalRate * rush * TimedCashMultiplier(State) * dt); State.now = next; State.runSeconds += dt;
                 double epsilon = Math.Max(1e-9, Math.Abs(State.now) * 1e-15);
                 if (hands && State.nextHandsAt[1] <= State.now + epsilon && State.now <= State.activeUntil[1] + epsilon)
                 {
-                    Earn(State, handsBase * ShopProfitMultiplier(State) * (State.activeUntil[0] > State.now ? 1.25 : 1));
+                    Earn(State, handsBase * TimedCashMultiplier(State) * (State.activeUntil[0] > State.now ? 1.25 : 1));
                     State.nextHandsAt[1] = State.now + 1 / RedesignCatalog.SkillPower[1][Effects.skillPower[1] - 1];
                 }
             }
@@ -364,12 +375,21 @@ namespace RocketRaja.Core
                 double efficiency = ProgressionNumbers.CardFactor(CardEffect.OfflineEfficiency, s.cardLevels[24]);
                 double cap = 3600 * ProgressionNumbers.CardFactor(CardEffect.OfflineHours, s.cardLevels[25]);
                 double credited = Math.Min(absence, cap);
-                double boostedSeconds = Math.Min(credited, Math.Max(0, s.shopProfitUntil - Math.Max(s.now, s.savedAt)));
-                Amount amount = s.departureRate * efficiency * (credited + boostedSeconds);
+                double departure = Math.Max(s.now, s.savedAt);
+                double otherBoostSeconds = Math.Min(credited, Math.Max(0, NonPatronCashUntil(s) - departure));
+                double boostedSeconds = Math.Min(credited, Math.Max(0, TimedCashUntil(s) - departure));
+                Amount rate = s.departureRate * efficiency;
+                Amount amount = rate * (credited + boostedSeconds);
                 Earn(s, amount); s.now = utc; s.savedAt = utc;
                 s.activeUntil = new double[3]; s.nextHandsAt = new double[3];
-                if (!preservePendingReceipt || !s.offline.pending)
-                    s.offline = new OfflineReceipt { id = Guid.NewGuid().ToString("N"), absence = absence, creditedSeconds = credited, capSeconds = cap, efficiency = efficiency, amount = amount, pending = amount > Amount.Zero };
+                if (!preservePendingReceipt || !s.offline.HasPendingPopup)
+                    s.offline = new OfflineReceipt
+                    {
+                        id = Guid.NewGuid().ToString("N"), absence = absence, creditedSeconds = credited,
+                        capSeconds = cap, efficiency = efficiency, amount = amount,
+                        bazaarPatronBonus = rate * (boostedSeconds - otherBoostSeconds),
+                        pending = amount > Amount.Zero && absence >= OfflineReceipt.MinimumPopupAbsenceSeconds
+                    };
                 return true;
             }, false);
         }
@@ -379,38 +399,54 @@ namespace RocketRaja.Core
         public bool RewardOfflineAd(string receiptId)
         {
             if (string.IsNullOrEmpty(receiptId) || State.offline.id != receiptId ||
-                !State.offline.pending || State.offline.adRewarded || State.offline.amount <= Amount.Zero) return false;
-            return Commit(s => { Earn(s, s.offline.amount); s.offline.adRewarded = true; return true; }, false);
+                !State.offline.HasPendingPopup || State.offline.adRewarded || State.offline.amount <= Amount.Zero) return false;
+            return Commit(s =>
+            {
+                Earn(s, s.offline.AdBonus);
+                s.offline.adRewarded = true;
+                s.rewardedAdsCompleted++;
+                return true;
+            }, false);
         }
         public FameQuote PreviewPrestige()
         {
-            ProgressionNumbers.PrestigeRewards(State.eligibleEarnings, State.target, State.completedPrestiges, State.UniqueCount, out var fame, out var credits);
-            int catalogue = !State.completedPrestiges.IsZero && State.eligibleEarnings >= State.target * 4 ? State.UniqueCount / 250 : 0;
-            Natural nextFame = fame + (Natural)1;
+            PrestigeRewards(out var fame, out var credits, out var baseFame, out var baseCredits);
+            int baseCatalogue = !State.completedPrestiges.IsZero && State.eligibleEarnings >= State.target * 4 ? State.UniqueCount / 250 : 0;
+            int catalogue = baseCatalogue * BazaarPatronRewardMultiplier;
+            Natural nextFame = baseFame + (Natural)1;
             Amount nextDraw = State.target;
             if (State.eligibleEarnings >= State.target)
             {
-                int exponent = (int)(credits.Value - catalogue - 1);
+                int exponent = (int)(baseCredits.Value - baseCatalogue - 1);
                 if (!State.completedPrestiges.IsZero) nextDraw = State.target * Amount.Pow10((exponent + 1) * Math.Log10(4));
             }
             if (State.completedPrestiges.IsZero) nextDraw = Amount.Zero; // First reward stays exactly three.
             return new FameQuote { owner = owner, session = SessionKey, run = State.runId, command = State.commandRevision.digits, Fame = fame, Credits = credits, CurrentTarget = State.target, NextTarget = ProgressionNumbers.RunTarget(State.completedPrestiges + (Natural)1, State.fame + fame), ResultingIncomeMultiplier = ProgressionNumbers.FameMultiplier(State.fame + fame), ResultingTapIncomeMultiplier = ProgressionNumbers.TapFameMultiplier(State.fame + fame),
                 NextFameEarnings = State.target * nextFame.ToAmount() * nextFame.ToAmount(), NextDrawEarnings = nextDraw, RunCredits = credits - (Natural)catalogue, CatalogueCredits = catalogue, NextUniqueMilestone = State.UniqueCount >= 1000 ? 0 : (State.UniqueCount / 250 + 1) * 250 };
         }
+        void PrestigeRewards(out Natural fame, out Natural credits, out Natural baseFame, out Natural baseCredits)
+        {
+            ProgressionNumbers.PrestigeRewards(State.eligibleEarnings, State.target, State.completedPrestiges,
+                State.UniqueCount, out baseFame, out baseCredits);
+            int multiplier = BazaarPatronRewardMultiplier;
+            fame = new Natural(baseFame.Value * multiplier);
+            credits = new Natural(baseCredits.Value * multiplier);
+        }
         public bool CanCommitPrestige(FameQuote quote)
         {
             if (quote == null || !quote.Eligible || !Same(quote.owner, quote.session, quote.run, quote.command)) return false;
-            ProgressionNumbers.PrestigeRewards(State.eligibleEarnings, State.target, State.completedPrestiges, State.UniqueCount, out var fame, out var credits);
+            PrestigeRewards(out var fame, out var credits, out _, out _);
             return fame.CompareTo(quote.Fame) >= 0 && credits.CompareTo(quote.Credits) >= 0;
         }
         public bool Prestige(FameQuote quote)
         {
             if (!CanCommitPrestige(quote)) return false;
             // Passive earnings can improve a reviewed reward. Never award less than the preview.
-            ProgressionNumbers.PrestigeRewards(State.eligibleEarnings, State.target, State.completedPrestiges, State.UniqueCount, out var fame, out var credits);
+            PrestigeRewards(out var fame, out var credits, out _, out _);
+            int gift = 100 * BazaarPatronRewardMultiplier;
             return Commit(s => {
                 s.fame += fame; s.freeCredits += credits; s.completedPrestiges += (Natural)1;
-                if (s.completedPrestiges.Value == 2 && !s.secondPrestigeGift) { if (!s.HasPremium) s.kajuKatli += (Natural)100; s.secondPrestigeGift = true; }
+                if (s.completedPrestiges.Value == 2 && !s.secondPrestigeGift) { if (!s.HasPremium) s.kajuKatli += (Natural)gift; s.secondPrestigeGift = true; }
                 s.runId = Guid.NewGuid().ToString("N"); s.products = new int[8]; s.tapLevel = 0; s.upgrades.Clear();
                 s.activeUntil = new double[3]; s.readyAt = new double[3]; s.nextHandsAt = new double[3]; s.nextManualTapAt = 0;
                 s.eligibleEarnings = 0; s.runSeconds = 0; s.departureRate = 0; s.target = ProgressionNumbers.RunTarget(s.completedPrestiges, s.fame);
@@ -440,11 +476,17 @@ namespace RocketRaja.Core
             int card = quote.selectedCard;
             return Commit(s => {
                 if (quote.UseCredit) s.freeCredits -= (Natural)1; else s.kajuKatli -= (Natural)100;
-                Natural before = s.cardLevels[card]; s.cardLevels[card] += (Natural)1;
                 if (!quote.UseCredit && s.secondPrestigeGift && s.HasGuestProvenance && !s.HasDevelopmentShop && !s.shopGiftSpent) { s.guestWallet.giftDrawCardId = Data.Cards[card].id; s.guestWallet.giftDrawOperationId = quote.OperationId; }
-                s.reveal = new DrawReveal { operationId = quote.OperationId, cardId = Data.Cards[card].id, payment = quote.UseCredit ? "credit" : "kk", before = before, after = s.cardLevels[card], pending = true };
+                RecordSingleTalentDraw(s, card, quote.OperationId, quote.UseCredit ? "credit" : "kk");
                 return true;
             });
+        }
+        void RecordSingleTalentDraw(RedesignState state, int card, string operationId, string payment)
+        {
+            Natural before = state.cardLevels[card];
+            state.cardLevels[card] += (Natural)1;
+            state.reveal = new DrawReveal { operationId = operationId, cardId = Data.Cards[card].id,
+                payment = payment, before = before, after = state.cardLevels[card], pending = true };
         }
         public bool DismissReveal(string operationId) => State.reveal.pending && State.reveal.operationId == operationId && Commit(s => { s.reveal.pending = false; return true; });
         public bool LearnTopic(string id) => !string.IsNullOrWhiteSpace(id) && id.Length <= 80 && State.learnedTopics.Count < 256 && !State.learnedTopics.Contains(id) && Commit(s => { s.learnedTopics.Add(id); return true; }, false);

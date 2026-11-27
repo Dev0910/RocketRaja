@@ -16,20 +16,21 @@ namespace RocketRaja.Classic
         sealed class Track { public RectTransform target; public CanvasGroup group; public Vector3 scale; public Vector2 position; public float start,duration,delay,distance,alpha=1,fromScale=1,fromAlpha; public bool pulse,exit,stock; public Action done; }
         readonly List<Track> tracks=new List<Track>();
         Vector2[] moteOrigins,particleOrigin,particleVelocity;float[] particleTime;Color[] particleColors;
-        bool[] coinFlight; Vector2[] particleSizes; Sprite sparkSprite;float[] particleDuration;int[] particleOrder;
+        bool[] coinFlight, handTapParticle; Vector2[] particleSizes; Sprite sparkSprite;float[] particleDuration;int[] particleOrder;
         sealed class FillTrack { public Image image; public float from,to,start,duration=.4f,delay; }
         readonly List<FillTrack> fills=new List<FillTrack>();
-        Vector2 keeperOrigin;
         RectTransform flip;GameObject front,back;Action revealed;float flipAt;bool wasReduced;
         void Awake()
         {
             if(!effectRoot||!keeper||motes.Length!=12||particles.Length<40)throw new InvalidOperationException("Classic motion needs its saved effect pool");
             moteOrigins=new Vector2[motes.Length];for(int i=0;i<motes.Length;i++)moteOrigins[i]=motes[i].rectTransform.anchoredPosition;
-            keeperOrigin=keeper.anchoredPosition;particleOrigin=new Vector2[particles.Length];particleVelocity=new Vector2[particles.Length];particleTime=new float[particles.Length];particleColors=new Color[particles.Length];
+            particleOrigin=new Vector2[particles.Length];particleVelocity=new Vector2[particles.Length];particleTime=new float[particles.Length];particleColors=new Color[particles.Length];
             coinFlight=new bool[particles.Length];particleSizes=new Vector2[particles.Length];sparkSprite=particles[0].sprite;for(int i=0;i<particles.Length;i++)particleSizes[i]=particles[i].rectTransform.sizeDelta;
+            handTapParticle = new bool[particles.Length];
             particleDuration=new float[particles.Length];particleOrder=new int[particles.Length];
             for(int i=0;i<particles.Length;i++){particleTime[i]=-10;particles[i].gameObject.SetActive(false);}
             InitializePresentation();
+            InitializeKeeper();
         }
         void Cancel(RectTransform target)
         {
@@ -66,26 +67,51 @@ namespace RocketRaja.Classic
         {
             if(origin)Coins(origin.position,destination);
         }
-        public void Coins(Vector3 origin,RectTransform destination)
+        public void Coins(Vector3 origin,RectTransform destination) => EmitCoins(origin, destination, false);
+
+        internal void HandTap(Vector3 origin, RectTransform destination)
         {
-            if(reduced||!coinSprite)return;int emitted=0;
-            for(int i=0;i<particles.Length&&emitted<3;i++)if(!particles[i].gameObject.activeSelf)
+            EmitBurst(origin, 0, 3, .34f, true);
+            EmitCoins(origin, destination, true);
+        }
+
+        void EmitCoins(Vector3 origin, RectTransform destination, bool handTap)
+        {
+            if (reduced || !coinSprite) return;
+            int count = handTap ? 1 : 3;
+            int emitted = 0;
+            for (int i = 0; i < particles.Length && emitted < count; i++) if (!particles[i].gameObject.activeSelf)
             {
-                coinFlight[i]=true;particleOrigin[i]=effectRoot.InverseTransformPoint(origin);particleVelocity[i]=effectRoot.InverseTransformPoint(destination.position);
-                particleTime[i]=Time.unscaledTime+emitted*.055f;particleDuration[i]=.65f;particleOrder[i]=emitted;particles[i].sprite=coinSprite;particles[i].rectTransform.sizeDelta=new Vector2(11,11);particles[i].rectTransform.anchoredPosition=particleOrigin[i];particles[i].color=Color.clear;particles[i].gameObject.SetActive(true);emitted++;
+                coinFlight[i] = true;
+                handTapParticle[i] = handTap;
+                particleOrigin[i] = effectRoot.InverseTransformPoint(origin);
+                particleVelocity[i] = effectRoot.InverseTransformPoint(destination.position);
+                particleTime[i] = Time.unscaledTime + emitted * .055f;
+                particleDuration[i] = handTap ? .48f : .65f;
+                particleOrder[i] = handTap ? 1 : emitted;
+                var image = particles[i];
+                image.sprite = coinSprite;
+                image.rectTransform.sizeDelta = Vector2.one * (handTap ? 9 : 11);
+                image.rectTransform.anchoredPosition = particleOrigin[i];
+                image.color = Color.clear;
+                image.gameObject.SetActive(true);
+                emitted++;
             }
         }
         public void Burst(RectTransform target,int tier=0,int count=12,float radiusScale=1)
         {
             if(target)Burst(target.position,tier,count,radiusScale);
         }
-        public void Burst(Vector3 origin,int tier=0,int count=12,float radiusScale=1)
+        public void Burst(Vector3 origin,int tier=0,int count=12,float radiusScale=1) => EmitBurst(origin, tier, count, radiusScale, false);
+
+        void EmitBurst(Vector3 origin, int tier, int count, float radiusScale, bool handTap)
         {
             if(reduced)return;var center=(Vector2)effectRoot.InverseTransformPoint(origin);int emitted=0;
             for(int i=0;i<particles.Length&&emitted<count;i++)if(!particles[i].gameObject.activeSelf)
             {
                 float angle=emitted*6.283185f/count,range=((count==7?28:count==12?42:76)+emitted%4*5)*radiusScale;particleOrigin[i]=center;particleVelocity[i]=new Vector2(Mathf.Cos(angle),-Mathf.Sin(angle))*range;
-                particleTime[i]=Time.unscaledTime;particleDuration[i]=.65f+emitted%4*.065f;particleOrder[i]=emitted;var palette=Palettes[Mathf.Clamp(tier,0,2)];particleColors[i]=palette[emitted%palette.Length];
+                handTapParticle[i] = handTap;
+                particleTime[i]=Time.unscaledTime;particleDuration[i]=handTap?.22f:.65f+emitted%4*.065f;particleOrder[i]=emitted;var palette=Palettes[Mathf.Clamp(tier,0,2)];particleColors[i]=palette[emitted%palette.Length];
                 coinFlight[i]=false;bool star=emitted%3==0;particles[i].sprite=star&&starSprite?starSprite:sparkSprite;particles[i].rectTransform.sizeDelta=star?new Vector2(10,10):new Vector2(5,7);
                 particles[i].color=Color.clear;particles[i].gameObject.SetActive(true);emitted++;
             }
@@ -102,7 +128,7 @@ namespace RocketRaja.Classic
         {
             var ending=tracks.ToArray();tracks.Clear();foreach(var t in ending){Restore(t);if(t.exit)t.done?.Invoke();}SettleFlip();if(particles!=null)foreach(var p in particles)if(p)p.gameObject.SetActive(false);
             foreach(var f in fills)if(f.image)f.image.fillAmount=f.to;fills.Clear();
-            if(keeper){keeper.anchoredPosition=keeperOrigin;keeper.localRotation=Quaternion.identity;}
+            ResetKeeper();
             ResetPresentation();
         }
         void OnDisable(){StopEffects();}
@@ -138,7 +164,7 @@ namespace RocketRaja.Classic
             AnimatePresentation(time);
             for(int i=0;i<particles.Length;i++)if(particles[i].gameObject.activeSelf)
             {
-                float p=(time-particleTime[i])/particleDuration[i];if(p>=1||reduced){particles[i].gameObject.SetActive(false);continue;}if(p<0)continue;
+                float p=(time-particleTime[i])/particleDuration[i];if(p>=1||reduced||(handTapParticle[i]&&dialogOpen)){particles[i].gameObject.SetActive(false);continue;}if(p<0)continue;
                 AnimateParticle(i,p);
             }
         }

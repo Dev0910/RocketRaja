@@ -106,7 +106,7 @@ namespace RocketRaja
             else if (s.products[0] == 0) { goalTitle.text = "Start your shop"; goalCopy.text = "Buy your first Phuljhari manually. Your " + RedesignUiContext.Cash(e.LevelQuote(0, 1).cost) + " opening grant is ready."; }
             else
             {
-                bool prestige = s.eligibleEarnings >= s.target; goalTitle.text = prestige ? "Ready to grow your Fame" : "Grow this run";
+                bool prestige = s.eligibleEarnings >= s.target; goalTitle.text = prestige ? "Ready to begin again" : "Grow this run";
                 goalCopy.text = "Earned " + RedesignUiContext.Cash(s.eligibleEarnings) + " / " + RedesignUiContext.Cash(s.target) + " prestige target";
                 goalRoute = prestige ? "prestige" : "upgrades"; goalArgument = ""; goalLabel.text = prestige ? "Review Prestige" : "Browse cash upgrades";
             }

@@ -22,7 +22,18 @@ namespace RocketRaja.Editor
             var scene=SceneManager.GetSceneByPath("Assets/Scenes/Main.unity");
             if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open saved Main first; preserve unsaved edits");
             var ui=scene.GetRootGameObjects().Where(g=>g.activeSelf).Select(g=>g.GetComponent<ClassicUI>()).Single(c=>c);
-            if(ui.festivalFeel)return "Reviewed festival pool already authored";
+            if (ui.festivalFeel)
+            {
+                var existing = ui.festivalFeel;
+                if (existing.handTrails.Length == 2 && existing.handImpacts.Length == 2)
+                    return "Reviewed festival pool already authored";
+                Undo.RegisterFullObjectHierarchyUndo(ui.gameObject, "Author Helping Hands tap effects");
+                ConfigureHands(existing, existing.rings[0].sprite);
+                EditorUtility.SetDirty(existing);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                return "Saved the Helping Hands tap effects";
+            }
             Directory.CreateDirectory(Folder);AssetDatabase.Refresh();
             var ring=Art("ring",64,(x,y)=>{float r=Vector2.Distance(new Vector2(x,y),new Vector2(.5f,.5f));return new Color(1,1,1,Mathf.Clamp01((.025f-Mathf.Abs(r-.43f))*64));});
             var glow=Art("warm-glow",128,(x,y)=>new Color(1,.65f,.16f,Mathf.Pow(Mathf.Clamp01(1-Vector2.Distance(new Vector2(x,y),new Vector2(.5f,.5f))*1.6f),1.5f)));
@@ -34,7 +45,7 @@ namespace RocketRaja.Editor
             var coach=world.Find("Ivory and gold dialogue");if(coach)feel.scene.SetSiblingIndex(coach.GetSiblingIndex());
             feel.warmLight=Picture(Fill("Festival Rush warmth",feel.scene),glow);feel.warmLight.gameObject.SetActive(false);
             feel.hands=new Image[2];
-            for(int i=0;i<2;i++){var r=Box("Working hands "+i,feel.scene,new Vector2(i==0?.32f:.58f,.19f),new Vector2(34,34));feel.hands[i]=Picture(r,ui.skillArt[1]);feel.hands[i].gameObject.SetActive(false);}
+            ConfigureHands(feel, ring);
             var parcel=Box("Bulk Order parcel",feel.scene,new Vector2(0,.17f),new Vector2(44,44));parcel.pivot=new Vector2(.5f,.5f);
             feel.parcel=Picture(parcel,ui.skillArt[2]);feel.parcel.gameObject.SetActive(false);
             feel.prestigeVeil=Picture(Fill("Prestige lantern dim",feel.scene),null);feel.prestigeVeil.color=new Color(.082f,.075f,.17f,0);
@@ -62,9 +73,38 @@ namespace RocketRaja.Editor
             var label=Fill("Milestone label",ribbon);label.offsetMin=new Vector2(10,6);label.offsetMax=new Vector2(-10,-6);
             feel.milestone=Label(ui,label,"Phuljhari · Level 10!",15,new Color32(22,75,128,255));ribbon.gameObject.SetActive(false);
             ui.audioFeedback.music.volume=.1f;ui.audioFeedback.effects.volume=.25f;ui.audioFeedback.explicitFeedback=true;
+            ClassicKeeperAnimationAuthoring.ConfigurePresentation(ui);
             EditorUtility.SetDirty(ui);EditorUtility.SetDirty(feel);EditorUtility.SetDirty(ui.audioFeedback.music);EditorUtility.SetDirty(ui.motion);
             EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();
             return "Saved festival presentation: 64 existing particles, 20 idle sparks, 6 rings, 4 payout labels, 3 reward tokens and reviewed scene effects";
+        }
+        static void ConfigureHands(ClassicFestivalFeel feel, Sprite ring)
+        {
+            feel.handTrails = new Image[2];
+            feel.handImpacts = new Image[2];
+            for (int i = 0; i < 2; i++)
+            {
+                bool left = i == 0;
+                var sprite = ImportArt(Folder + (left ? "Helping Hands left.png" : "Helping Hands right.png"));
+                var anchor = new Vector2(left ? .31f : .64f, .085f);
+                var size = new Vector2(42, 42 * sprite.rect.height / sprite.rect.width);
+                var hand = feel.hands[i];
+                if (!hand) hand = feel.hands[i] = Picture(Box("Working hands " + i, feel.scene, anchor, size), sprite);
+                hand.sprite = sprite;
+                hand.rectTransform.anchorMin = hand.rectTransform.anchorMax = anchor;
+                hand.rectTransform.pivot = new Vector2(left ? .935f : .065f, .045f);
+                hand.rectTransform.sizeDelta = size;
+                hand.rectTransform.anchoredPosition = Vector2.zero;
+                hand.gameObject.SetActive(false);
+
+                var trail = feel.handTrails[i] = Picture(Box("Helping Hands streak " + i, feel.scene, anchor, new Vector2(8, 23)), feel.warmLight.sprite);
+                var impact = feel.handImpacts[i] = Picture(Box("Helping Hands contact " + i, feel.scene, anchor, new Vector2(9, 4)), ring);
+                trail.preserveAspect = impact.preserveAspect = false;
+                trail.transform.SetSiblingIndex(hand.transform.GetSiblingIndex());
+                impact.transform.SetSiblingIndex(hand.transform.GetSiblingIndex());
+                trail.gameObject.SetActive(false);
+                impact.gameObject.SetActive(false);
+            }
         }
         static void Overlay(GameObject go,int order)
         {
@@ -101,6 +141,10 @@ namespace RocketRaja.Editor
                 for(int y=0;y<size;y++)for(int x=0;x<size;x++)colors[y*size+x]=pixel((x+.5f)/size,(y+.5f)/size);
                 texture.SetPixels(colors);texture.Apply();File.WriteAllBytes(path,texture.EncodeToPNG());Object.DestroyImmediate(texture);
             }
+            return ImportArt(path);
+        }
+        static Sprite ImportArt(string path)
+        {
             AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceSynchronousImport);var importer=(TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType=TextureImporterType.Sprite;importer.spriteImportMode=SpriteImportMode.Single;importer.spritePixelsPerUnit=100;importer.mipmapEnabled=false;importer.alphaIsTransparency=true;importer.textureCompression=TextureImporterCompression.Uncompressed;importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);

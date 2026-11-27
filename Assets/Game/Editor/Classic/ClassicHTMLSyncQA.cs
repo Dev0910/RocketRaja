@@ -38,13 +38,16 @@ namespace RocketRaja.Editor
         {
             var ui=UI;var issues=new List<string>();
             if(ui.dialogs.Length!=25||ui.dialogs.Count(v=>v.route=="Achievements")!=1)issues.Add("Expected 25 dialogs including Achievements");
-            if(ui.achievementRows.Length!=5||ui.achievementRows.Any(r=>!r.progress||!r.reward||!r.claim||!r.action||!r.fill))issues.Add("Missing staged achievement reward binding");
+            int trackCount = RedesignAchievements.All.Select(a => a.Metric).Distinct().Count();
+            if(ui.achievementRows.Length!=trackCount||ui.achievementRows.Any(r=>!r.progress||!r.reward||!r.claim||!r.action||!r.fill))issues.Add("Missing staged achievement reward binding");
             if(ui.textBindings.GroupBy(b=>b.key).Any(g=>g.Count()>1))issues.Add("Duplicate text binding");
             if(ui.textBindings.Any(b=>!b.text)||ui.imageBindings.Any(b=>!b.image))issues.Add("Missing binding target");
             if(!ui.textBindings.Any(b=>b.key=="skills-subtitle")||!ui.textBindings.Any(b=>b.key=="skill-context"))issues.Add("Missing skill unlock guidance bindings");
             if(ui.GetComponentsInChildren<Transform>(true).Any(t=>t.GetComponents<Component>().Any(c=>!c)))issues.Add("Missing component script");
             if(ui.guidance.rows.Any(r=>!r.root||!r.title||!r.brief))issues.Add("Stale guidance reference");
             if(ui.skillClocks.Length!=7||ui.skillClocks.Any(c=>!c.ring||!c.ring.sprite||!c.track||!c.disc||c.ring.fillMethod!=Image.FillMethod.Radial360))issues.Add("Missing radial clock");
+            var skillCircle=BuildClassicUI.LoadSkillCircle();
+            if(!skillCircle||ui.skillClocks.Any(c=>!c.disc||c.disc.sprite!=skillCircle))issues.Add("Skills should use the sharp circle sprite");
             var goalKicker=ui.panels.Single(v=>v.route=="Home").root.transform.Find("Next display/Kicker").GetComponent<TMP_Text>();if(goalKicker.text!="NEXT GOAL"||goalKicker.fontSizeMax<10)issues.Add("Home goal heading is not updated");
             if(ui.cards.Length!=28||ui.cards.Any(c=>!c.name||!c.level||Mathf.Abs(c.name.characterWidthAdjustment-15)>.01f||Mathf.Abs(c.level.characterWidthAdjustment-10)>.01f))issues.Add("Talent grid label sizing is missing");
             if(ui.skillClocks.Count(c=>c.timing)!=3||ui.skillClocks.Where(c=>c.timing).Any(c=>c.timing.fontSizeMax<12||c.timing.color!=(Color)new Color32(53,88,121,255)))issues.Add("Skills timing needs readable styling");
@@ -54,10 +57,7 @@ namespace RocketRaja.Editor
             var switches=ui.GetComponentsInChildren<ClassicSettingsSwitch>(true);
             if(switches.Length!=3||switches.Any(s=>!s.onLabel||!s.offLabel||s.onLabel.fontSize<13||s.offLabel.fontSize<13||s.onLabel.enableAutoSizing||s.offLabel.enableAutoSizing))issues.Add("Settings switch labels are missing or too small");
             foreach(var button in ui.navigation)
-            {
-                var marker=button.transform.Find("Selected indicator");var image=marker?marker.GetComponent<Image>():null;
-                if(!image||image.raycastTarget||marker.gameObject.activeSelf)issues.Add("Missing nonblocking inactive navigation indicator: "+button.name);
-            }
+                if(button.transform.Find("Selected indicator"))issues.Add("Obsolete navigation bar: "+button.name);
             var settingsContent=ui.dialogs.Single(v=>v.route=="Settings").scroll.content;
             var shopContent=ui.panels.Single(v=>v.route=="Shop").scroll.content;var balance=shopContent.Find("Balance");var shopStatus=shopContent.Find("Store status");
             if(!balance||!shopStatus||Mathf.Abs(balance.GetComponent<LayoutElement>().preferredHeight-54)>.01f||Mathf.Abs(shopStatus.GetComponent<LayoutElement>().preferredHeight-26)>.01f||shopStatus.GetComponentInChildren<TMP_Text>(true).fontSizeMax<12)issues.Add("Shop balance or status layout needs readable compact styling");
@@ -71,6 +71,17 @@ namespace RocketRaja.Editor
             foreach(var v in ui.panels.Concat(ui.dialogs).Where(v=>v.scroll))
             {
                 var bar=v.scroll.verticalScrollbar;
+                if(!BuildClassicUI.UsesScrollIndicator(v.route))
+                {
+                    if(bar||!v.scroll.enabled||!v.scroll.vertical)issues.Add(v.route+" should support vertical scrolling without a scrollbar");
+                    continue;
+                }
+                if(v.route=="ProductDetail")
+                {
+                    if(bar||v.scroll.enabled||v.scroll.vertical||v.scroll.horizontal||v.scroll.content.Find("Exact price"))
+                        issues.Add("Product Detail should use a fixed overview without the price button");
+                    continue;
+                }
                 if(!bar||!bar.handleRect||!bar.targetGraphic||bar.targetGraphic.raycastTarget||!bar.GetComponent<Image>()||bar.GetComponent<Image>().raycastTarget||bar.interactable||v.scroll.verticalScrollbarVisibility!=ScrollRect.ScrollbarVisibility.AutoHide)issues.Add("Missing nonblocking scroll indicator: "+v.route);
             }
             Require(issues.Count==0,string.Join("; ",issues));
@@ -109,6 +120,49 @@ namespace RocketRaja.Editor
             }
             finally{text.text=old;ui.GetComponent<ClassicLayout>().Apply();}
         }
+        public static string PrestigeLiveQuoteAudit()
+        {
+            var ui=UI;
+            Require(EditorApplication.isPlaying&&ui.driver.IsDisposableGuest,"Play the disposable QA scene first");
+            var state=ui.Engine.State;
+            var earned=state.eligibleEarnings;
+            var completed=state.completedPrestiges;
+            bool driverEnabled=ui.driver.enabled;
+            try
+            {
+                ui.driver.enabled=false;
+                ui.SetTab("Legacy");
+                state.eligibleEarnings=state.target/2;
+                ui.Open("Prestige");
+                var confirm=ui.dialogs.Single(d=>d.route=="Prestige").root
+                    .GetComponentsInChildren<ClassicControl>(true).Single(c=>c.action=="Prestige").GetComponent<Button>();
+                var progress = ui.textBindings.Single(b => b.key == "prestige-progress").text;
+                Require(!confirm.IsInteractable() && progress.gameObject.activeInHierarchy &&
+                    Bound("prestige-progress").Contains(state.target.ToString()), "Prestige target is missing below eligibility");
+                state.eligibleEarnings=state.target;
+                ui.Refresh();
+                Require(confirm.IsInteractable() && !progress.gameObject.activeInHierarchy &&
+                    Bound("prestige-product-income") == "×" + ui.Engine.PreviewPrestige().ResultingIncomeMultiplier,
+                    "Open Prestige did not show the ready bonuses at the target");
+                state.eligibleEarnings=state.target*4;
+                ui.Refresh();
+                var quote=ui.Engine.PreviewPrestige();
+                Require(confirm.IsInteractable() &&
+                    Bound("prestige-product-income") == "×" + quote.ResultingIncomeMultiplier &&
+                    Bound("prestige-tap-earnings") == "×" + quote.ResultingTapIncomeMultiplier &&
+                    Bound("prestige-talent-draws") == RedesignCardCopy.Count(quote.Credits),
+                    "Open Prestige did not show the updated bonuses");
+                Require(ReferenceEquals(ui.Engine.State,state)&&state.completedPrestiges.CompareTo(completed)==0,"Reviewing Prestige changed saved progress");
+                return "PASS open Prestige updates eligibility, income bonuses and draw rewards while the run progresses";
+            }
+            finally
+            {
+                state.eligibleEarnings=earned;
+                Hide();
+                ui.SetTab("Home");
+                ui.driver.enabled=driverEnabled;
+            }
+        }
         public static async System.Threading.Tasks.Task<string> ExactUnavailableAudit()
         {
             Require(EditorApplication.isPlaying,"Play disposable scene first");var ui=UI;Require(ui.driver.IsDisposableGuest,"QA must be isolated");ui.Bind();
@@ -119,15 +173,10 @@ namespace RocketRaja.Editor
                 Func<int,System.Threading.Tasks.Task> openProductPrice=async i=>{
                     Hide();ui.Open("ProductDetail:"+i);var view=ui.dialogs.Single(d=>d.route=="ProductDetail");
                     await System.Threading.Tasks.Task.Delay(100);
-                    Canvas.ForceUpdateCanvases();ui.GetComponent<ClassicLayout>().Apply();Canvas.ForceUpdateCanvases();view.scroll.verticalNormalizedPosition=0;view.scroll.StopMovement();Canvas.ForceUpdateCanvases();
-                    await System.Threading.Tasks.Task.Delay(100);
-                    var button=view.scroll.content.Find("Exact price").GetComponent<Button>();var label=button.GetComponentInChildren<TMP_Text>();label.ForceMeshUpdate(true,true);
-                    Require(button.IsInteractable()&&!label.isTextTruncated&&!label.isTextOverflowing,"Product price control missing, disabled or clipped");
-                    var rect=(RectTransform)button.transform;var graphic=button.targetGraphic;var r=rect.rect;var pad=graphic.raycastPadding;
-                    Require(r.width-pad.x-pad.z>=47.99f&&r.height-pad.y-pad.w>=47.99f,"Product price touch target too small");
-                    var pointer=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,rect.position),button=PointerEventData.InputButton.Left};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);
-                    Require(hits.Count>0&&(hits[0].gameObject==button.gameObject||hits[0].gameObject.transform.IsChildOf(button.transform)),"Product price control is blocked");
-                    ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);Require(ui.CurrentDialog=="Exact","Product price control opened the wrong view");
+                    Canvas.ForceUpdateCanvases();ui.GetComponent<ClassicLayout>().Apply();Canvas.ForceUpdateCanvases();
+                    Require(!view.scroll.enabled&&!view.scroll.verticalScrollbar&&!view.scroll.content.Find("Exact price"),"Product Detail has obsolete scrolling or pricing controls");
+                    ui.Handle("Exact","product");
+                    Require(ui.CurrentDialog=="Exact","Product price route opened the wrong view");
                 };
                 for(int i=1;i<8;i++)
                 {
@@ -142,14 +191,14 @@ namespace RocketRaja.Editor
                 s.products[0]=1;s.cash=Amount.Zero;await openProductPrice(0);var quote=ui.Engine.LevelQuote(0,int.MaxValue);
                 string full="₹"+quote.cost.mantissa.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+" × 10^"+quote.cost.exponent;
                 Require(Bound("exact-values").Contains("next level")&&Bound("exact-values").Contains(full),"Unaffordable Max price is not the next level quote");
-                ui.Close();Require(ui.CurrentDialog=="ProductDetail"&&ui.dialogs.Single(d=>d.route=="ProductDetail").scroll.verticalNormalizedPosition<.01f,"Back did not restore Product Detail scroll position");
+                ui.Close();Require(ui.CurrentDialog=="ProductDetail","Back did not return to Product Detail");
                 s.cash=new Amount(1000000);await openProductPrice(0);quote=ui.Engine.LevelQuote(0,int.MaxValue);
                 full="₹"+quote.cost.mantissa.ToString("R",System.Globalization.CultureInfo.InvariantCulture)+" × 10^"+quote.cost.exponent;
                 Require(quote.quantity>1&&Bound("exact-values").Contains(quote.quantity+" levels")&&Bound("exact-values").Contains(full),"Affordable Max quantity or exact quote is incorrect");
                 s.tapLevel=Catalog.MaxLevel;Hide();ui.Open("TapTraining");
                 ui.dialogs.Single(d=>d.route=="TapTraining").scroll.content.Find("Exact price").GetComponentInChildren<ClassicControl>().Invoke();
                 Require(Bound("exact-values").Contains("Maximum level reached")&&!Bound("exact-values").Contains("₹0"),"Capped training price explanation failed");
-                return "PASS seven locked product controls, product and training caps, affordable and unaffordable Max quotes, touch bounds and Back";
+                return "PASS fixed Product Detail, seven locked shelves, product and training caps, affordable and unaffordable Max quotes, and Back";
             }
             finally{Array.Copy(levels,s.products,levels.Length);s.tapLevel=tap;s.cash=cash;s.reducedMotion=reduced;Hide();ui.Refresh();ui.driver.enabled=driverEnabled;ui.tutorial.enabled=tutorialEnabled;}
         }
@@ -158,7 +207,7 @@ namespace RocketRaja.Editor
             Require(EditorApplication.isPlaying,"Play disposable scene first");var ui=UI;Require(ui.driver.IsDisposableGuest,"QA must be isolated");
             ui.Bind();Require(ui.CurrentDialog=="Statistics","Open Statistics first");Canvas.ForceUpdateCanvases();
             float minLabel=100,minValue=100;int tested=0;
-            foreach(var key in new[]{"earned","sales","taps","payout","upgrades","prestiges","fame","discoveries","cards","earned-lifetime"})
+            foreach(var key in new[]{"earned","sales","taps","payout","upgrades","prestiges","discoveries","cards","earned-lifetime"})
             {
                 var value=ui.textBindings.Single(b=>b.key=="stats-"+key).text;var label=value.transform.parent.Find("Label").GetComponent<TMP_Text>();var old=value.text;
                 try
@@ -199,13 +248,13 @@ namespace RocketRaja.Editor
             {
                 s.reducedMotion=true;ui.Refresh();ui.SetTab("Player");var row=ui.nextUpgrades.First(r=>r.root.activeSelf);
                 string revision=s.commandRevision.digits;s.cash=Amount.Zero;ui.Refresh();
-                Require(row.copy.text.EndsWith("Need more cash")&&!row.buy.interactable,"Unaffordable Player row does not explain its disabled action");
+                Require(!row.copy.text.Contains('\n')&&!row.buy.interactable,"Unaffordable Player row should show only its effect and disable the buy action");
                 s.cash=ui.Engine.UpgradeCost(row.control.parameter);ui.Refresh();
-                Require(row.copy.text.EndsWith("Ready to buy")&&row.buy.interactable&&revision==s.commandRevision.digits,"Player affordability did not update without a command");
+                Require(!row.copy.text.Contains('\n')&&row.buy.interactable&&revision==s.commandRevision.digits,"Player affordability did not update without a command");
                 ui.Open("Upgrades");s.cash=Amount.Zero;ui.Refresh();Canvas.ForceUpdateCanvases();ui.GetComponent<ClassicLayout>().Apply();Canvas.ForceUpdateCanvases();
                 foreach(var item in ui.catalogueRows.Where(r=>r.root.activeSelf))
                 {
-                    Require(item.copy.text.EndsWith("Need more cash")&&!item.buy.interactable,"Catalogue row does not explain its disabled action");
+                    Require(!item.copy.text.Contains('\n')&&!item.buy.interactable,"Unaffordable catalogue row should show only its effect and disable the buy action");
                     item.copy.ForceMeshUpdate(true,true);Require(!item.copy.isTextTruncated&&!item.copy.isTextOverflowing,"Catalogue affordability text does not fit");
                 }
                 s.cash=ui.Engine.UpgradeCost(ui.catalogueRows.First(r=>r.root.activeSelf).control.parameter);ui.Refresh();
@@ -226,9 +275,10 @@ namespace RocketRaja.Editor
                     var original=text.text;
                     try
                     {
-                        foreach(var upgrade in ui.Engine.Data.Upgrades)foreach(var status in new[]{"Need more cash","Ready to buy"})
+                        string ready=route=="Player"?"":"\nReady to buy";
+                        foreach(var upgrade in ui.Engine.Data.Upgrades)foreach(var status in (ready.Length==0?new[]{""}:new[]{"",ready}))
                         {
-                            text.text=RedesignUpgradeRow.Effect(upgrade,ui.Engine.Data)+"\n"+status;text.ForceMeshUpdate(true,true);samples++;minimum=Mathf.Min(minimum,text.fontSize);
+                            text.text=RedesignUpgradeRow.Effect(upgrade,ui.Engine.Data)+status;text.ForceMeshUpdate(true,true);samples++;minimum=Mathf.Min(minimum,text.fontSize);
                             var bounds=text.textBounds;var rect=text.rectTransform.rect;
                             if(text.isTextOverflowing||text.isTextTruncated||bounds.min.x<rect.xMin-1||bounds.max.x>rect.xMax+1)failures.Add(route+" "+upgrade.id+" "+status);
                         }
@@ -352,7 +402,9 @@ namespace RocketRaja.Editor
                 s.shopProfitUntil=0;s.requiresDrawReconciliation=false;s.kajuKatli=0;
                 for(int i=0;i<s.products.Length;i++)s.products[i]=1;
                 typeof(RedesignEngine).GetField("cached",Flags).SetValue(e,null);ui.SetTab("Shop");ui.Refresh();
-                Require(Bound("shop-cash-cost").Contains("Need KK")&&Bound("shop-profit-cost").Contains("Need KK"),"Shop offers do not explain insufficient KK");
+                Require(!Bound("shop-cash-cost").Contains('\n')&&!Bound("shop-profit-cost").Contains('\n')&&
+                    ui.GetComponentsInChildren<ClassicControl>().Where(c=>c.action=="BuyShopCash"||c.action=="BuyShopProfit").All(c=>!c.GetComponent<Button>().interactable),
+                    "Offers must show only a price and disable purchasing when KK is insufficient");
                 s.kajuKatli=500;for(int i=0;i<s.products.Length;i++)s.products[i]=0;typeof(RedesignEngine).GetField("cached",Flags).SetValue(e,null);ui.Refresh();
                 Require(Bound("shop-cash-cost").Contains("Stock first")&&Bound("shop-day-cash").Contains("Stock a product"),"Shop cash does not explain missing income");
                 s.products[0]=1;typeof(RedesignEngine).GetField("cached",Flags).SetValue(e,null);ui.Refresh();
@@ -362,7 +414,7 @@ namespace RocketRaja.Editor
                 s.requiresDrawReconciliation=false;s.shopProfitUntil=s.now+600;ui.Refresh();Require(Bound("shop-profit-cost")=="Active","Active boost is not labelled");
             }
             finally{Array.Copy(savedProductLevels,s.products,savedProductLevels.Length);s.kajuKatli=savedShopWallet;s.requiresDrawReconciliation=savedReconciliation;s.shopProfitUntil=savedBoostUntil;typeof(RedesignEngine).GetField("cached",Flags).SetValue(e,null);ui.Refresh();}
-            log.Add("shop labels distinguish missing KK, missing income, blocked spending, available offers and active boost");
+            log.Add("shop offers use price-only disabled buttons for insufficient KK and distinguish other purchase states");
             var savedProductsForLocks=(int[])s.products.Clone();var savedCashForLocks=s.cash;
             try
             {
@@ -541,7 +593,7 @@ namespace RocketRaja.Editor
         {
             Require(EditorApplication.isPlaying,"Play disposable scene first");var ui=UI;Require(ui.driver.IsDisposableGuest,"QA must be isolated");ui.Bind();ui.motion.reduced=true;ui.Engine.State.reducedMotion=true;ui.SetTab("Home");
             int count=ui.GetComponentsInChildren<Transform>(true).Length;
-            Action<int> check=selected=>{for(int i=0;i<ui.navigation.Length;i++){var button=ui.navigation[i];var marker=button.transform.Find("Selected indicator");var label=button.transform.Find("Label").GetComponent<TMP_Text>();Require(marker&&marker.gameObject.activeSelf==(i==selected),"Wrong selected navigation indicator: "+i);Require(label.color==(Color)(i==selected?new Color32(255,216,110,255):new Color32(255,244,219,255)),"Wrong navigation label color: "+i);}};
+            Action<int> check=selected=>{for(int i=0;i<ui.navigation.Length;i++){var button=ui.navigation[i];var label=button.transform.Find("Label").GetComponent<TMP_Text>();Require(!button.transform.Find("Selected indicator"),"Obsolete navigation bar: "+i);Require(label.color==(Color)(i==selected?new Color32(255,216,110,255):new Color32(255,244,219,255)),"Wrong navigation label color: "+i);}};
             check(-1);
             for(int i=0;i<ui.navigation.Length;i++)
             {
@@ -589,11 +641,9 @@ namespace RocketRaja.Editor
                         var pointer=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,target.position),button=PointerEventData.InputButton.Left};
                         var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);
                         Require(hits.Count>0&&hits[0].gameObject.transform.IsChildOf(slot),"Shelf "+i+" raycast reaches "+(hits.Count==0?"nothing":hits[0].gameObject.name));
-                        if(target.name=="Nameplate")
-                        {
-                            ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
-                            Require(ui.CurrentDialog=="ProductDetail"&&Bound("product-detail-name")==ui.Engine.Data.Products[i].name,"Shelf label opens wrong product: "+i);ui.Close();
-                        }
+                        var taps = ui.Engine.State.manualTaps;
+                        ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
+                        Require(ui.CurrentDialog==""&&ui.Engine.State.manualTaps.Value==taps.Value,"Shelf touch opened a dialog or earned a tap: "+i);
                     }
                 }
                 var counter=ui.tapTarget.GetComponent<Graphic>();var counterBounds=HitBounds(counter);
@@ -607,7 +657,7 @@ namespace RocketRaja.Editor
                 Require(cr.width-cp.x-cp.z>=47.99f&&cr.height-cp.y-cp.w>=47.99f,"Counter hit area below 48 reference units");
                 var tap=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,ui.motion.tapHint.position)};var tapHits=new List<RaycastResult>();EventSystem.current.RaycastAll(tap,tapHits);
                 Require(tapHits.Count>0&&tapHits[0].gameObject==ui.tapTarget.gameObject,"Tap invitation is obscured by a shelf");
-                return "PASS "+Screen.width+"x"+Screen.height+" eight shelf labels and artworks, correct detail navigation, 48-unit bounds and counter";
+                return "PASS "+Screen.width+"x"+Screen.height+" eight shelf labels and artworks give no action, 48-unit bounds and counter";
             }
             finally{Array.Copy(products,s.products,products.Length);s.reducedMotion=reduced;Hide();if(ui.tutorial)ui.tutorial.enabled=tutorial;ui.Refresh();}
         }
@@ -681,9 +731,13 @@ namespace RocketRaja.Editor
                 var title=v.window.Find("Header/Title");if(title&&title.GetComponent<TMP_Text>().isTextOverflowing)issues.Add("title overflow");
                 if(v.route=="ProductDetail")
                 {
-                    var subtitle=ui.textBindings.Single(b=>b.key=="product-subtitle").text;subtitle.ForceMeshUpdate(true,true);
-                    var level=ui.textBindings.Single(b=>b.key=="product-detail-level").text;var a=new Vector3[4];var b=new Vector3[4];subtitle.rectTransform.GetWorldCorners(a);level.rectTransform.GetWorldCorners(b);
-                    if(subtitle.isTextTruncated||subtitle.isTextOverflowing||a[2].y>b[0].y+.01f)issues.Add("Product appearance label does not fit below its level");
+                    foreach (var key in new[] { "product-detail-level", "product-next-level", "product-earnings", "product-progress-label", "synergy-progress-label" })
+                    {
+                        var label=ui.textBindings.Single(binding=>binding.key==key).text;
+                        if (!label.gameObject.activeInHierarchy) continue;
+                        label.ForceMeshUpdate(true,true);
+                        if(label.isTextTruncated||label.isTextOverflowing)issues.Add("Product label does not fit: "+label.text);
+                    }
                 }
                 if(v.route=="CardDetail")
                 {

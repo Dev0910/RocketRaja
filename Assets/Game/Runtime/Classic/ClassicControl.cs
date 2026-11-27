@@ -23,7 +23,7 @@ namespace RocketRaja.Classic
         bool availabilityLabelChecked;
         void Awake() { button=GetComponent<Button>(); button.onClick.AddListener(Invoke); }
         void OnDestroy() { if(button)button.onClick.RemoveListener(Invoke); }
-        public void Invoke() { if(button&&button.interactable&&owner)owner.Handle(action,parameter); }
+        public void Invoke() { if(button&&button.interactable&&owner&&!string.IsNullOrEmpty(action))owner.Handle(action,parameter); }
         internal void SetAvailabilityText(bool available)
         {
             if(!availabilityLabelChecked)

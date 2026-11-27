@@ -8,6 +8,7 @@ namespace RocketRaja.Classic
         public ClassicOfflineView offlineView;
         public UnityEngine.GameObject adPrivacyRow;
         IRewardedAds offlineAds = new DisabledRewardedAds();
+        internal IRewardedAds RewardedAdProvider => offlineAds;
         int offlineRequest;
         bool offlineWatching;
         string offlineAdMessage;
@@ -30,6 +31,9 @@ namespace RocketRaja.Classic
         {
             adProviderOverridden = true;
             CancelOfflineAd();
+            if (!dailyAdCompleted) ClearDailyAd();
+            if (bazaarPatron) bazaarPatron.CancelAdRequest();
+            if (dailyLogin) dailyLogin.Interrupt();
             offlineAds.Dispose();
             offlineAds = provider ?? new DisabledRewardedAds();
             offlineAds.Initialize();
@@ -37,18 +41,17 @@ namespace RocketRaja.Classic
         }
         void RefreshOffline()
         {
-            if (!offlineView || Engine == null) return;
-            offlineView.Refresh(this, offlineWatching, offlineAdMessage ??
-                (offlineAds is AdMobRewardedAds admob ? admob.Status : offlineAds.Ready ? "Complete an ad to add one extra reward." : "Ads unavailable. Your normal reward is already saved."), offlineAds.Ready);
+            if (!offlineView || Engine == null || CurrentDialog != "Offline") return;
+            offlineView.Refresh(this, offlineWatching, offlineAdMessage, offlineAds.Ready);
         }
         void WatchOfflineAd()
         {
-            if (CurrentDialog != "Offline" || !Engine.State.offline.pending || Engine.State.offline.adRewarded || offlineWatching) return;
-            if (!offlineAds.Ready) { offlineAdMessage = "Ads unavailable. Your normal reward is already saved."; RefreshOffline(); return; }
+            if (CurrentDialog != "Offline" || !Engine.State.offline.HasPendingPopup || Engine.State.offline.adRewarded || offlineWatching) return;
+            if (!offlineAds.Ready) { RefreshOffline(); return; }
             int request = ++offlineRequest;
             var session = driver.Session;
             string id = Engine.State.offline.id;
-            offlineWatching = true; offlineAdMessage = "Your normal reward stays saved if you close the ad.";
+            offlineWatching = true; offlineAdMessage = null;
             RefreshOffline();
             try
             {
@@ -58,19 +61,19 @@ namespace RocketRaja.Classic
                     // A provider must report on Unity's main thread, as required by the existing interface.
                     offlineWatching = false; ++offlineRequest; // Consume this callback before a save/reentrant refresh.
                     bool open = stack.Exists(v => v.route == "Offline");
-                    if (!open || Engine.State.offline.id != id || !Engine.State.offline.pending) return;
+                    if (!open || Engine.State.offline.id != id || !Engine.State.offline.HasPendingPopup) return;
                     if (completed)
                     {
                         bool saved = Command(e => e.RewardOfflineAd(id));
-                        offlineAdMessage = saved ? "Bonus saved." : "Bonus could not be saved. Your normal reward is safe.";
+                        offlineAdMessage = saved ? null : "Bonus could not be saved.";
                     }
-                    else offlineAdMessage = "Ad not completed. Your normal reward is already saved.";
+                    else offlineAdMessage = "Ad closed early.";
                     RefreshOffline();
                 });
             }
             catch (Exception)
             {
-                if (request == offlineRequest) { ++offlineRequest; offlineWatching = false; offlineAdMessage = "Ad unavailable. Your normal reward is already saved."; RefreshOffline(); }
+                if (request == offlineRequest) { ++offlineRequest; offlineWatching = false; offlineAdMessage = "Ad unavailable."; RefreshOffline(); }
             }
         }
         void CancelOfflineAd() { ++offlineRequest; offlineWatching = false; offlineAdMessage = null; }

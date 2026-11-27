@@ -20,6 +20,7 @@ const definitions=[
 const rects={trophy:[0,80,455,315],kaju:[460,90,350,295],stall:[820,50,410,350],four:[0,415,410,355],eight:[425,420,390,350],prestige:[825,420,410,355],taps:[0,790,410,400],earnings:[420,790,400,400],upgrades:[830,790,410,400]};
 const sprite=(name,cls='')=>{const [x,y,w,h]=rects[name];return `<span class="ledger-art ${cls}" aria-hidden="true"><svg viewBox="${x} ${y} ${w} ${h}" overflow="hidden"><image href="assets/achievements/ledger-atlas.png" width="1254" height="1254" style="clip-path:inset(${y}px ${1254-x-w}px ${1254-y-h}px ${x}px)"/></svg></span>`;};
 let claims=new Set();
+const claimedRewards=new Map();
 const reference=state=>state.condition==='ledger-reference';
 function metrics(state,fixture,data){return reference(state)?{Taps:64,Earnings:1000,Upgrades:4,Products:8,Prestiges:1}:{
  Taps:Number(fixture.taps),Earnings:fixture.lifetime.value||0,
@@ -30,7 +31,7 @@ const complete=(a,m)=>m[a.metric]>=a.target;
 const readyCount=(state,fixture,data)=>{const m=metrics(state,fixture,data);return definitions.filter(a=>complete(a,m)&&!claims.has(a.id)).length;};
 const compact=n=>n>=1e9?(n/1e9)+'B':n>=1e6?(n/1e6)+'M':n>=1e3?(n/1e3)+'K':n.toLocaleString('en-US');
 const illustration=a=>a.metric==='Products'?(a.target===1?'stall':a.target===4?'four':'eight'):a.metric==='Taps'?'taps':a.metric==='Earnings'?'earnings':a.metric==='Upgrades'?'upgrades':'prestige';
-function render(state,fixture,data,button,escape,blocked){
+function render(state,fixture,data,button,escape,blocked,multiplier=1){
  const m=metrics(state,fixture,data),ready=readyCount(state,fixture,data);
  const ordered=[...definitions].sort((a,b)=>(claims.has(a.id)?2:complete(a,m)?0:1)-(claims.has(b.id)?2:complete(b,m)?0:1));
  return `<div id="achievement-ledger" class="achievement-ledger" data-unity-name="AchievementRewardLedger">
@@ -45,18 +46,19 @@ function render(state,fixture,data,button,escape,blocked){
   return `<article id="achievement-${a.id}" class="ledger-row" data-phase="${phase}" data-unity-collection-id="achievements" data-unity-item-key="${a.id}" data-unity-template-id="achievement-ledger-row">
   ${sprite(illustration(a),'ledger-illustration')}<h3>${escape(a.title)}</h3><p class="ledger-description">${escape(a.description)}</p>
   <span class="ledger-track" role="progressbar" aria-label="${escape(a.title)}" aria-valuemin="0" aria-valuemax="${a.target}" aria-valuenow="${current}"><span style="width:${Math.min(100,current/a.target*100)}%"></span></span>
-  <strong class="ledger-progress">${progress}</strong><div class="ledger-reward">${window.classicCurrency.icon({decorative:true})}<strong>+${a.reward}<small>Kaju Katli</small></strong></div>
+  <strong class="ledger-progress">${progress}</strong><div class="ledger-reward">${window.classicCurrency.icon({decorative:true})}<strong>+${claimed?claimedRewards.get(a.id)??a.reward:a.reward*multiplier}<small>Kaju Katli</small></strong></div>
   ${done&&!claimed?'<span class="ledger-ready">READY</span>':''}
   ${button('ClaimAchievement',a.id,claimed?'Claimed':done?'Claim':'In progress','action ledger-claim',blocked||claimed||!done)}
   </article>`;
  }).join('')}</div></div>`;
 }
-function claim(id,state,fixture,data){
+function claim(id,state,fixture,data,multiplier=1){
  const a=definitions.find(a=>a.id===id);
  if(!a||claims.has(id)||!complete(a,metrics(state,fixture,data))||['save-error','loading','unavailable'].includes(state.condition))return false;
- claims.add(id);state.kk+=a.reward;return true;
+ const reward=a.reward*multiplier;
+ claims.add(id);claimedRewards.set(id,reward);state.kk+=reward;return true;
 }
-function reset(state){claims=new Set(reference(state)?['earnings-1000']:[]);if(reference(state))state.kk=410;}
+function reset(state){claims=new Set(reference(state)?['earnings-1000']:[]);claimedRewards.clear();if(reference(state))state.kk=410;}
 function syncContract(m){
  const ledger=document.getElementById('achievement-ledger');if(!ledger)return;
  m.bindings.achievementRewardLedger={targetIds:['achievement-ledger-summary',...definitions.map(a=>'achievement-'+a.id)],valueType:'Claim count, ready count, Kaju Katli balance, progress and claim state',format:'Selected Reward ledger; independent illustrations and editable text',sourceOwner:'RocketRaja.Classic.ClassicUI / RocketRaja.Core.RedesignAchievements',sourceSymbol:'RefreshAchievements / ReadyCount / AchievementDefinition.Progress',updateTrigger:'Open, command, save/session state and 100ms refresh',visibilityRule:'Achievements popup',interactabilityRule:'Completed, unclaimed and session may mutate',fallback:'In progress, Claimed or save recovery; no currency issued by presentation',runtimeStatus:'existing-verified',evidence:['Assets/Game/Runtime/Classic/ClassicUI.Achievements.cs','Assets/Game/Core/RedesignAchievements.cs','Documentation/AchievementValidation/RewardLedger/native-checks.txt'],reason:'Saved native ledger and actual production Player route verified on 21 October 2026 using temporary test profiles.'};

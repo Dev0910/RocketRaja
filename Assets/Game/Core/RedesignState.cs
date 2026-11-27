@@ -23,13 +23,18 @@ namespace RocketRaja.Core
     }
     [Serializable] public sealed class OfflineReceipt
     {
+        public const double MinimumPopupAbsenceSeconds = 15 * 60;
         public string id;
         public double absence, creditedSeconds, efficiency;
         // Optional on older saves. New receipts freeze the cap used when settling earnings.
         public double capSeconds;
         public Amount amount;
+        // Optional on older receipts. Excluded from the separate offline video bonus.
+        public Amount bazaarPatronBonus;
+        public Amount AdBonus => amount - bazaarPatronBonus;
         public bool pending;
         public bool adRewarded;
+        public bool HasPendingPopup => pending && absence >= MinimumPopupAbsenceSeconds;
         public OfflineReceipt Copy() => (OfflineReceipt)MemberwiseClone();
         public static OfflineReceipt Empty() => new OfflineReceipt { id = "", efficiency = .5 };
     }
@@ -46,6 +51,10 @@ namespace RocketRaja.Core
         public List<string> everPurchased, upgrades, learnedTopics;
         // Optional for compatibility with existing saves; lifetime rewards survive prestige.
         public List<string> claimedAchievements;
+        public List<string> bazaarPatronAchievementClaims;
+        // Optional lifetime counters. Older saves start tracking these events at zero.
+        public long festivalRushUses, helpingHandsUses, bulkOrderUses, rushHourCombos;
+        public long dailyLoginRewardsCollected, rewardedAdsCompleted;
         // Optional: old saves (missing/version zero) never enroll automatically.
         public ShopkeeperTutorialState tutorial;
         public int mostProductsStocked;
@@ -65,6 +74,14 @@ namespace RocketRaja.Core
         public double now, savedAt, runSeconds;
         // Optional shop fields; older saves default to no active boost or spent gift.
         public double shopProfitUntil;
+        public double bazaarPatronUntil;
+        public int bazaarPatronGrants, rocketCourierGrants;
+        // Zero denotes an unused placement on saves created before daily ads.
+        public int dailyParcelDay, dailyTalentDay;
+        public bool paidTalentDraw;
+        public int dailyLoginWeek, dailyLoginClaims, dailyLoginDoubledClaims, dailyLoginPatronClaims;
+        public Amount dailyLoginCashPaid;
+        public double dailyLoginCashUntil;
         public bool shopGiftSpent;
         public double nextManualTapAt; // Legacy save field; manual taps no longer have a cooldown.
         public double[] activeUntil, readyAt, nextHandsAt;
@@ -72,6 +89,8 @@ namespace RocketRaja.Core
         public OfflineReceipt offline;
         public int UniqueCount => everPurchased.Count;
         public bool HasPremium => schema == 3;
+        // Older saves still carry the most recent draw, even after its reveal is dismissed.
+        internal bool HasPaidTalentDraw => paidTalentDraw || reveal.payment == "kk";
         public bool HasDevelopmentShop => developmentShop != null && !developmentShop.IsEmpty;
         public bool HasGuestProvenance => guestWallet != null && !string.IsNullOrEmpty(guestWallet.profileId);
         public static RedesignState Fresh(double now = 0)
@@ -94,6 +113,8 @@ namespace RocketRaja.Core
             s.products = (int[])products.Clone(); s.cardLevels = (Natural[])cardLevels.Clone();
             s.everPurchased = new List<string>(everPurchased); s.upgrades = new List<string>(upgrades); s.learnedTopics = new List<string>(learnedTopics);
             s.claimedAchievements = claimedAchievements == null ? null : new List<string>(claimedAchievements);
+            s.bazaarPatronAchievementClaims = bazaarPatronAchievementClaims == null
+                ? null : new List<string>(bazaarPatronAchievementClaims);
             s.activeUntil = (double[])activeUntil.Clone(); s.readyAt = (double[])readyAt.Clone(); s.nextHandsAt = (double[])nextHandsAt.Clone();
             s.reveal = reveal.Copy(); s.offline = offline.Copy();
             s.guestWallet = guestWallet?.Copy(); s.premium = premium?.Copy();
@@ -117,7 +138,10 @@ namespace RocketRaja.Core
                 storeName == null || storeName.Length > 128 || pinnedUpgradeId == null || pinnedUpgradeId != "" && !data.TryUpgrade(pinnedUpgradeId, out _) ||
                 decorationStage < 0 || decorationStage > 5 || reveal == null || offline == null) return false;
             if (!string.IsNullOrEmpty(migrationSourceDigest) && (migrationSourceDigest.Length != 64 || !migrationSourceDigest.All(Uri.IsHexDigit))) return false;
-            if (!RedesignAchievements.ValidClaims(this)) return false;
+            if (!Time(bazaarPatronUntil) || bazaarPatronGrants < 0 || rocketCourierGrants < 0 ||
+                bazaarPatronUntil > 0 && bazaarPatronGrants == 0 || !RedesignAchievements.ValidClaims(this)) return false;
+            if (!RedesignEngine.ValidDailyAdDay(dailyParcelDay) || !RedesignEngine.ValidDailyAdDay(dailyTalentDay)) return false;
+            if (!Time(dailyLoginCashUntil) || !RedesignEngine.ValidDailyLogin(this)) return false;
             if (tutorial != null && !tutorial.Valid(data)) return false;
             if (shopGiftSpent && (!secondPrestigeGift || !HasGuestProvenance || guestWallet.giftDrawCardId != "")) return false;
             if (HasDevelopmentShop && (HasPremium || !developmentShop.Valid(data))) return false;
@@ -129,11 +153,13 @@ namespace RocketRaja.Core
             if (fame.CompareTo(completedPrestiges) < 0 || completedPrestiges.IsZero && !fame.IsZero ||
                 secondPrestigeGift != (completedPrestiges.Value >= 2) || !ProgressionNumbers.ValidRunTarget(target, completedPrestiges, fame)) return false;
             if (!reveal.before.Valid || !reveal.after.Valid || reveal.operationId == null || reveal.cardId == null || reveal.payment == null) return false;
-            if (reveal.operationId != "" && (!data.TryCard(reveal.cardId, out int ci) || reveal.after.Value != reveal.before.Value + 1 || cardLevels[ci].CompareTo(reveal.after) < 0 || reveal.payment != "credit" && reveal.payment != "kk")) return false;
+            bool fromDailyAd = reveal.payment == RedesignEngine.DailyAdPayment && dailyTalentDay > 0;
+            if (reveal.operationId != "" && (!data.TryCard(reveal.cardId, out int ci) || reveal.after.Value != reveal.before.Value + 1 ||
+                cardLevels[ci].CompareTo(reveal.after) < 0 || reveal.payment != "credit" && reveal.payment != "kk" && !fromDailyAd)) return false;
             if (reveal.pending && reveal.operationId == "") return false;
             if (reveal.batch != null && reveal.batch.Length > 0)
             {
-                if (reveal.batch.Length != 5 || reveal.batchIndex < 0 || reveal.batchIndex >= 5 || reveal.operationId == "") return false;
+                if (fromDailyAd || reveal.batch.Length != 5 || reveal.batchIndex < 0 || reveal.batchIndex >= 5 || reveal.operationId == "") return false;
                 foreach (var result in reveal.batch)
                     if (result == null || !result.before.Valid || !result.after.Valid || !data.TryCard(result.cardId, out int index) ||
                         result.after.Value != result.before.Value + 1 || cardLevels[index].CompareTo(result.after) < 0) return false;
@@ -147,6 +173,7 @@ namespace RocketRaja.Core
             }
             else if (reveal.batchIndex != 0) return false;
             if (offline.id == null || !Time(offline.absence) || !Time(offline.creditedSeconds) || offline.creditedSeconds > offline.absence || !Time(offline.capSeconds) || offline.capSeconds > 0 && offline.creditedSeconds > offline.capSeconds || !offline.amount.Valid || double.IsNaN(offline.efficiency) || offline.efficiency < .5 || offline.efficiency > 1 || (offline.pending || offline.adRewarded) && offline.id == "") return false;
+            if (!offline.bazaarPatronBonus.Valid || offline.bazaarPatronBonus > offline.amount) return false;
             return true;
         }
     }

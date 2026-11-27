@@ -26,9 +26,15 @@ namespace RocketRaja.Classic
         void Awake() { dismiss.onClick.AddListener(Dismiss); Hide(); }
         void OnDestroy() { if(dismiss)dismiss.onClick.RemoveListener(Dismiss); }
         void OnDisable() { Hide(); }
-        void Hide() { if(bubble)bubble.gameObject.SetActive(false);if(hand)hand.gameObject.SetActive(false);Target=null; }
+        void Hide()
+        {
+            if(bubble)bubble.gameObject.SetActive(false);
+            if(hand)hand.gameObject.SetActive(false);
+            if(ui && ui.motion)ui.motion.SetKeeperDialogue(null);
+            Target=null;
+        }
         bool Available => Active && ui.driver.Session.CanMutate && !ui.driver.NativeAdPresentation &&
-            (ui.application==null || ui.application.Ready) && ui.CurrentDialog=="" && !ui.Engine.State.reveal.pending && !ui.Engine.State.offline.pending;
+            (ui.application==null || ui.application.Ready) && ui.CurrentDialog=="" && !ui.Engine.State.reveal.pending && !ui.Engine.State.offline.HasPendingPopup;
         void LateUpdate()
         {
             if(helpStatus && ui.Engine!=null)helpStatus.text=Active?"Guidance follows your real progress. You choose every purchase, claim and prestige. Skipping keeps all progress.":"Replay guidance at your current progress. Replaying never resets your stall or grants rewards.";
@@ -51,6 +57,7 @@ namespace RocketRaja.Classic
             var t=ui.Engine.State.tutorial;
             bool show=t.note!=TutorialNote.None && ui.CurrentTab==TabFor(t.note);
             bubble.gameObject.SetActive(show);
+            ui.motion.SetKeeperDialogue(show ? t.serial : (int?)null);
             // The approved coach appears without a separate modal transition.
             bubbleGroup.alpha=1;
             UpdatePointer();

@@ -1,0 +1,250 @@
+using System;
+using RocketRaja.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace RocketRaja.Classic
+{
+    /// <summary>Runs the visit and rewarded placement on the saved Classic UI.</summary>
+    [DefaultExecutionOrder(105)]
+    public sealed class ClassicBazaarPatron : MonoBehaviour
+    {
+        public const string Route = "BazaarPatron";
+        public const float ArrivalSeconds = .88f, IdleSeconds = 4.8f;
+        const float VisitSeconds = 20;
+        const int FreeVisitPercent = 10;
+
+        public ClassicUI ui;
+        public RectTransform world, invitation, portrait, chip;
+        public CanvasGroup chipGroup;
+        public GameObject countdownBadge, incomeHeading, incomeIcon;
+        public TMP_Text countdown, status, watchLabel, prestigeFame;
+        public Button watch;
+        public AnimationCurve approach, strideHeight, strideAngle, strideScale, idleAngle, idleScale;
+
+        RedesignLifecycle observedSession, pendingSession;
+        int requestVersion, pendingGeneration, displayedSeconds = -1;
+        float wait, poseElapsed;
+        double visitEnds;
+        bool focused = true, paused, watching;
+        bool freeVisit, pendingFreeClaim;
+        string message;
+        TMP_Text disclosure;
+        GameObject adIcon;
+        Vector2 paidLabelOffset;
+
+        void Awake()
+        {
+            var view = Array.Find(ui.dialogs, dialog => dialog.route == Route);
+            disclosure = view.scroll.content.Find("Reward hero/Ad disclosure").GetComponent<TMP_Text>();
+            adIcon = watch.transform.Find("Play icon").gameObject;
+            paidLabelOffset = watchLabel.rectTransform.offsetMin;
+        }
+
+        bool OnHome => focused && !paused && ui.driver.Initialized && !ui.driver.NativeAdPresentation &&
+            ui.CurrentTab == "Home" && ui.CurrentDialog == "" && ui.driver.Session.GameplayInputEnabled;
+
+        bool Eligible => OnHome && ui.Engine.CanStartBazaarPatron && !ui.Engine.State.offline.HasPendingPopup &&
+            !ui.Engine.State.reveal.pending && (freeVisit || ui.RewardedAdProvider.Ready) && pendingSession == null &&
+            (!ui.rocketCourier || !ui.rocketCourier.IsFlying);
+
+        internal bool HasActiveVisit => visitEnds > Time.realtimeSinceStartupAsDouble;
+
+        internal bool CanOpen => Eligible && invitation.gameObject.activeSelf &&
+            visitEnds > Time.realtimeSinceStartupAsDouble;
+
+        void LateUpdate()
+        {
+            var session = ui.driver.Session;
+            if (session != observedSession)
+            {
+                observedSession = session;
+                pendingSession = null;
+                CloseVisit(first: true);
+            }
+            if (pendingSession != null) TryGrant();
+            RefreshCountdown();
+
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (visitEnds > 0 && now >= visitEnds && ui.CurrentDialog != Route) CloseVisit();
+            bool eligible = Eligible;
+            if (eligible && visitEnds == 0)
+            {
+                wait -= Time.unscaledDeltaTime;
+                if (wait <= 0) visitEnds = now + VisitSeconds;
+            }
+
+            bool visible = eligible && visitEnds > now;
+            if (invitation.gameObject.activeSelf != visible)
+            {
+                poseElapsed = 0;
+                invitation.gameObject.SetActive(visible);
+            }
+            if (visible)
+            {
+                AnimateVisit(ui.motion.reduced || !focused);
+                poseElapsed += Mathf.Min(Time.unscaledDeltaTime, .05f);
+            }
+        }
+
+        void AnimateVisit(bool reduced)
+        {
+            float height = Mathf.Clamp(world.rect.height * .22f - 10, 47, 65);
+            if (!Mathf.Approximately(invitation.sizeDelta.y, height + 15))
+            {
+                invitation.sizeDelta = new Vector2(invitation.sizeDelta.x, height + 15);
+                portrait.sizeDelta = new Vector2(portrait.sizeDelta.x, height);
+            }
+
+            float entry = reduced ? 1 : Mathf.Clamp01(poseElapsed / ArrivalSeconds);
+            float idle = Mathf.Repeat(Mathf.Max(0, poseElapsed - ArrivalSeconds), IdleSeconds) / IdleSeconds;
+            float y = entry < 1 ? strideHeight.Evaluate(entry) : 0;
+            float angle = reduced ? 0 : entry < 1 ? strideAngle.Evaluate(entry) : idleAngle.Evaluate(idle);
+            float stretch = reduced ? 1 : entry < 1 ? strideScale.Evaluate(entry) : idleScale.Evaluate(idle);
+            invitation.anchoredPosition = new Vector2(4 + approach.Evaluate(entry), 1);
+            portrait.anchoredPosition = new Vector2(2 + portrait.rect.width * portrait.pivot.x,
+                15 + height * portrait.pivot.y + y);
+            portrait.localRotation = Quaternion.Euler(0, 0, angle);
+            portrait.localScale = new Vector3(1, stretch, 1);
+            float reveal = reduced ? 1 : Mathf.Clamp01((poseElapsed - .56f) / .32f);
+            float eased = 1 - (1 - reveal) * (1 - reveal) * (1 - reveal);
+            chipGroup.alpha = eased;
+            chip.anchoredPosition = Vector2.down * (4 * (1 - eased));
+        }
+
+        void RefreshCountdown()
+        {
+            var engine = ui.Engine;
+            bool patron = engine != null && engine.BazaarPatronActive;
+            bool active = engine != null && (patron || engine.DailyLoginCashActive) && ui.CurrentTab == "Home";
+            if (countdownBadge.activeSelf != active) countdownBadge.SetActive(active);
+            if (incomeHeading.activeSelf == active) incomeHeading.SetActive(!active);
+            if (incomeIcon && incomeIcon.activeSelf == active) incomeIcon.SetActive(!active);
+            if (!active) return;
+            double expires = patron ? engine.State.bazaarPatronUntil : engine.State.dailyLoginCashUntil;
+            int seconds = (int)Math.Min(int.MaxValue, Math.Ceiling(expires - engine.State.now));
+            if (seconds >= 3600) seconds = seconds / 60 * 60;
+            string caption = patron ? "2× rewards · " : "2× cash · ";
+            if (displayedSeconds == seconds && countdown.text.StartsWith(caption, StringComparison.Ordinal)) return;
+            displayedSeconds = seconds;
+            string remaining = seconds >= 3600 ? seconds / 3600 + "h " + seconds / 60 % 60 + "m"
+                : seconds >= 60 ? seconds / 60 + "m " + (seconds % 60).ToString("00") + "s" : seconds + "s";
+            string text = caption + remaining;
+            if (countdown.text != text) countdown.text = text;
+        }
+
+        internal void RefreshPrestige(FameQuote quote)
+        {
+            bool visible = ui.Engine.BazaarPatronActive && quote.Eligible;
+            prestigeFame.transform.parent.gameObject.SetActive(visible);
+            if (visible) prestigeFame.text = "+" + RedesignCardCopy.Count(quote.Fame) + " Fame  ·  2× rewards";
+        }
+
+        internal void RefreshOffer()
+        {
+            if (ui.CurrentDialog != Route || visitEnds == 0) return;
+            bool able = !watching && pendingSession == null && !ui.driver.NativeAdPresentation &&
+                ui.Engine.CanStartBazaarPatron && (freeVisit || ui.RewardedAdProvider.Ready);
+            watch.interactable = able;
+            watchLabel.text = watching ? "Watching…" : freeVisit ? "Claim free" : "Watch ad";
+            disclosure.text = freeVisit ? "Free boost. Just claim it!" : "Complete one ad to start.";
+            if (adIcon.activeSelf == freeVisit) adIcon.SetActive(!freeVisit);
+            float left = freeVisit ? -watchLabel.rectTransform.offsetMax.x : paidLabelOffset.x;
+            watchLabel.rectTransform.offsetMin = new Vector2(left, paidLabelOffset.y);
+            string copy = pendingSession != null ? "Saving your boost…"
+                : message ?? (!freeVisit && !watching && !able ? "Ad unavailable. Try again when one is ready." : "");
+            status.text = copy;
+            status.gameObject.SetActive(copy.Length != 0);
+        }
+
+        internal void AcceptOffer()
+        {
+            if (ui.CurrentDialog != Route || watching || pendingSession != null ||
+                visitEnds == 0 || ui.driver.NativeAdPresentation || !ui.Engine.CanStartBazaarPatron) return;
+            var session = ui.driver.Session;
+            int generation = session.Engine.State.bazaarPatronGrants;
+            if (freeVisit)
+            {
+                BeginGrant(session, generation, free: true);
+                return;
+            }
+
+            var provider = ui.RewardedAdProvider;
+            if (!provider.Ready) { RefreshOffer(); return; }
+            int request = ++requestVersion;
+            watching = true;
+            message = null;
+            RefreshOffer();
+            try
+            {
+                provider.Show((completed, error) =>
+                {
+                    if (!this || request != requestVersion || ui.driver.Session != session ||
+                        ui.RewardedAdProvider != provider || ui.CurrentDialog != Route) return;
+                    watching = false;
+                    requestVersion++;
+                    if (completed) BeginGrant(session, generation, free: false);
+                    else message = string.IsNullOrEmpty(error) ? "Ad closed early. You can try again." : error;
+                    RefreshOffer();
+                });
+            }
+            catch (Exception)
+            {
+                if (request != requestVersion) return;
+                requestVersion++;
+                watching = false;
+                message = "Ad unavailable. You can try again.";
+                RefreshOffer();
+            }
+        }
+
+        void BeginGrant(RedesignLifecycle session, int generation, bool free)
+        {
+            pendingSession = session;
+            pendingGeneration = generation;
+            pendingFreeClaim = free;
+            TryGrant();
+        }
+
+        void TryGrant()
+        {
+            if (ui.driver.Session != pendingSession) { pendingSession = null; return; }
+            if (ui.driver.NativeAdPresentation || !pendingSession.CanMutate) return;
+            var session = pendingSession;
+            if (ui.driver.Command(e => pendingFreeClaim
+                ? e.ClaimFreeBazaarPatron(pendingGeneration)
+                : e.GrantBazaarPatron(pendingGeneration)))
+            {
+                pendingSession = null;
+                if (ui.CurrentDialog == Route) ui.Close();
+                RefreshCountdown();
+            }
+            else if (session.SaveFailure == null)
+            {
+                pendingSession = null;
+                message = "This offer has ended.";
+            }
+        }
+
+        internal void CloseVisit(bool first = false)
+        {
+            CancelAdRequest();
+            visitEnds = 0;
+            wait = first ? UnityEngine.Random.Range(120f, 240f) : UnityEngine.Random.Range(360f, 600f);
+            freeVisit = UnityEngine.Random.Range(0, 100) < FreeVisitPercent;
+            if (invitation) invitation.gameObject.SetActive(false);
+        }
+
+        internal void CancelAdRequest()
+        {
+            requestVersion++;
+            watching = false;
+            message = null;
+        }
+
+        void OnApplicationFocus(bool value) { focused = value; if (!value && invitation) invitation.gameObject.SetActive(false); }
+        void OnApplicationPause(bool value) { paused = value; if (value && invitation) invitation.gameObject.SetActive(false); }
+        void OnDisable() => CloseVisit();
+    }
+}

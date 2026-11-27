@@ -6,7 +6,11 @@ using System.Linq;
 
 namespace RocketRaja.Core
 {
-    public enum AchievementMetric { Taps, Earnings, Upgrades, Products, Prestiges }
+    public enum AchievementMetric
+    {
+        Taps, Earnings, Upgrades, Products, Prestiges,
+        TalentCollection, FestivalRush, HelpingHands, BulkOrder, RushHour, DailyLogin, RewardedAds
+    }
 
     public sealed class AchievementDefinition
     {
@@ -34,6 +38,13 @@ namespace RocketRaja.Core
                     ? Math.Max(state.mostProductsStocked, state.products.Count(n => n > 0))
                     : state.bestProductCollectionLevel >= ProductLevel ? 8 : state.products.Count(n => n >= ProductLevel);
                 case AchievementMetric.Prestiges: return state.completedPrestiges.Value;
+                case AchievementMetric.TalentCollection: return state.cardLevels.Count(level => !level.IsZero);
+                case AchievementMetric.FestivalRush: return state.festivalRushUses;
+                case AchievementMetric.HelpingHands: return state.helpingHandsUses;
+                case AchievementMetric.BulkOrder: return state.bulkOrderUses;
+                case AchievementMetric.RushHour: return state.rushHourCombos;
+                case AchievementMetric.DailyLogin: return state.dailyLoginRewardsCollected;
+                case AchievementMetric.RewardedAds: return state.rewardedAdsCompleted;
                 default: return 0;
             }
         }
@@ -89,19 +100,55 @@ namespace RocketRaja.Core
             new AchievementDefinition("prestiges-50", "Ever brighter", "Complete 100 prestiges.", AchievementMetric.Prestiges, 100, 250),
             new AchievementDefinition("prestiges-100", "Timeless Raja", "Complete 250 prestiges.", AchievementMetric.Prestiges, 250, 300),
             new AchievementDefinition("prestiges-500", "Five hundred new dawns", "Complete 500 prestiges.", AchievementMetric.Prestiges, 500, 350),
-            new AchievementDefinition("prestiges-1000", "The eternal festival", "Complete 1,000 prestiges.", AchievementMetric.Prestiges, 1000, 400)
+            new AchievementDefinition("prestiges-1000", "The eternal festival", "Complete 1,000 prestiges.", AchievementMetric.Prestiges, 1000, 400),
+            new AchievementDefinition("talent-5", "Festival Crew", "Collect 5 distinct Talent cards.", AchievementMetric.TalentCollection, 5, 10),
+            new AchievementDefinition("talent-15", "A Full Ensemble", "Collect 15 distinct Talent cards.", AchievementMetric.TalentCollection, 15, 25),
+            new AchievementDefinition("talent-28", "Festival Headliners", "Collect all 28 Talent cards.", AchievementMetric.TalentCollection, 28, 50),
+            new AchievementDefinition("rush-10", "Festival Rush", "Activate Festival Rush 10 times.", AchievementMetric.FestivalRush, 10, 10),
+            new AchievementDefinition("rush-50", "The Evening Rush", "Activate Festival Rush 50 times.", AchievementMetric.FestivalRush, 50, 25),
+            new AchievementDefinition("rush-200", "Festival Rush Master", "Activate Festival Rush 200 times.", AchievementMetric.FestivalRush, 200, 50),
+            new AchievementDefinition("hands-10", "Many Hands", "Activate Helping Hands 10 times.", AchievementMetric.HelpingHands, 10, 10),
+            new AchievementDefinition("hands-50", "Many Hands, Bright Lights", "Activate Helping Hands 50 times.", AchievementMetric.HelpingHands, 50, 25),
+            new AchievementDefinition("hands-200", "Helping Hands Master", "Activate Helping Hands 200 times.", AchievementMetric.HelpingHands, 200, 50),
+            new AchievementDefinition("bulk-10", "Big Delivery", "Activate Bulk Order 10 times.", AchievementMetric.BulkOrder, 10, 10),
+            new AchievementDefinition("bulk-50", "Bazaar Supplier", "Activate Bulk Order 50 times.", AchievementMetric.BulkOrder, 50, 25),
+            new AchievementDefinition("bulk-200", "Bulk Order Master", "Activate Bulk Order 200 times.", AchievementMetric.BulkOrder, 200, 50),
+            new AchievementDefinition("combo-1", "Rush Hour", "Activate Helping Hands during Festival Rush.", AchievementMetric.RushHour, 1, 10),
+            new AchievementDefinition("combo-10", "Rush Hour Regular", "Use Helping Hands during Festival Rush 10 times.", AchievementMetric.RushHour, 10, 25),
+            new AchievementDefinition("combo-50", "Rush Hour Master", "Use Helping Hands during Festival Rush 50 times.", AchievementMetric.RushHour, 50, 50),
+            new AchievementDefinition("login-7", "Bazaar Regular", "Collect 7 Daily Login rewards.", AchievementMetric.DailyLogin, 7, 10),
+            new AchievementDefinition("login-30", "Familiar Face", "Collect 30 Daily Login rewards.", AchievementMetric.DailyLogin, 30, 25),
+            new AchievementDefinition("login-100", "Bazaar Mainstay", "Collect 100 Daily Login rewards.", AchievementMetric.DailyLogin, 100, 50),
+            new AchievementDefinition("ads-5", "Rewarded Viewer", "Complete 5 rewarded ads.", AchievementMetric.RewardedAds, 5, 10),
+            new AchievementDefinition("ads-25", "Regular Viewer", "Complete 25 rewarded ads.", AchievementMetric.RewardedAds, 25, 25),
+            new AchievementDefinition("ads-100", "Festival Viewer", "Complete 100 rewarded ads.", AchievementMetric.RewardedAds, 100, 50)
         });
         static readonly Dictionary<string, AchievementDefinition> Index = All.ToDictionary(a => a.Id, StringComparer.Ordinal);
+        static readonly Dictionary<AchievementMetric, AchievementDefinition[]> Tracks =
+            All.GroupBy(a => a.Metric).ToDictionary(track => track.Key, track => track.ToArray());
         public static bool TryGet(string id, out AchievementDefinition achievement)
         { achievement = null; return id != null && Index.TryGetValue(id, out achievement); }
         public static bool Claimed(RedesignState state, string id) => state.claimedAchievements != null && state.claimedAchievements.Contains(id);
         public static AchievementDefinition CurrentStage(RedesignState state, AchievementMetric metric) =>
-            All.FirstOrDefault(a => a.Metric == metric && !Claimed(state, a.Id)) ?? All.Last(a => a.Metric == metric);
+            Tracks[metric].FirstOrDefault(a => !Claimed(state, a.Id)) ?? Tracks[metric].Last();
         public static bool StageReady(RedesignState state, AchievementDefinition a) =>
             a != null && !Claimed(state, a.Id) && CurrentStage(state, a.Metric).Id == a.Id && a.Complete(state);
-        public static int StageNumber(AchievementDefinition a) => All.TakeWhile(x => x.Id != a.Id).Count(x => x.Metric == a.Metric) + 1;
-        public static int StageCount(AchievementMetric metric) => All.Count(a => a.Metric == metric);
-        public static int ReadyCount(RedesignState state) => All.Count(a => StageReady(state, a));
+        public static int StageNumber(AchievementDefinition a) => Tracks[a.Metric].TakeWhile(x => x.Id != a.Id).Count() + 1;
+        public static int StageCount(AchievementMetric metric) => Tracks[metric].Length;
+        public static int ReadyCount(RedesignState state)
+        {
+            int count = 0;
+            foreach (var track in Tracks.Values)
+            {
+                foreach (var stage in track)
+                {
+                    if (Claimed(state, stage.Id)) continue;
+                    if (stage.Complete(state)) count++;
+                    break;
+                }
+            }
+            return count;
+        }
         static readonly HashSet<string> LegacyIds = new HashSet<string>(new[] {
             "taps-100", "taps-1000", "taps-10000", "taps-100000", "taps-1000000", "taps-10000000",
             "earnings-1000", "earnings-1000000", "earnings-1000000000", "earnings-1000000000000", "earnings-1000000000000000",
@@ -118,9 +165,16 @@ namespace RocketRaja.Core
         }
         public static bool ValidClaims(RedesignState state) => state.mostProductsStocked >= 0 && state.mostProductsStocked <= 8 &&
             state.bestProductCollectionLevel >= 0 && state.bestProductCollectionLevel <= Catalog.MaxLevel &&
+            state.festivalRushUses >= 0 && state.helpingHandsUses >= 0 && state.bulkOrderUses >= 0 &&
+            state.rushHourCombos >= 0 && state.rushHourCombos <= state.helpingHandsUses &&
+            state.dailyLoginRewardsCollected >= 0 && state.rewardedAdsCompleted >= 0 &&
             (state.claimedAchievements == null || state.claimedAchievements.Count <= All.Count &&
              state.claimedAchievements.Distinct(StringComparer.Ordinal).Count() == state.claimedAchievements.Count &&
-             state.claimedAchievements.All(id => TryGet(id, out var a) && (a.Complete(state) || LegacyComplete(state, a))));
+             state.claimedAchievements.All(id => TryGet(id, out var a) && (a.Complete(state) || LegacyComplete(state, a)))) &&
+            (state.bazaarPatronAchievementClaims == null ||
+             state.bazaarPatronAchievementClaims.Count <= (state.claimedAchievements?.Count ?? 0) &&
+             state.bazaarPatronAchievementClaims.Distinct(StringComparer.Ordinal).Count() == state.bazaarPatronAchievementClaims.Count &&
+             state.bazaarPatronAchievementClaims.All(id => Claimed(state, id)));
     }
 
     public sealed partial class RedesignEngine
@@ -128,13 +182,27 @@ namespace RocketRaja.Core
         public bool CanClaimAchievement(string id) => !State.HasPremium && MutationAllowed() &&
             RedesignAchievements.TryGet(id, out var a) && RedesignAchievements.StageReady(State, a);
 
+        public int AchievementReward(AchievementDefinition achievement)
+        {
+            bool boosted = RedesignAchievements.Claimed(State, achievement.Id)
+                ? State.bazaarPatronAchievementClaims?.Contains(achievement.Id) == true
+                : BazaarPatronActive;
+            return achievement.Reward * (boosted ? 2 : 1);
+        }
+
         public bool ClaimAchievement(string id)
         {
             if (!CanClaimAchievement(id) || !RedesignAchievements.TryGet(id, out var achievement)) return false;
+            int reward = AchievementReward(achievement);
             return Commit(s => {
                 if (s.claimedAchievements == null) s.claimedAchievements = new List<string>();
                 s.claimedAchievements.Add(id);
-                s.kajuKatli += (Natural)achievement.Reward;
+                if (reward > achievement.Reward)
+                {
+                    if (s.bazaarPatronAchievementClaims == null) s.bazaarPatronAchievementClaims = new List<string>();
+                    s.bazaarPatronAchievementClaims.Add(id);
+                }
+                s.kajuKatli += (Natural)reward;
                 return true;
             });
         }

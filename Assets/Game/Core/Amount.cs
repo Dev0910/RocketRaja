@@ -8,6 +8,8 @@ namespace RocketRaja.Core
     [Serializable]
     public struct Amount : IComparable<Amount>
     {
+        static readonly string[] ShortSuffixes = { "", "K", "M", "B", "T" };
+
         public double mantissa;
         public int exponent;
         public Amount(double value) { mantissa = value; exponent = 0; Normalize(); }
@@ -72,17 +74,33 @@ namespace RocketRaja.Core
         public override string ToString()
         {
             if (mantissa == 0) return "0";
-            if (exponent < 3) return (mantissa * Math.Pow(10, exponent)).ToString("0.##", CultureInfo.InvariantCulture);
-            string[] suffix = { "", "K", "M", "B", "T" };
-            int group = exponent / 3;
-            string label;
-            if (group < suffix.Length) label = suffix[group];
-            else
+            int group = Math.Max(0, exponent / 3);
+            double scaled = mantissa * Math.Pow(10, exponent - group * 3);
+            // Floating-point normalization can leave a mantissa just outside [1, 10).
+            if (group > 0 && scaled < 1)
             {
-                int n = group - 5 + 26; label = "";
-                do { label = (char)('a' + n % 26) + label; n = n / 26 - 1; } while (n >= 0);
+                group--;
+                scaled *= 1000;
             }
-            return (mantissa * Math.Pow(10, exponent % 3)).ToString("0.##", CultureInfo.InvariantCulture) + label;
+            else if (scaled >= 1000)
+            {
+                group++;
+                scaled /= 1000;
+            }
+
+            // Keep values below the rollover in their own tier even when rounding up.
+            scaled = Math.Min(scaled, 999.99);
+            if (group < ShortSuffixes.Length)
+                return scaled.ToString("0.##", CultureInfo.InvariantCulture) + ShortSuffixes[group];
+
+            int suffixIndex = group - ShortSuffixes.Length + 26;
+            string label = "";
+            do
+            {
+                label = (char)('a' + suffixIndex % 26) + label;
+                suffixIndex = suffixIndex / 26 - 1;
+            } while (suffixIndex >= 0);
+            return scaled.ToString("0.00", CultureInfo.InvariantCulture) + label;
         }
     }
 }

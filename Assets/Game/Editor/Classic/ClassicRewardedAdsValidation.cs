@@ -1,7 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading.Tasks;
 using RocketRaja.Classic;
 using RocketRaja.Cloud;
@@ -74,11 +76,15 @@ namespace RocketRaja.Editor
                 var provider = new AdMobRewardedAds(settings, ui.driver.BeginNativeAdPresentation, ui.driver.EndNativeAdPresentationAsync);
                 ui.SetOfflineAdProvider(provider);
                 await Until(() => provider.Ready, "Google SDK rewarded loading; status=" + provider.Status);
+                var buffer = (IList)typeof(AdMobRewardedAds).GetField("buffer", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(provider);
+                await Until(() => buffer.Count == 3, "Fill the three-ad startup buffer");
+                Check(buffer.Count == 3, "Startup preloads three rewarded ads after consent and initialization");
                 Check(ui.CurrentDialog == "Offline" && ui.Engine.State.offline.pending, "Original offline reward remains open after consent and initialization");
                 ui.Refresh(); Check(ui.offlineView.watch.interactable, "Loaded Google SDK ad enables the offline Watch button");
                 var receipt = ui.Engine.State.offline.Copy(); var before = ui.Engine.State.cash;
                 ui.Handle("OfflineAd", "watch");
                 Check(ui.driver.NativeAdPresentation && !ui.offlineView.watch.interactable, "Showing an ad gates repeat watches and starts native presentation handling");
+                Check(buffer.Count == 2 && !provider.Ready, "Presenting one ad leaves two ads buffered and blocks another presentation");
                 ui.driver.SendMessage("OnApplicationPause", true);
                 Check(!ui.driver.Session.Suspended && ui.Engine.State.offline.id == receipt.id, "Native Android ad pause preserves the engine and frozen receipt");
                 ui.driver.SendMessage("OnApplicationPause", false);
@@ -88,6 +94,9 @@ namespace RocketRaja.Editor
                 await Task.Delay(5500); ClassicImportQA.Capture(Folder + "/Google-SDK-editor-test-ad.png");
                 close.onClick.Invoke();
                 await Until(() => ui.Engine.State.offline.adRewarded && !ui.driver.NativeAdPresentation, "SDK completion reward");
+                Check(provider.Ready, "A buffered ad is ready immediately after playback");
+                await Until(() => buffer.Count == 3, "Refill the consumed ad");
+                Check(buffer.Count == 3, "The consumed ad is replaced in the background");
                 Check(ui.Engine.State.offline.id == receipt.id && ui.Engine.State.offline.amount.CompareTo(receipt.amount) == 0 && ui.Engine.State.cash >= before + receipt.amount, "SDK earned-reward callback durably doubles the original offline receipt");
                 Check(store.Load().state.offline.adRewarded && !ui.offlineView.watch.interactable, "Saved completion prevents repeat rewards after reload");
                 Check(!ui.Engine.RewardOfflineAd(receipt.id), "Duplicate provider delivery cannot grant again");

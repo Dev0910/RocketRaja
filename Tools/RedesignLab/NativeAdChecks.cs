@@ -6,18 +6,19 @@ static partial class Program
     static async Task NativeAdChecks(RedesignCatalog catalog)
     {
         var s = RedesignState.Fresh(1000); s.products[0] = 1;
-        var e = new RedesignEngine(catalog, s, _ => {}); e.Save(); e.ResolveOffline(1100);
+        double popupAt = s.now + OfflineReceipt.MinimumPopupAbsenceSeconds;
+        var e = new RedesignEngine(catalog, s, _ => {}); e.Save(); e.ResolveOffline(popupAt);
         var receipt = Clone(e.State.offline); var balance = e.State.cash;
-        e.Save(); e.ResolveOffline(1160, preservePendingReceipt: true);
+        e.Save(); e.ResolveOffline(popupAt + 60, preservePendingReceipt: true);
         Check(e.State.offline.id == receipt.id && Near(e.State.offline.amount, receipt.amount) && e.State.offline.pending && e.State.cash > balance,
             "Native ad absence credits normal earnings while preserving the frozen pending reward");
         Check(e.RewardOfflineAd(receipt.id) && !e.RewardOfflineAd(receipt.id), "Native ad reward remains exactly once after presentation resume");
-        balance = e.State.cash; e.ResolveOffline(1200, preservePendingReceipt: true);
+        balance = e.State.cash; e.ResolveOffline(popupAt + 100, preservePendingReceipt: true);
         Check(e.State.offline.adRewarded && Near(e.State.offline.amount, receipt.amount) && e.State.cash > balance, "Resuming another native form cannot reset an already-paid receipt");
 
         string Encode<T>(T value) => JsonSerializer.Serialize(value, Json);
         T Decode<T>(string value) => JsonSerializer.Deserialize<T>(value, Json);
-        var cloud = new FakeCloud { Time = 1200 };
+        var cloud = new FakeCloud { Time = popupAt + 100 };
         const string uid = "native-ad-fixture", owner = "ad-device";
         await cloud.CreateAsync(new AccountProfile { uid = uid }, SavePayload.Create(Encode(e.State)));
         var root = Path.Combine(Path.GetTempPath(), "NativeAds-" + Guid.NewGuid().ToString("N"));

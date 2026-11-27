@@ -50,7 +50,15 @@ static partial class Program
         discounts.BuyUpgrade("TC-40"); discounts.BuyUpgrade("TC-01");
         var upgradeCost = discounts.UpgradeCost("GP-01"); discounts.BuyUpgrade("UC-32"); discounts.BuyUpgrade("UC-01");
         Check(Near(discounts.LevelQuote(0, 1).cost, productCost * .01) && Near(discounts.LevelQuote(-1, 1).cost, tapCost * .01) && Near(discounts.UpgradeCost("GP-01"), upgradeCost * .5), "Strongest discounts survive out-of-order purchases and stack with cards");
-        Check(new Amount(1, 3).ToString() == "1K" && new Amount(1, 12).ToString() == "1T" && new Amount(1, 15).ToString() == "1aa" && new Amount(1, 90).ToString() == "1az" && new Amount(1, 93).ToString() == "1ba" && new Amount(1, 2040).ToString() == "1zz" && new Amount(1, 2043).ToString() == "1aaa", "Currency suffixes carry through az/ba and zz/aaa without scientific notation");
+        Check(new Amount(999.999).ToString() == "999.99" && new Amount(1, 3).ToString() == "1K" &&
+              new Amount(999.999, 12).ToString() == "999.99T" && new Amount(1, 15).ToString() == "1.00aa",
+              "Currency rolls over at one thousand, including the K and aa boundaries");
+        Check(new Amount(9.99, 15).ToString() == "9.99aa" && new Amount(999.99, 15).ToString() == "999.99aa" &&
+              new Amount(Math.BitDecrement(1000d), 15).ToString() == "999.99aa" && new Amount(1, 18).ToString() == "1.00ab" &&
+              new Amount(1.25, 18).ToString() == "1.25ab", "aa stays in use up to the exact ab boundary");
+        Check(new Amount(999.999, 90).ToString() == "999.99az" && new Amount(1, 93).ToString() == "1.00ba" &&
+              new Amount(999.999, 2040).ToString() == "999.99zz" && new Amount(1, 2043).ToString() == "1.00aaa",
+              "Currency suffixes carry through az/ba and zz/aaa without scientific notation");
         Check(EconomyBalance.MilestoneMultiplier(Catalog.MaxLevel).Valid && EconomyBalance.SynergyMultiplier(Catalog.MaxLevel).Valid, "Cumulative milestones stay in Amount beyond double range");
         string source = File.ReadAllText("Game Design/1000 Unlockables Catalogue.md"), roster = File.ReadAllText("Game Design/Talent and Prestige Draft.md");
         var authored = RedesignContentImporter.Import(source.Replace("PP(PHU,1): product profit x2; factor=2", "PP(PHU,1): product profit x3; factor=3"), roster);

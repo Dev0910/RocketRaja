@@ -15,13 +15,27 @@ namespace RocketRaja.Editor
         static void BuildShopOffers(RectTransform content)
         {
             var cash = Row("24-hour cash offer", content, 108);
-            Label("", Region("Title", cash, .04f, .64f, .68f, .94f), "24 hours of cash", 15, true);
-            Label("shop-day-cash", Region("Reward", cash, .04f, .08f, .68f, .64f), "Automatic income before temporary boosts", 12);
-            Button(Region("Buy", cash, .71f, .15f, .97f, .85f), "BuyShopCash", "", "shop-cash-cost", "100 KK\nBuy cash");
+            Label("", New("Title", cash), "24 hours of cash", 15, true);
+            Label("shop-day-cash", New("Reward", cash), "Automatic income before temporary boosts", 12);
+            Button(New("Buy", cash), "BuyShopCash", "", "shop-cash-cost", "100 KK\nBuy cash");
+            LayoutShopOffer(cash, "Reward", "shop-cash-clock");
             var profit = Row("24-hour double profits offer", content, 108);
-            Label("", Region("Title", profit, .04f, .64f, .68f, .94f), "Double your profits", 15, true);
-            Label("shop-profit-detail", Region("Duration", profit, .04f, .08f, .68f, .64f), "2× product and tap earnings\nFor the next 24 hours", 12);
-            Button(Region("Buy", profit, .71f, .15f, .97f, .85f), "BuyShopProfit", "", "shop-profit-cost", "150 KK\nBuy boost");
+            Label("", New("Title", profit), "Double your profits", 15, true);
+            Label("shop-profit-detail", New("Duration", profit), "2× product and tap earnings\nFor the next 24 hours", 12);
+            Button(New("Buy", profit), "BuyShopProfit", "", "shop-profit-cost", "150 KK\nBuy boost");
+            LayoutShopOffer(profit, "Duration", "shop-double-profits");
+        }
+
+        internal static void LayoutShopOffer(RectTransform offer, string bodyName, string iconName)
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Art/" + iconName + ".png");
+            if (!sprite) throw new InvalidOperationException("Missing Shop offer artwork: " + iconName);
+            Picture("", Region("Offer icon", offer, .022f, .22f, .16f, .78f), sprite);
+            Put((RectTransform)offer.Find("Title"), .175f, .64f, .70f, .96f);
+            Put((RectTransform)offer.Find(bodyName), .175f, .08f, .70f, .64f);
+            var buy = (RectTransform)offer.Find("Buy");
+            Put(buy, .72f, .5f, .97f, .5f);
+            buy.sizeDelta = new Vector2(0, 54);
         }
 
         [MenuItem("Rocket Raja/Classic/Author KK shop offers")]

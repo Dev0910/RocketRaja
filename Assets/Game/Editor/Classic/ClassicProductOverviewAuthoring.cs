@@ -43,7 +43,6 @@ namespace RocketRaja.Editor
             view.root=replacement; view.group=replacement.GetComponent<CanvasGroup>();
             view.window=(RectTransform)replacement.transform.Find("Safe dialog bounds/Window");
             view.scroll=view.window.Find("Body").GetComponent<ScrollRect>();
-            view.preferredHeight=646.3f*S;
             var bounds=(RectTransform)view.window.parent;
             bounds.offsetMin=new Vector2(12,14)*S; bounds.offsetMax=new Vector2(-12,-14)*S;
             var header=(RectTransform)view.window.Find("Header"); header.sizeDelta=new Vector2(0,96*S);
@@ -91,7 +90,8 @@ namespace RocketRaja.Editor
             Card(content,"Level milestone","product-milestone","Lvl 100 · profit ×4","product-progress","product-progress-label","Lvl 100","product-milestone-reward","Milestone reward","product-milestone-copy","Milestones apply automatically. Buy cash upgrades for boosts, then use Max to level up.");
             Gap(content,12*S);
             Card(content,"Product synergy","synergy-title","Next synergy bonus","synergy-progress","synergy-progress-label","2/8 products at Lvl 50","synergy-reward","All products: ×1 → another ×2","synergy-copy","Chakri (29), Rockets (12), Small crackers (5), Cracker strings (3), Aerial shots (1), Celebration boxes (1)");
-            AppendExactPrice(ui,view);
+            ConfigureFixedOverview(ui,view);
+            ClassicPopupClearanceAuthoring.ApplyBacking(view);
             ui.GetComponent<ClassicLayout>().infoRows=ui.GetComponent<ClassicLayout>().infoRows.Where(r=>r.layout&&!r.layout.transform.IsChildOf(old.transform)).ToArray();
             ui.guidance.rows=ui.guidance.rows.Where(r=>r.route!="ProductDetail").ToArray();
             // Shared touch padding expands these reference-sized controls to at least 48 logical units.
@@ -103,27 +103,47 @@ namespace RocketRaja.Editor
             return "Saved reviewed ProductDetail with complete inactive legacy root, live bindings, native cards and unchanged production canvas";
         }
 
-        public static string AddSavedExactPrice()
+        internal static void ConfigureFixedOverview(ClassicUI owner,ClassicView view)
         {
-            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit Mode required");
-            var scene=SceneManager.GetSceneByPath("Assets/Scenes/Main.unity");if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open saved Main before adding product price details");
-            var owner=scene.GetRootGameObjects().Single(g=>g.name=="ClassicProductionCanvas").GetComponent<ClassicUI>();
-            if(!AppendExactPrice(owner,owner.dialogs.Single(v=>v.route=="ProductDetail")))return "Product price details already authored";
-            EditorUtility.SetDirty(owner);EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");
-            return "Saved Product Detail price control";
+            var scroll=view.scroll;
+            var content=scroll.content;
+            var layout=owner.GetComponent<ClassicLayout>();
+            var price=content.Find("Exact price");
+            if(price)
+            {
+                var graphic=price.GetComponent<Button>().targetGraphic;
+                layout.touchGraphics=layout.touchGraphics.Where(target=>target!=graphic).ToArray();
+                Object.DestroyImmediate(price.gameObject);
+                EditorUtility.SetDirty(layout);
+            }
+            var scrollbar=scroll.verticalScrollbar;
+            scroll.verticalScrollbar=null;
+            if(scrollbar)Object.DestroyImmediate(scrollbar.gameObject);
+            scroll.horizontal=scroll.vertical=scroll.enabled=false;
+            content.anchoredPosition=Vector2.zero;
+            view.preferredHeight=0;
+
+            var flow=content.GetComponent<VerticalLayoutGroup>();
+            flow.padding=new RectOffset(flow.padding.left,flow.padding.right,6,8);
+            SetOverviewGaps(content,6);
+            foreach(var name in new[]{"Level milestone","Product synergy"})
+            {
+                var card=content.Find(name);
+                var group=card.GetComponent<VerticalLayoutGroup>();
+                group.padding=new RectOffset(group.padding.left,group.padding.right,8,8);
+                SetOverviewGaps(card,4);
+            }
+            EditorUtility.SetDirty(owner);
         }
 
-        static bool AppendExactPrice(ClassicUI owner,ClassicView view)
+        static void SetOverviewGaps(Transform parent,float height)
         {
-            if(view.scroll.content.Find("Exact price"))return false;
-            var training=owner.dialogs.Single(v=>v.route=="TapTraining");
-            var source=training.root.GetComponentsInChildren<ClassicControl>(true).Single(c=>c.action=="Exact"&&c.parameter=="tap");
-            var copy=Object.Instantiate(source.gameObject,view.scroll.content,false);copy.name="Exact price";copy.SetActive(true);
-            var control=copy.GetComponent<ClassicControl>();control.owner=owner;control.parameter="product";
-            copy.GetComponentInChildren<TMP_Text>(true).text="Price details";
-            var graphic=copy.GetComponent<Button>().targetGraphic;var layout=owner.GetComponent<ClassicLayout>();
-            if(graphic&&!layout.touchGraphics.Contains(graphic))layout.touchGraphics=layout.touchGraphics.Concat(new[]{graphic}).ToArray();
-            EditorUtility.SetDirty(layout);return true;
+            foreach(Transform child in parent)
+                if(child.name=="Spacing")
+                {
+                    var gap=child.GetComponent<LayoutElement>();
+                    gap.minHeight=gap.preferredHeight=height;
+                }
         }
 
         static void Card(Transform parent,string name,string headingKey,string heading,string fillKey,string labelKey,string progress,string rewardKey,string reward,string copyKey,string copy)
@@ -184,7 +204,9 @@ namespace RocketRaja.Editor
             var scene=SceneManager.GetSceneByPath("Assets/Scenes/Main.unity");
             if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open clean Main first");
             var owner=scene.GetRootGameObjects().Single(g=>g.name=="ClassicProductionCanvas").GetComponent<ClassicUI>();
-            var v=owner.dialogs.Single(d=>d.route=="ProductDetail");ImportArt();
+            var v=owner.dialogs.Single(d=>d.route=="ProductDetail");
+            if(v.scroll.content.Find("Look comparison"))return "Product look preview already has its authored typography";
+            ImportArt();
             foreach(var t in v.root.GetComponentsInChildren<TMP_Text>(true)){t.overflowMode=TextOverflowModes.Overflow;if(t.font.name=="Card Serif SDF"&&t.name!="i")t.fontStyle=FontStyles.Bold;}
             Stretch(v.window.Find("Header/Close/Label").GetComponent<RectTransform>(),2);
             EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);

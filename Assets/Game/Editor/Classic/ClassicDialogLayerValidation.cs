@@ -46,7 +46,7 @@ namespace RocketRaja.Editor
                 if (ui.CurrentDialog == "Offline") { ui.Close();await Task.Delay(250); }
                 ui.SetTab("Home");ui.Open("Settings");await Task.Delay(400);
                 var settings = ui.dialogs.Single(v => v.route == "Settings");
-                foreach (var route in new[] { "Naming", "Privacy", "Help", "TutorialHelp", "DeveloperReset" })
+                foreach (var route in new[] { "Naming", "Privacy", "Help" })
                 {
                     settings.scroll.verticalNormalizedPosition = .37f;settings.scroll.StopMovement();
                     await Task.Delay(150);

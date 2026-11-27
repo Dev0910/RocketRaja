@@ -6,10 +6,10 @@ namespace RocketRaja.Core
     {
         public const int ShopCashCost = 100, ShopProfitCost = 150;
         public const double ShopDaySeconds = 86400;
-        static double ShopProfitMultiplier(RedesignState state) => state.shopProfitUntil > state.now ? 2 : 1;
         public bool ShopProfitActive => State.shopProfitUntil > State.now;
         // A stable day of automatic income, excluding temporary Rush and shop boosts.
-        public Amount ShopDayCash => NormalIncome() / ShopProfitMultiplier(State) * ShopDaySeconds;
+        public Amount ShopDayCash => UntimedNormalIncome() * ShopDaySeconds;
+        Amount UntimedNormalIncome() => NormalIncome() / TimedCashMultiplier(State);
         bool CanSpendInShop(int cost) => MutationAllowed() && PremiumSpendAllowed() && !State.HasPremium &&
             !State.requiresDrawReconciliation && !State.reveal.pending && State.kajuKatli.Value >= cost;
         public bool CanBuyShopCash => CanSpendInShop(ShopCashCost) && ShopDayCash > Amount.Zero;

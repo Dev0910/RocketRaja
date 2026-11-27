@@ -95,7 +95,7 @@ namespace RocketRaja
             if (retained.Page == "recovery") retained.Close();
             if (session.Engine.State.reveal.pending || retained.IsOpen) return;
             var receipt = session.Engine.State.offline;
-            if (receipt.pending && receipt.id != shownReceipt) { shownReceipt = receipt.id; router.Navigate("offline", ""); }
+            if (receipt.HasPendingPopup && receipt.id != shownReceipt) { shownReceipt = receipt.id; router.Navigate("offline", ""); }
         }
     }
 }

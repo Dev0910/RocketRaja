@@ -20,11 +20,17 @@ namespace RocketRaja.Editor
             File.WriteAllText(report, "RUNNING: saved product art and isolated native rendering.\n");
             var checks = new List<string>(); void Check(bool ok, string label) { if (!ok) throw new InvalidOperationException(label); checks.Add("PASS " + label); }
             var art = AssetDatabase.LoadAssetAtPath<RedesignProductArt>(BuildRedesignUI.ProductArtPath);
-            Check(art && art.appearances.Length == 32 && art.appearances.All(s => s && EditorUtility.IsPersistent(s)) && art.appearances.Distinct().Count() == 32, "All 32 distinct sprites reload as persistent Unity assets");
+            int tierCount = RedesignEngine.ProductAppearanceCount;
+            var thresholds = new[] { 1, 50, 100, 200, 300, 400, 500, 600, 700, 800 };
+            Check(Enumerable.Range(0, tierCount).Select(RedesignEngine.ProductAppearanceLevel).SequenceEqual(thresholds),
+                "Appearance milestones are levels 1, 50 and 100 through 800");
+            Check(art && art.appearances.Length == 8 * tierCount && art.appearances.All(s => s && EditorUtility.IsPersistent(s)) && art.appearances.Distinct().Count() == 8 * tierCount, "All 80 distinct sprites reload as persistent Unity assets");
             for (int p = 0; p < 8; p++)
             {
-                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Art/" + Catalog.ProductIds[p] + ".png");
-                Check(Enumerable.Range(0, 4).All(t => art.At(p, t).texture == texture) && Enumerable.Range(0, 4).Select(t => art.At(p, t).rect).Distinct().Count() == 4, "Four unique reviewed regions share the original family texture " + p);
+                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{BuildRedesignUI.ProductLevelArtFolder}/{Catalog.ProductIds[p]}.png");
+                Check(Enumerable.Range(0, tierCount).All(t => art.At(p, t).texture == texture) &&
+                    Enumerable.Range(0, tierCount).Select(t => art.At(p, t).rect).Distinct().Count() == tierCount,
+                    "Ten unique regions share the family texture " + p);
             }
             var scene = EditorSceneManager.NewPreviewScene(); GameObject root = null;
             try
@@ -38,25 +44,28 @@ namespace RocketRaja.Editor
                 var inventory = root.GetComponentsInChildren<Transform>(true); var data = RedesignRuntimeContent.Load();
                 var anchors = home.products.Select(b => ((RectTransform)b.transform).anchoredPosition).ToArray();
                 var counter = ((RectTransform)home.counter.transform).anchoredPosition;
-                for (int tier = 0; tier < 4; tier++)
+                for (int tier = 0; tier < tierCount; tier++)
                 {
-                    var state = RedesignState.Fresh(); state.cash = Amount.Pow10(60); state.products = Enumerable.Repeat(25, 8).ToArray();
-                    if (tier > 0) for (int p = 0; p < 8; p++)
-                    {
-                        string id = data.AppearanceUpgrade(p, tier); state.upgrades.Add(id); state.everPurchased.Add(id);
-                    }
+                    int level = thresholds[tier];
+                    var before = RedesignState.Fresh();
+                    before.products = Enumerable.Repeat(level - 1, 8).ToArray();
+                    var prior = new RedesignEngine(data, before, _ => { });
+                    Check(Enumerable.Range(0, 8).All(p => prior.ProductAppearance(p) == tier - 1),
+                        "All eight products retain the previous look immediately below level " + level);
+                    var state = RedesignState.Fresh(); state.cash = Amount.Pow10(60); state.products = Enumerable.Repeat(level, 8).ToArray();
                     var e = new RedesignEngine(data, state, _ => { }); var session = new RedesignLifecycle(e);
                     var context = new RedesignUiContext(e, () => session.CanMutate, session.Run, (_, __) => { }, _ => { });
                     detail.gameObject.SetActive(false); home.Bind(context, session.TapGameplaySurface); home.Open(); detail.Bind(context);
                     router.title.text = "Rocket Raja"; router.summary.text = "Product display review · " + RedesignProductArt.Label(tier);
-                    for (int p = 0; p < 8; p++) Check(home.productImages[p].sprite == art.At(p, tier) && home.productStatus[p].text == "Lv 25", "Home family/tier agrees with run ownership " + p + "/" + tier);
+                    for (int p = 0; p < 8; p++) Check(home.productImages[p].sprite == art.At(p, tier) && home.productStatus[p].text == "Lv " + level, "Home family/tier agrees with product level " + p + "/" + tier);
                     RedesignNativeUiValidation.Render(root, scene, 390, 844, true, "product-home-tier" + tier, () => home.scroll.verticalNormalizedPosition = 1);
-                    if (tier == 3) RedesignNativeUiValidation.Render(root, scene, 360, 540, false, "product-home-tier3", () => home.scroll.verticalNormalizedPosition = 1);
+                    if (tier == tierCount - 1) RedesignNativeUiValidation.Render(root, scene, 360, 540, false, "product-home-final-tier", () => home.scroll.verticalNormalizedPosition = 1);
                     home.gameObject.SetActive(false);
                     for (int p = 0; p < 8; p++)
                     {
                         detail.Open(p);
-                        Check(detail.productImage.sprite == art.At(p, tier) && detail.appearance.text.Contains("Current display: " + RedesignProductArt.Label(tier)) && (tier == 3 || detail.appearance.text.Contains(data.AppearanceUpgrade(p, tier + 1))), "Details shows the matching look and exact next signature " + p + "/" + tier);
+                        string next = tier + 1 < tierCount ? "Next look at level " + RedesignEngine.ProductAppearanceLevel(tier + 1) : "Final look for this run.";
+                        Check(detail.productImage.sprite == art.At(p, tier) && detail.appearance.text.Contains("Current display: " + RedesignProductArt.Label(tier)) && detail.appearance.text.Contains(next), "Details shows the matching look and exact next level " + p + "/" + tier);
                         // Every family and tier has a phone-size native review, not just the largest source sheet.
                         RedesignNativeUiValidation.Render(root, scene, 390, 844, true, "product-detail-" + p + "-tier" + tier, () => detail.scroll.verticalNormalizedPosition = 1);
                     }
@@ -70,9 +79,9 @@ namespace RocketRaja.Editor
                 Check(home.productStatus[0].text == "Empty" && home.productImages[0].sprite == art.At(0, 0) && home.productImages[0].color.a < 1 && home.productImages.Skip(1).All(i => i.sprite == home.lockedSprite), "Fresh shared empty/locked states remain distinct from owned artwork");
                 home.gameObject.SetActive(false); detail.Bind(freshContext); detail.Open(0);
                 Check(detail.appearance.text.Contains("Preview") && detail.productImage.color.a < 1 && fresh.State.products[0] == 0, "Unowned detail labels its faded art as a preview without granting ownership");
-                Check(new HashSet<Transform>(inventory).SetEquals(root.GetComponentsInChildren<Transform>(true)), "All 32 native states and shared states preserve every authored UI instance");
+                Check(new HashSet<Transform>(inventory).SetEquals(root.GetComponentsInChildren<Transform>(true)), "All 80 appearances and shared states preserve every authored UI instance");
                 Check(!EditorUtility.scriptCompilationFailed, "Unity compilation succeeds");
-                File.WriteAllLines(report, new[] { "Scope: persistent asset reload, 32 native Home/details states, phone renders and stable saved geometry. Play purchase and core save/reset checks are separate reports." }.Concat(checks));
+                File.WriteAllLines(report, new[] { "Scope: persistent asset reload, 80 native Home/details states, phone renders and stable saved geometry. Play purchase and core save/reset checks are separate reports." }.Concat(checks));
                 Debug.Log("REDESIGN_PRODUCT_ART_OK " + checks.Count);
             }
             catch (Exception ex) { File.AppendAllText(report, string.Join("\n", checks) + "\nFAIL " + ex + "\n"); throw; }

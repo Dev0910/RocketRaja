@@ -107,6 +107,8 @@ namespace RocketRaja.Core
                     State.nextHandsAt[i] = State.activeUntil[i] > ServerNow ? ServerNow + Math.Max(0, State.nextHandsAt[i] - old) : 0;
                 }
                 State.nextManualTapAt = ServerNow + Math.Max(0, State.nextManualTapAt - old);
+                State.bazaarPatronUntil = State.bazaarPatronUntil > old ? ServerNow + State.bazaarPatronUntil - old : 0;
+                State.dailyLoginCashUntil = State.dailyLoginCashUntil > old ? ServerNow + State.dailyLoginCashUntil - old : 0;
                 State.now = State.savedAt = ServerNow;
             }
             else if (reconcileOffline) new RedesignEngine(catalog, State, next => State = next).ResolveOffline(ServerNow);

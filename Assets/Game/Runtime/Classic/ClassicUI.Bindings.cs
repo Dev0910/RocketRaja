@@ -12,13 +12,6 @@ namespace RocketRaja.Classic
             if(Engine==null)return;var e=Engine;var s=e.State;bool can=driver.Session.CanMutate;
             if(adPrivacyRow)adPrivacyRow.SetActive(offlineAds.PrivacyOptionsRequired);
             motion.reduced=s.reducedMotion;
-            if(developerResetRow)
-            {
-                developerResetRow.SetActive(DeveloperResetVisible);
-                Enable("Navigate","DeveloperReset",driver.CanResetDevelopmentGame);
-                var label=developerResetRow.GetComponentInChildren<TMPro.TMP_Text>(true);
-                if(label)label.text=driver.IsAccount?"Reset game · guest mode only":"Reset game (developer)";
-            }
             if(progression)progression.Refresh();
             if(guidance)guidance.Refresh();
             Text("cash",Cash(s.cash));Text("shop-name",DisplayStoreName(s.storeName));
@@ -27,7 +20,7 @@ namespace RocketRaja.Classic
             Text("product-total","Automatic sales · "+Cash(e.NormalIncome())+"/s");Text("quantity",quantity==int.MaxValue?"Buy Max":"Buy ×"+quantity);Text("tap-quantity",tapQuantity==int.MaxValue?"Buy Max":"Buy ×"+tapQuantity);
             var tapQuote=e.LevelQuote(-1,LevelQuantity(-1));
             Text("tap-row-title","Salesmanship  ·  Level "+s.tapLevel);Text("tap-row-income",Cash(e.TapPayout())+" per tap");Text("tap-row-cost",s.tapLevel>=Catalog.MaxLevel?"Max level":Cash(tapQuote.cost)+"\nBuy ×"+Math.Max(1,tapQuote.quantity));Enable("BuyLevels","-1",can&&tapQuote.affordable);
-            Text("fame",Count(s.fame)+" Fame · products ×"+ProgressionNumbers.FameMultiplier(s.fame)+" · taps ×"+ProgressionNumbers.TapFameMultiplier(s.fame));
+            Text("prestige-perks","Products ×"+ProgressionNumbers.FameMultiplier(s.fame)+" · taps ×"+ProgressionNumbers.TapFameMultiplier(s.fame));
             for(int i=0;i<8;i++)
             {
                 var row=products[i];var q=e.LevelQuote(i,LevelQuantity(i));int n=s.products[i];row.name.text=e.Data.Products[i].name;row.level.text="Lvl : "+n;row.income.text=Cash(e.ProductIncome(i))+"/s";
@@ -38,10 +31,16 @@ namespace RocketRaja.Classic
             for(int i=0;i<3;i++)
             {
                 string state=SkillState(i);Text("home-skill-"+i,state=="READY"?"READY":state=="LOCKED"?"VIEW UNLOCK":state=="ACTIVE"?"ACTIVE · "+TimeLabel(s.activeUntil[i]-s.now):"WAIT · "+TimeLabel(s.readyAt[i]-s.now));
-                homeSkillImages[i].sprite=e.SkillOwned(i)?skillArt[i]:lockArt;motion.skillGlows[i].gameObject.SetActive(state=="READY"||state=="ACTIVE");motion.SkillState(i,state);Text("skills-state-"+i,state);
+                var artwork=homeSkillImages[i];
+                artwork.sprite=e.SkillOwned(i)?skillArt[i]:lockArt;
+                bool hasClock=Array.Exists(skillClocks,clock=>clock.ring&&clock.artwork==artwork);
+                motion.skillGlows[i].gameObject.SetActive(!hasClock&&(state=="READY"||state=="ACTIVE"));
+                motion.SkillState(i,state);Text("skills-state-"+i,state);
             }
             Text("legacy-kk",Count(s.kajuKatli)+(legacyCurrencyIcon?"":" KK"));Text("shop-kk",Count(s.kajuKatli)+" KK");
             RefreshShopOffers();
+            RefreshDailyAd();
+            if(dailyLogin)dailyLogin.RefreshEntry();
             for(int tier=0;tier<3;tier++)
             {
                 var rarity=(CardTier)tier;int total=e.Data.TierCount(rarity),discovered=0;
@@ -77,19 +76,31 @@ namespace RocketRaja.Classic
                 BindUpgrades(nextUpgrades,eligible);Text("upgrade-count",s.upgrades.Count+" / "+e.Data.Upgrades.Count);
                 Text("upgrade-empty",eligible.Length==0?"All upgrades purchased this run.":"");RefreshCatalogue();
             }
-            foreach(var row in nextUpgrades.Concat(catalogueRows))if(row.root.activeSelf&&e.Data.TryUpgrade(row.control.parameter,out _))
+            RefreshUpgradeAvailability(nextUpgrades, showReadyStatus:false, can);
+            RefreshUpgradeAvailability(catalogueRows, showReadyStatus:true, can);
+            Enable("BuyAll","",can&&e.Data.Upgrades.Any(u=>e.Eligible(u.id)&&e.UpgradeCost(u.id)<=s.cash));RefreshDialog();RefreshHTMLPresentation();RefreshAchievements();
+        }
+        void RefreshUpgradeAvailability(ClassicUpgradeRow[] rows,bool showReadyStatus,bool can)
+        {
+            var e=Engine;
+            foreach(var row in rows)if(row.root.activeSelf&&e.Data.TryUpgrade(row.control.parameter,out _))
             {
-                bool eligible=e.Eligible(row.control.parameter),affordable=eligible&&e.UpgradeCost(row.control.parameter)<=s.cash;
+                bool eligible=e.Eligible(row.control.parameter),affordable=eligible&&e.UpgradeCost(row.control.parameter)<=e.State.cash;
                 row.buy.interactable=can&&affordable;
                 if(eligible)
                 {
-                    string status=!can?"Unavailable":affordable?"Ready to buy":"Need more cash";
+                    string status=!can?"Unavailable":affordable&&showReadyStatus?"Ready to buy":"";
                     string copy=row.copy.text;int line=copy.LastIndexOf('\n');
-                    if(line>=0&&(copy.Length-line-1!=status.Length||string.CompareOrdinal(copy,line+1,status,0,status.Length)!=0))row.copy.text=copy.Substring(0,line+1)+status;
+                    if(status.Length==0)
+                    {
+                        if(line>=0)row.copy.text=copy.Substring(0,line);
+                    }
+                    else if(line<0)row.copy.text=copy+"\n"+status;
+                    else if(copy.Length-line-1!=status.Length||string.CompareOrdinal(copy,line+1,status,0,status.Length)!=0)
+                        row.copy.text=copy.Substring(0,line+1)+status;
                 }
                 SetButtonSkin(row.buy,row.buy.interactable);
             }
-            Enable("BuyAll","",can&&e.Data.Upgrades.Any(u=>e.Eligible(u.id)&&e.UpgradeCost(u.id)<=s.cash));RefreshDialog();RefreshHTMLPresentation();RefreshAchievements();
         }
         static string TimeLabel(double value)=>TimeSpan.FromSeconds(Math.Max(0,value)).ToString(@"mm\:ss");
         int HomeProductGoalIndex()
@@ -160,7 +171,13 @@ namespace RocketRaja.Classic
             switch(CurrentDialog)
             {
                 case "ProductDetail":
-                    var p=e.Data.Products[product];int level=s.products[product],next=NextMilestone(level);Text("product-title",p.name);Text("product-detail-name",p.name);Text("product-detail-level","Lvl : "+level);Text("product-subtitle",RedesignProductArt.Label(e.ProductAppearance(product)));Picture("product-detail-art",progression?progression.ProductSprite(product):productArt[product]);
+                    if(images.TryGetValue("product-next-art",out var nextArt)){RefreshProductLook(e,nextArt);break;}
+                    var p=e.Data.Products[product];int level=s.products[product],next=NextMilestone(level);Text("product-title",p.name);Text("product-detail-name",p.name);Text("product-detail-level","Lvl : "+level);
+                    int look=e.ProductAppearance(product);
+                    string display=RedesignProductArt.Label(look);
+                    if(look>=0&&look+1<RedesignEngine.ProductAppearanceCount)
+                        display+=" · Next look at Lv "+RedesignEngine.ProductAppearanceLevel(look+1);
+                    Text("product-subtitle",display);Picture("product-detail-art",progression?progression.ProductSprite(product):productArt[product]);
                     bool atCap=level>=Catalog.MaxLevel;
                     Text("product-earnings","Earns "+Cash(e.ProductIncome(product))+" / second");Text("product-milestone",atCap?"All level milestones reached":"Lvl "+next+" · profit ×"+EconomyBalance.MilestoneReward(next));Text("product-progress-label",atCap?"Maximum level":"Lvl "+next);motion.Fill(images["product-progress"],MilestoneProgress(level));
                     Text("product-milestone-reward",atCap?"Fully levelled":"Milestone reward");
@@ -176,13 +193,87 @@ namespace RocketRaja.Classic
                 case "SkillDetail":var sk=e.PreviewSkill(skill);Text("skill-title",SkillNames[skill]);Picture("skill-art",skillArt[skill]);Text("skill-state",SkillState(skill));Text("skill-copy",skill==0?UpgradeEffectCopy.Multiplier(sk.power)+" automatic sales for "+UpgradeEffectCopy.Whole(sk.duration)+"s. Manual and Helping Hands taps receive +25%.":skill==1?UpgradeEffectCopy.Whole(sk.power)+" automatic taps each second for "+UpgradeEffectCopy.Whole(sk.duration)+"s.":"Pays "+Cash(sk.orderPayout)+" immediately ("+UpgradeEffectCopy.Whole(sk.power)+" seconds of normal sales).");Text("skill-timing","Cooldown · "+UpgradeEffectCopy.Whole(sk.cooldown)+" seconds\nNormal sales are the base for tap links and Bulk Order.");Text("skill-activate",SkillState(skill)=="READY"?"Activate "+SkillNames[skill]:SkillState(skill));Enable("ActivateSkill","",driver.Session.CanMutate&&SkillState(skill)=="READY");break;
                 case "CardDetail":var c=e.Data.Cards[selectedCard];int tier=(int)c.tier;Picture("full-outer",outerFrames[tier]);Picture("full-inner",innerFrames[tier]);Picture("full-art",cardArt[selectedCard]);Text("full-name",c.name);Text("full-level","Lvl "+Count(s.cardLevels[selectedCard]));Text("full-rarity","· "+c.tier.ToString().ToUpperInvariant()+" ·");Text("full-benefit",RedesignCardCopy.Effect(c,s.cardLevels[selectedCard]));Text("full-flavor",c.effect==CardEffect.ProductProfit?"A brighter display. A busier shop.":c.effect==CardEffect.ProductCost?"Stock up wisely. Grow your shop.":"A little talent. A brighter festival.");break;
                 case "DrawReveal":var r=s.reveal;if(!e.Data.TryCard(r.cardId,out int ci))break;var card=e.Data.Cards[ci];Text("reveal-progress",r.batch!=null&&r.batch.Length>0?"Card "+(r.batchIndex+1)+" / "+r.batch.Length:"Your card awaits");Text("reveal-name",card.name);Text("reveal-level","Lvl "+Count(r.after));Text("reveal-rarity",card.tier.ToString());Picture("reveal-frame",miniFrames[(int)card.tier]);Picture("reveal-art",cardArt[ci]);Text("reveal-result",r.before.IsZero?"New card discovered!":"Level "+Count(r.before)+" → "+Count(r.after));Text("reveal-effect",RedesignCardCopy.Effect(card,r.after));Text("reveal-continue",r.batch!=null&&r.batchIndex+1<r.batch.Length?"Next card":"Continue");break;
-                case "Prestige":var f=prestige??e.PreviewPrestige();Text("prestige-reward",f.Eligible?"+"+Count(f.Fame)+" Fame":Cash(s.eligibleEarnings)+" earned");Text("prestige-copy","Run target · "+Cash(f.CurrentTarget)+"\nProducts ×"+f.ResultingIncomeMultiplier+" · taps ×"+f.ResultingTapIncomeMultiplier+"\n"+Count(f.Credits)+" free Talent draws\nNext run target · "+Cash(f.NextTarget));Enable("Prestige","",driver.Session.CanMutate&&e.CanCommitPrestige(f));break;
+                case "Prestige":
+                    RefreshPrestige(e);
+                    break;
                 case "Settings":Text("setting-music",s.music?"ON":"OFF");Text("setting-sound",s.sound?"ON":"OFF");Text("setting-motion",s.reducedMotion?"ON":"OFF");break;
                 case "Offline":RefreshOffline();break;
-                case "Statistics":Text("stats-run","Earned this run: "+Cash(s.eligibleEarnings)+"\nNormal sales: "+Cash(e.NormalIncome())+" /s\nManual taps: "+Count(s.manualTaps)+"\nTap payout: "+Cash(e.TapPayout())+"\nOwned upgrades: "+s.upgrades.Count+" / 1,000");Text("stats-lifetime","Prestiges: "+Count(s.completedPrestiges)+"\nFame: "+Count(s.fame)+"\nDiscovered upgrades: "+s.UniqueCount+" / 1,000\nTalent cards: "+s.cardLevels.Count(n=>!n.IsZero)+" / 28\nLifetime earnings: "+Cash(s.lifetimeEarnings));break;
+                case ClassicBazaarPatron.Route:if(bazaarPatron)bazaarPatron.RefreshOffer();break;
+                case ClassicDailyLogin.Route:if(dailyLogin)dailyLogin.RefreshCalendar();break;
+                case ClassicRocketCourier.Route:if(rocketCourier)rocketCourier.RefreshOffer();break;
+                case "Statistics":Text("stats-run","Earned this run: "+Cash(s.eligibleEarnings)+"\nNormal sales: "+Cash(e.NormalIncome())+" /s\nManual taps: "+Count(s.manualTaps)+"\nTap payout: "+Cash(e.TapPayout())+"\nOwned upgrades: "+s.upgrades.Count+" / 1,000");Text("stats-lifetime","Prestiges: "+Count(s.completedPrestiges)+"\nDiscovered upgrades: "+s.UniqueCount+" / 1,000\nTalent cards: "+s.cardLevels.Count(n=>!n.IsZero)+" / 28\nLifetime earnings: "+Cash(s.lifetimeEarnings));break;
                 case "Purchase":var packData=e.Data.Packs[pack];Text("purchase-name",packData.name);Text("purchase-amount",packData.kajuKatli+" Kaju Katli");Text("purchase-price","₹"+packData.designInr+" · example price");break;
                 case "BuyAll":Text("batch-copy",batch==null?"No quote available":batch.Ids.Count+" upgrades · "+Cash(batch.Cost)+"\n"+string.Join("\n",batch.Ids.Select(id=>e.Data.Upgrades.First(u=>u.id==id).name)));Enable("ConfirmBatch","",batch!=null&&e.CanCommitBuyAll(batch));break;
             }
+        }
+
+        void RefreshProductLook(RedesignEngine engine, UnityEngine.UI.Image nextArt)
+        {
+            var levels = engine.State.products;
+            int level = levels[product];
+            int nextLook = engine.ProductAppearance(product) + 1;
+            bool hasNext = nextLook < RedesignEngine.ProductAppearanceCount;
+            bool locked = level == 0 && !engine.ProductAvailable(product);
+            Text("product-title", engine.Data.Products[product].name);
+            Text("product-detail-level", locked ? "Locked" : level == 0 ? "Not stocked" : "Now · Lv " + level);
+            Text("product-earnings", Cash(engine.ProductIncome(product)) + " / sec");
+            var currentArt = images["product-detail-art"];
+            currentArt.sprite = locked ? lockArt : progression ? progression.ProductSprite(product) : productArt[product];
+            currentArt.color = level == 0 && !locked ? new Color(1, 1, 1, .28f) : Color.white;
+            var current = (RectTransform)currentArt.transform.parent;
+            current.anchorMin = new Vector2(hasNext ? 0 : .27f, 0);
+            current.anchorMax = new Vector2(hasNext ? .46f : .73f, 1);
+            nextArt.transform.parent.gameObject.SetActive(hasNext);
+            images["product-preview-arrow"].gameObject.SetActive(hasNext);
+            if (hasNext)
+            {
+                nextArt.sprite = progression ? progression.ProductSprite(product, nextLook) : productArt[product];
+                Text("product-next-level", "Next look · Lv " + RedesignEngine.ProductAppearanceLevel(nextLook));
+            }
+
+            int milestone = NextMilestone(level);
+            bool atCap = level >= Catalog.MaxLevel;
+            Text("product-progress-label", atCap ? "Max level" : "Lv " + milestone);
+            Text("product-milestone-reward", atCap ? "All milestones reached" : "×" + EconomyBalance.MilestoneReward(milestone) + " this product");
+            motion.Fill(images["product-progress"], MilestoneProgress(level));
+
+            int minimum = levels.Min();
+            int synergy = EconomyBalance.NextSynergy(minimum);
+            int ready = levels.Count(value => value >= synergy);
+            Text("synergy-progress-label", synergy == 0 ? "Complete" : ready + "/8 at Lv " + synergy);
+            Text("synergy-reward", (synergy == 0 ? "×" + EconomyBalance.SynergyMultiplier(minimum) : "×2") + " all products");
+            motion.Fill(images["synergy-progress"], ready / 8f);
+        }
+
+        string ProductSynergyDetails()
+        {
+            var engine = Engine;
+            var levels = engine.State.products;
+            int minimum = levels.Min();
+            int target = EconomyBalance.NextSynergy(minimum);
+            string current = "Shelf synergy · ×" + EconomyBalance.SynergyMultiplier(minimum) + " all product income";
+            if (target == 0) return current + "\nAll shelf bonuses are active.";
+            return current + "\nRaise all eight products to Lv " + target + " to double product income again.\n\nStill below Lv " + target + "\n" +
+                string.Join("\n", Enumerable.Range(0, levels.Length).Where(i => levels[i] < target)
+                    .Select(i => engine.Data.Products[i].name + " (" + levels[i] + ")"));
+        }
+
+        void RefreshPrestige(RedesignEngine engine)
+        {
+            prestige = engine.PreviewPrestige();
+            bool ready = prestige.Eligible;
+            if (texts.TryGetValue("prestige-product-income", out var bonus))
+                bonus.transform.parent.parent.gameObject.SetActive(ready);
+            if (texts.TryGetValue("prestige-progress", out var progress))
+                progress.transform.parent.gameObject.SetActive(!ready);
+            if (prestigeProgressFill)
+                motion.Fill(prestigeProgressFill, Mathf.Clamp01((float)Amount.Ratio(engine.State.eligibleEarnings, prestige.CurrentTarget)));
+            Text("prestige-product-income", "×" + prestige.ResultingIncomeMultiplier);
+            Text("prestige-tap-earnings", "×" + prestige.ResultingTapIncomeMultiplier);
+            Text("prestige-talent-draws", Count(prestige.Credits));
+            if (bazaarPatron) bazaarPatron.RefreshPrestige(prestige);
+            Text("prestige-progress", Cash(engine.State.eligibleEarnings) + " / " + Cash(prestige.CurrentTarget));
+            Enable("Prestige", "", driver.Session.CanMutate && engine.CanCommitPrestige(prestige));
         }
     }
 }

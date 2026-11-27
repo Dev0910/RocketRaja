@@ -31,7 +31,9 @@ namespace RocketRaja
             itemName.text = card.name; artwork.sprite = cardSprites[index];
             outcome.text = (reveal.before.IsZero ? "New card" : "Duplicate · +1 level") + "\n" + card.tier + " · Level " + RedesignCardCopy.Count(reveal.before) + " → " + RedesignCardCopy.Count(reveal.after);
             effect.text = RedesignCardCopy.Effect(card, reveal.before) + " →\n" + RedesignCardCopy.Effect(card, reveal.after);
-            status.text = "Saved to your collection. " + (reveal.payment == "credit" ? "1 free draw used." : "100 KK used.") +
+            string payment = reveal.payment == Core.RedesignEngine.DailyAdPayment ? "Daily ad draw."
+                : reveal.payment == "credit" ? "1 free draw used." : "100 KK used.";
+            status.text = "Saved to your collection. " + payment +
                 "\n" + RedesignCardCopy.Count(e.State.freeCredits) + " free draws · " + RedesignCardCopy.Count(e.State.kajuKatli) + " KK remain.";
             gameObject.SetActive(true); started = Time.unscaledTime; Settled = false; cardGroup.alpha = 0; cardFace.localScale = Vector3.one * .93f;
             if (e.State.reducedMotion) Settle(); RefreshControls();

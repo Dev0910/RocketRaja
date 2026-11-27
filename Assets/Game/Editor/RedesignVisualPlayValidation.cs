@@ -80,13 +80,13 @@ namespace RocketRaja.Editor
                     Check(home.shopVisuals.DisplayedStage == 0 && home.shopVisuals.layers.All(l => !l.activeSelf), "Unpurchased shop starts with no earned decoration layers");
                     Click(router.upgradesTab); router.upgrades.SetCategory(UpgradeCategory.All); Click(router.upgrades.reviewButton);
                     Check(router.batch.ReviewedQuote.Ids.Count == 1000, "Native batch review includes all 1,000 real first purchases"); Click(router.batch.confirm); Click(router.homeTab);
-                    Check(home.shopVisuals.DisplayedStage == 5 && home.shopVisuals.layers.All(l => l.activeSelf) && home.productImages.Select((image, p) => image.sprite == home.productArt.At(p, 3)).All(ok => ok), "One confirmation settles all crossed shop and product tiers immediately");
+                    Check(home.shopVisuals.DisplayedStage == 5 && home.shopVisuals.layers.All(l => l.activeSelf) && home.productImages.Select((image, p) => image.sprite == home.productArt.At(p, 4)).All(ok => ok), "One confirmation settles all crossed shop decorations and retains the level-300 product looks");
                     Check(router.toast.text.Contains("1,000 upgrades · 1,000 new · 0 rebought") && router.toast.text.Contains("Shop 6/6 unlocked"), "One native Buy All notice aggregates the entire batch and only its final shop milestone");
                     Finish(true); return;
                 }
                 if (step++ == 0)
                 {
-                    Check(home.shopVisuals.DisplayedStage == 5 && e.State.UniqueCount == 1000 && home.productImages.Select((image, p) => image.sprite == home.productArt.At(p, 3)).All(ok => ok), "Second actual session restores final shop and product appearances without old celebrations");
+                    Check(home.shopVisuals.DisplayedStage == 5 && e.State.UniqueCount == 1000 && home.productImages.Select((image, p) => image.sprite == home.productArt.At(p, 4)).All(ok => ok), "Second actual session restores the decorated shop and level-300 product appearances");
                     // Layer images must not intercept the existing physical shelf hit regions.
                     Canvas.ForceUpdateCanvases();
                     foreach (var b in home.products)
@@ -98,7 +98,7 @@ namespace RocketRaja.Editor
                     Check(e.State.products.All(p => p == 0) && home.shopVisuals.DisplayedStage == 5 && home.shopVisuals.layers.All(l => l.activeSelf), "Native prestige keeps earned shop decorations and clears every run display");
                     Click(home.firstBuy); Check(home.productImages[0].sprite == home.productArt.At(0, 0) && e.State.UniqueCount == 1000, "Manual rebuilding starts with Basic inside the retained decorated shop");
                     e.Advance(30); router.Navigate("upgradedetails", e.Data.AppearanceUpgrade(0, 1)); Click(router.details.buy); Click(router.homeTab);
-                    Check(home.productImages[0].sprite == home.productArt.At(0, 1) && home.shopVisuals.DisplayedStage == 5 && e.State.UniqueCount == 1000, "Native signature rebuy restores only its run look and cannot recount lifetime milestones");
+                    Check(home.productImages[0].sprite == home.productArt.At(0, 0) && home.shopVisuals.DisplayedStage == 5 && e.State.UniqueCount == 1000, "Native signature rebuy preserves the Basic look and retained lifetime progress");
                     Finish(false);
                 }
             }

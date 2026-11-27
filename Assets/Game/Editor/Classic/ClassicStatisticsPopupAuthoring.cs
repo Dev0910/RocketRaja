@@ -70,9 +70,8 @@ namespace RocketRaja.Editor
             var run = StatisticsCard(view.scroll.content, "This run", card, Sprite("Coins"), 176);
             StatisticsCells(run, new[] { "Earned this run", "Normal sales", "Manual taps", "Tap payout", "Owned upgrades" },
                 new[] { "earned", "sales", "taps", "payout", "upgrades" });
-            var lifetime = StatisticsCard(view.scroll.content, "Your whole journey", card, Sprite("Icon Legacy"), 176);
-            StatisticsCells(lifetime, new[] { "Prestiges", "Fame", "Discovered upgrades", "Talent cards", "Lifetime earnings" },
-                new[] { "prestiges", "fame", "discoveries", "cards", "earned-lifetime" });
+            StatisticsCard(view.scroll.content, "Your whole journey", card, Sprite("Icon Legacy"), 151);
+            RemoveStatisticsPoint();
             var decoration = StatisticsCard(view.scroll.content, "Your decorations", card, Sprite("Icon Products"), 132);
             var summary = decoration.Find("Decoration summary")?.GetComponent<TMP_Text>();
             if (!summary) summary = Label("", Region("Decoration summary", decoration, 0, 0, 1, 1), "", 11, false, Muted, TextAlignmentOptions.MidlineLeft);
@@ -133,12 +132,26 @@ namespace RocketRaja.Editor
             }
         }
 
+        static void RemoveStatisticsPoint()
+        {
+            var view = ui.dialogs.Single(dialog => dialog.route == "Statistics");
+            var lifetime = view.scroll.content.Find("Your whole journey") as RectTransform;
+            if (!lifetime || lifetime.Find("Body")) return;
+            var point = lifetime.Find("Fame");
+            if (point) Undo.DestroyObjectImmediate(point.gameObject);
+            texts.RemoveAll(binding => binding.key == "stats-fame");
+            var sizing = lifetime.GetComponent<LayoutElement>();
+            sizing.minHeight = sizing.preferredHeight = 151;
+            StatisticsCells(lifetime, new[] { "Prestiges", "Discovered upgrades", "Talent cards", "Lifetime earnings" },
+                new[] { "prestiges", "discoveries", "cards", "earned-lifetime" });
+        }
+
         public static string RefineStatisticsReadability()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit Mode required");
             var scene=SceneManager.GetSceneByPath(ScenePath);if(!scene.isLoaded||scene.isDirty)throw new InvalidOperationException("Open saved Main before refining Statistics");
             var owner=scene.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();
-            foreach(var key in new[]{"earned","sales","taps","payout","upgrades","prestiges","fame","discoveries","cards","earned-lifetime"})
+            foreach(var key in new[]{"earned","sales","taps","payout","upgrades","prestiges","discoveries","cards","earned-lifetime"})
             {
                 var value=owner.textBindings.Single(b=>b.key=="stats-"+key).text;var metric=(RectTransform)value.transform.parent;
                 var caption=metric.Find("Label").GetComponent<TMP_Text>();metric.offsetMin=new Vector2(56,metric.offsetMin.y);
