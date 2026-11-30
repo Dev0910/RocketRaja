@@ -33,14 +33,14 @@ namespace RocketRaja.Core
                 string json = raw.Substring(n + 1);
                 var header = readVersion(json);
                 if (header == null) throw new InvalidDataException("Missing version");
-                if (header.schema >= 1 && header.schema <= 3)
+                if (header.schema >= 1 && header.schema <= DeviceKajuWallet.SaveSchema)
                     if (string.IsNullOrEmpty(header.economy) || header.schema >= 2 && string.IsNullOrEmpty(header.contentVersion)) throw new InvalidDataException("Missing version fields");
                 // This release intentionally starts known older local economies afresh.
                 // Read remains side-effect free; the first durable v3 write makes this one-time.
                 // Authoritative wallets and unknown/future versions still require recovery.
                 if (header.schema == 1 && header.economy == "1.0.0" || header.schema == 2 && header.economy == "2.0.0" && header.contentVersion == "cash-only-v1")
                     return new RedesignLoadResult { status = RedesignLoadStatus.Missing, notice = "Progress reset for the faster-start economy." };
-                if (header.schema > 3 || header.schema == 1 || header.schema >= 2 && (header.economy != RedesignCatalog.EconomyVersion || header.contentVersion != RedesignCatalog.ContentVersion)) return new RedesignLoadResult { status = RedesignLoadStatus.UnsupportedVersion, notice = "This save requires a different game version. No files were changed." };
+                if (header.schema > DeviceKajuWallet.SaveSchema || header.schema == 1 || header.schema >= 2 && (header.economy != RedesignCatalog.EconomyVersion || header.contentVersion != RedesignCatalog.ContentVersion)) return new RedesignLoadResult { status = RedesignLoadStatus.UnsupportedVersion, notice = "This save requires a different game version. No files were changed." };
                 var s = decode(json);
                 if (s == null) throw new InvalidDataException("Missing state");
                 if (!s.Valid(catalog)) throw new InvalidDataException("Invalid state");
@@ -85,6 +85,14 @@ namespace RocketRaja.Core
             if (existing.state != null && state.revision.CompareTo(existing.state.revision) < 0) throw new InvalidDataException("Refusing stale state");
             if (existing.state?.HasPremium == true && (!state.HasPremium || state.premium.uid != existing.state.premium.uid || state.premium.profileId != existing.state.premium.profileId || state.premium.revision.CompareTo(existing.state.premium.revision) < 0))
                 throw new InvalidDataException("Refusing an authoritative wallet downgrade or account replacement");
+            if (existing.state?.schema == DeviceKajuWallet.SaveSchema && state.schema != DeviceKajuWallet.SaveSchema)
+                throw new InvalidDataException("Refusing a device wallet save downgrade");
+            var wallet = state.deviceKajuWallet;
+            var previousWallet = existing.state?.deviceKajuWallet;
+            if (wallet?.IsBound == true && previousWallet?.IsBound == true &&
+                (!wallet.BelongsTo(previousWallet.uid, previousWallet.installId) || wallet.revision.CompareTo(previousWallet.revision) < 0 ||
+                 wallet.grants.CompareTo(previousWallet.grants) < 0 || wallet.revoked.CompareTo(previousWallet.revoked) < 0))
+                throw new InvalidDataException("Refusing a stale or differently owned device wallet");
             string json = encode(state);
             if (Encoding.UTF8.GetByteCount(json) > 750000) throw new InvalidDataException("Save exceeds supported payload size; previous state retained");
             var roundtrip = decode(json);

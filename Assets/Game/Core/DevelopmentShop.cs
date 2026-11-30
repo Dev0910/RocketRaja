@@ -30,7 +30,7 @@ namespace RocketRaja.Core
     {
         public bool EnableDevelopmentShop(string profileNamespace)
         {
-            if (profileNamespace != DevelopmentShopState.Namespace || State.HasPremium || !MutationAllowed()) return false;
+            if (profileNamespace != DevelopmentShopState.Namespace || State.schema != 2 || !MutationAllowed()) return false;
             if (State.HasDevelopmentShop) return true;
             return Commit(s => { s.developmentShop = new DevelopmentShopState {
                 profileNamespace = profileNamespace, operationId = "", packId = "", status = "ready"

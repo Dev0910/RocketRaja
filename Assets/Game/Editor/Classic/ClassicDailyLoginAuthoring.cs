@@ -13,54 +13,89 @@ namespace RocketRaja.Editor
 {
     public static partial class BuildClassicUI
     {
-        static readonly Color32 LoginInk = new Color32(20, 40, 71, 255);
-        static readonly Color32 LoginGold = new Color32(189, 136, 59, 255);
-        static readonly Color32 LoginTeal = new Color32(26, 81, 75, 255);
+        static readonly Color32 LoginInk = new Color32(20, 49, 79, 255);
+        static readonly Color32 LoginGold = new Color32(187, 133, 56, 255);
+        static readonly Color32 LoginPaper = new Color32(255, 241, 212, 255);
+        static readonly Color32 LoginHoney = new Color32(251, 218, 150, 255);
 
         [MenuItem("Rocket Raja/Classic/Author Daily Login")]
-        public static string AuthorDailyLogin()
+        public static void AuthorDailyLogin()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Daily Login authoring requires Edit Mode.");
             var scene = SceneManager.GetSceneByPath(ScenePath);
-            if (EditorApplication.isPlayingOrWillChangePlaymode || !scene.isLoaded || scene.isDirty)
-                throw new InvalidOperationException("The Daily Login authoring target must be saved Main in Edit Mode.");
+            if (!scene.isLoaded) scene = EditorSceneManager.OpenScene(ScenePath);
+            if (scene.isDirty) throw new InvalidOperationException("Save Main before authoring Daily Login.");
+
             ui = scene.GetRootGameObjects().Single(root => root.name == RootName).GetComponent<ClassicUI>();
-            if (ui.dailyLogin && ui.dialogs.Count(view => view.route == ClassicDailyLogin.Route) == 1)
-                return UpdateLoginEntry(scene);
-            if (ui.dailyLogin || ui.dialogs.Any(view => view.route == ClassicDailyLogin.Route))
+            var layout = ui.GetComponent<ClassicLayout>();
+            var previous = ui.dialogs.SingleOrDefault(view => view.route == ClassicDailyLogin.Route);
+            if ((previous != null) != (ui.dailyLogin != null))
                 throw new InvalidOperationException("Main contains an incomplete Daily Login hierarchy.");
 
-            var layout = ui.GetComponent<ClassicLayout>();
             body = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Body SDF.asset");
             bold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Bold SDF.asset");
-            heading = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Heading SDF.asset");
+            heading = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Card Serif SDF.asset");
             blue = ui.blueButton;
-            ivory = ui.ivoryButton;
-            rounded = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+            rounded = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/Bootstrap/Art/Rounded Surface.png");
+
             var calendar = LoginSprite("calendar-button", 256);
+            var seal = LoginSprite("festival-kaju-seal", 512);
+            var flourish = LoginSprite("festival-flourish", 512);
             var clock = LoginSprite("cash-clock");
             var cash = LoginSprite("cash-note");
+            var claimed = LoginSprite("state-claimed", 64);
+            var missed = LoginSprite("state-missed", 64);
+            var today = LoginSprite("state-today", 64);
+            var locked = LoginSprite("state-locked", 64);
             var token = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Revision20261025/kaju-katli.png");
             var talent = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Art/shared-card-back.png");
-            var video = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Art/rewarded-ad-video.png");
-            var ring = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "HTMLSync/ring.png");
-            if (!layout || !layout.world || !body || !bold || !heading ||
-                !calendar || !clock || !cash || !token || !talent || !video || !ring)
+            var play = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Offline/play.png");
+            var frame = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "HTMLSync/frame.png");
+            if (!layout || !layout.world || !body || !bold || !heading || !blue || !rounded || !calendar || !seal ||
+                !flourish || !clock || !cash || !claimed || !missed || !today || !locked || !token || !talent || !play || !frame)
                 throw new InvalidOperationException("Daily Login requires the saved Classic layout, fonts and reward sprites.");
 
-            Undo.RegisterCompleteObjectUndo(ui, "Author Daily Login");
-            Undo.RegisterCompleteObjectUndo(layout, "Author Daily Login");
-            var presenter = Undo.AddComponent<ClassicDailyLogin>(ui.gameObject);
-            presenter.ui = ui;
-            ui.dailyLogin = presenter;
-            var entry = AuthorLoginEntry(presenter, layout.world, calendar);
-            var view = AuthorLoginDialog(presenter, token, clock, cash, talent, video, ring);
-            ui.dialogs = ui.dialogs.Concat(new[] { view }).ToArray();
+            Undo.RecordObjects(new UnityEngine.Object[] { ui, layout }, "Author Daily Login");
+            var presenter = ui.dailyLogin;
+            if (presenter)
+                Undo.RecordObject(presenter, "Update Daily Login view");
+            else
+            {
+                presenter = Undo.AddComponent<ClassicDailyLogin>(ui.gameObject);
+                presenter.ui = ui;
+                ui.dailyLogin = presenter;
+                AuthorLoginEntry(presenter, layout.world, calendar);
+            }
+
+            presenter.kajuArt = seal;
+            presenter.boostArt = clock;
+            presenter.cashArt = cash;
+            presenter.talentArt = talent;
+            presenter.claimedIcon = claimed;
+            presenter.missedIcon = missed;
+            presenter.todayIcon = today;
+            presenter.lockedIcon = locked;
+            var view = AuthorLoginDialog(presenter, frame, flourish, token, play,
+                previous != null ? previous.root.transform.parent : ui.dialogs.First().root.transform.parent);
+            Undo.RegisterCreatedObjectUndo(view.root, "Author Daily Login dialog");
+            if (previous != null)
+            {
+                view.root.transform.SetSiblingIndex(previous.root.transform.GetSiblingIndex());
+                ui.dialogs = ui.dialogs.Select(dialog => dialog == previous ? view : dialog).ToArray();
+                Undo.DestroyObjectImmediate(previous.root);
+            }
+            else ui.dialogs = ui.dialogs.Append(view).ToArray();
+
             layout.touchGraphics = layout.touchGraphics.Where(graphic => graphic)
                 .Concat(view.window.GetComponentsInChildren<Button>(true).Select(button => button.targetGraphic))
-                .Append(entry.targetGraphic).Distinct().ToArray();
+                .Append(presenter.entry.GetComponent<Button>().targetGraphic).Distinct().ToArray();
+            EditorUtility.SetDirty(ui);
+            EditorUtility.SetDirty(presenter);
+            EditorUtility.SetDirty(layout);
             EditorSceneManager.MarkSceneDirty(scene);
-            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save Main.");
-            return "Saved Daily Login calendar, seven reward tiles, and three claim actions in Main.";
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save Daily Login in Main.");
+            Debug.Log("Saved the Festival Daily Login view in Main.");
         }
 
         static Sprite LoginSprite(string name, int maxSize = 0)
@@ -83,219 +118,193 @@ namespace RocketRaja.Editor
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        static Button AuthorLoginEntry(ClassicDailyLogin presenter, RectTransform world, Sprite calendar)
+        static void AuthorLoginEntry(ClassicDailyLogin presenter, RectTransform world, Sprite calendar)
         {
             var entry = New("Daily Login calendar", world);
             var button = Button(entry, "DailyLoginOpen", "", "", "", rounded);
-            var target = (Image)button.targetGraphic;
-            target.color = Color.clear;
+            button.targetGraphic.color = Color.clear;
             button.transition = Selectable.Transition.None;
-            var icon = Picture("", Fill("Calendar icon", entry), calendar);
-            SetLoginEntryAppearance(entry, icon, calendar);
-            var dot = Fixed("Reward available", entry, 35, 4, 9, 9);
-            LoginFace(dot, new Color32(187, 63, 43, 255), .7f);
-            presenter.entry = entry.gameObject;
-            presenter.readyMarker = dot.gameObject;
-            dot.gameObject.SetActive(false);
-            return button;
-        }
-
-        static string UpdateLoginEntry(Scene scene)
-        {
-            var entry = (RectTransform)ui.dailyLogin.entry.transform;
-            var icon = entry.Find("Calendar icon").GetComponent<Image>();
-            var calendar = LoginSprite("calendar-button", 256);
-            if (!calendar) throw new InvalidOperationException("Daily Login calendar button art is missing.");
-
-            if (entry.anchorMin == Vector2.one && icon.sprite == calendar)
-                return "Daily Login already has the top-right calendar button.";
-
-            Undo.RecordObjects(new UnityEngine.Object[] { entry, icon, icon.rectTransform }, "Update Daily Login button");
-            SetLoginEntryAppearance(entry, icon, calendar);
-            foreach (string name in new[] { "Gold calendar border", "Calendar face" })
-            {
-                var layer = entry.Find(name);
-                if (layer) Undo.DestroyObjectImmediate(layer.gameObject);
-            }
-            EditorSceneManager.MarkSceneDirty(scene);
-            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save Main.");
-            return "Saved the painted Daily Login button at the top right of Home.";
-        }
-
-        static void SetLoginEntryAppearance(RectTransform entry, Image icon, Sprite calendar)
-        {
+            Picture("", Fill("Calendar icon", entry, 2), calendar);
             entry.anchorMin = entry.anchorMax = entry.pivot = Vector2.one;
             entry.anchoredPosition = new Vector2(-8, -6);
             entry.sizeDelta = new Vector2(48, 48);
-            icon.rectTransform.offsetMin = Vector2.one * 2;
-            icon.rectTransform.offsetMax = -Vector2.one * 2;
-            icon.sprite = calendar;
-            icon.raycastTarget = false;
+            var dot = Fixed("Reward available", entry, 35, 4, 9, 9);
+            LoginFace(dot, new Color32(187, 63, 43, 255), 7);
+            presenter.entry = entry.gameObject;
+            presenter.readyMarker = dot.gameObject;
+            dot.gameObject.SetActive(false);
         }
 
-        static ClassicView AuthorLoginDialog(ClassicDailyLogin presenter, Sprite token, Sprite clock,
-            Sprite cash, Sprite talent, Sprite video, Sprite ring)
+        static ClassicView AuthorLoginDialog(ClassicDailyLogin presenter, Sprite frame, Sprite flourish,
+            Sprite token, Sprite play, Transform parent)
         {
-            var view = Dialog(ui.dialogs.First().root.transform.parent, ClassicDailyLogin.Route, "Daily Login", out var content, footerButtons: 0);
+            var view = Dialog(parent, ClassicDailyLogin.Route, "Daily Login", out var content, footerButtons: 0);
             views.Remove(view);
-            view.preferredHeight = 426;
-            view.root.GetComponent<Image>().color = new Color32(25, 20, 41, 153);
+            view.preferredHeight = 476;
+            view.root.GetComponent<Image>().color = new Color32(16, 27, 53, 184);
             view.root.transform.Find("Outside dismissal").GetComponent<Button>().interactable = true;
             var area = (RectTransform)view.window.parent;
-            area.offsetMin = new Vector2(14, 9);
-            area.offsetMax = new Vector2(-14, -9);
-            var frame = view.window.GetComponent<Image>();
-            frame.color = LoginGold;
-            frame.pixelsPerUnitMultiplier = .42f;
-            LoginFace(Fill("Parchment inset", view.window, 2), new Color32(255, 241, 214, 255), .47f)
-                .transform.SetAsFirstSibling();
+            area.offsetMin = new Vector2(14, 8);
+            area.offsetMax = new Vector2(-14, -8);
+            view.window.GetComponent<Image>().color = new Color32(255, 244, 216, 255);
+
             var header = (RectTransform)view.window.Find("Header");
-            header.sizeDelta = new Vector2(-4, 51);
-            header.anchoredPosition = new Vector2(0, -2);
-            LoginFace(header, LoginTeal, .46f);
-            header.Find("Rule").gameObject.SetActive(false);
+            header.sizeDelta = new Vector2(0, 60);
+            var rule = (RectTransform)header.Find("Rule");
+            rule.offsetMin = new Vector2(12, 0);
+            rule.offsetMax = new Vector2(-12, 1);
+            rule.GetComponent<Image>().color = LoginGold;
             var title = header.Find("Title").GetComponent<TMP_Text>();
-            title.color = Cream;
-            title.fontSize = 23;
+            title.rectTransform.anchorMin = Vector2.zero;
+            title.rectTransform.anchorMax = Vector2.one;
+            title.rectTransform.offsetMin = new Vector2(18, 1);
+            title.rectTransform.offsetMax = new Vector2(-68, -7);
             title.alignment = TextAlignmentOptions.MidlineLeft;
-            StyleLoginClose((RectTransform)header.Find("Close"), ring);
+            title.fontSize = 27;
+            title.color = LoginInk;
+            var close = (RectTransform)header.Find("Close");
+            close.anchorMin = close.anchorMax = close.pivot = Vector2.one;
+            close.anchoredPosition = new Vector2(-12, -6);
+            close.sizeDelta = new Vector2(48, 48);
+            var closeButton = close.GetComponent<Button>();
+            closeButton.GetComponent<Image>().color = Color.clear;
+            closeButton.targetGraphic = Face(Fill("Painted close face", close, 6), Color.white, blue);
+            close.Find("Label").gameObject.SetActive(false);
+            foreach (float angle in new[] { -45f, 45f })
+            {
+                var stroke = Region("Close stroke", close, .5f, .5f, .5f, .5f);
+                stroke.sizeDelta = new Vector2(15, 2.4f);
+                stroke.localRotation = Quaternion.Euler(0, 0, angle);
+                Face(stroke, Cream);
+            }
 
             var scroll = (RectTransform)view.scroll.transform;
-            scroll.offsetMin = new Vector2(10, 126);
-            scroll.offsetMax = new Vector2(-10, -56);
+            scroll.offsetMin = new Vector2(12, 135);
+            scroll.offsetMax = new Vector2(-12, -61);
+            if (view.scroll.verticalScrollbar)
+            {
+                var track = view.scroll.verticalScrollbar;
+                view.scroll.verticalScrollbar = null;
+                Undo.DestroyObjectImmediate(track.gameObject);
+            }
             var flow = content.GetComponent<VerticalLayoutGroup>();
-            flow.padding = new RectOffset(2, 2, 0, 2);
-            flow.spacing = 6;
-            var rules = New("Calendar rules", content);
-            Height(rules, 33);
-            LoginLabel(Fill("Instructions", rules, 1), "Collect today for free.\nMissed a day? Watch an ad to recover it.", 12, 11);
+            flow.padding = new RectOffset(3, 3, 7, 3);
+            flow.spacing = 5;
+
+            AuthorLoginHero(presenter, content, flourish);
+            var reset = New("Weekly calendar heading", content);
+            Height(reset, 24);
+            LoginLabel(Region("This week", reset, 0, 0, .37f, 1), "This week", 16, 14);
+            LoginLabel(Region("UTC reset", reset, .38f, 0, 1, 1), "Resets Mon, 00:00 UTC", 11, 9,
+                TextAlignmentOptions.MidlineRight);
 
             string[] names = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sunday" };
-            string[] rewards = { "5 KK", "2× for 1h", "10 KK", "2× for 1h", "15 KK", "4h cash", "1 free pull" };
-            Sprite[] sprites = { token, clock, token, clock, token, cash, talent };
+            string[] rewards = { "5 KK", "2× · 1h", "10 KK", "2× · 1h", "15 KK", "4h cash", "1 Talent pull" };
+            Sprite[] sprites = { token, presenter.boostArt, token, presenter.boostArt, token, presenter.cashArt, presenter.talentArt };
             presenter.days = new ClassicDailyLoginTile[RedesignEngine.DailyLoginDays];
-            for (int rowIndex = 0; rowIndex < 3; rowIndex++)
+            for (int rowIndex = 0; rowIndex < 2; rowIndex++)
             {
-                var row = New(rowIndex == 2 ? "Sunday row" : "Weekday row " + (rowIndex + 1), content);
-                Height(row, 62);
-                for (int column = 0; column < (rowIndex == 2 ? 1 : 3); column++)
+                var row = New("Calendar row " + (rowIndex + 1), content);
+                Height(row, 73);
+                for (int column = 0; column < (rowIndex == 0 ? 4 : 3); column++)
                 {
-                    int day = rowIndex * 3 + column;
-                    var tile = day == 6 ? Fill("Sunday reward", row)
-                        : Region(names[day] + " reward", row, column / 3f, 0, (column + 1) / 3f, 1);
-                    if (day != 6)
-                    {
-                        tile.offsetMin = new Vector2(column == 0 ? 0 : 2.5f, 0);
-                        tile.offsetMax = new Vector2(column == 2 ? 0 : -2.5f, 0);
-                    }
-                    presenter.days[day] = AuthorLoginTile(tile, day, names[day], rewards[day], sprites[day]);
+                    int day = rowIndex * 4 + column;
+                    float left = column / 4f, right = day == 6 ? 1f : (column + 1) / 4f;
+                    var tile = Region(names[day] + " reward", row, left, 0, right, 1);
+                    tile.offsetMin = new Vector2(left == 0 ? 0 : 2, 0);
+                    tile.offsetMax = new Vector2(right == 1 ? 0 : -2, 0);
+                    presenter.days[day] = AuthorLoginTile(tile, day, names[day], rewards[day], sprites[day], presenter.lockedIcon);
                 }
             }
-            AuthorLoginActions(presenter, view.window, video);
+
+            AuthorLoginActions(presenter, view.window, play);
+            var border = Face(Fill("Painted gold and cobalt frame", view.window, -2), Color.white, frame);
+            border.fillCenter = false;
+            border.pixelsPerUnitMultiplier = 7.2f;
+            ClassicPopupClearanceAuthoring.ApplyBacking(view);
             view.root.SetActive(false);
             return view;
         }
 
-        static ClassicDailyLoginTile AuthorLoginTile(RectTransform rect, int day, string name, string reward, Sprite icon)
+        static void AuthorLoginHero(ClassicDailyLogin presenter, RectTransform content, Sprite flourish)
+        {
+            var hero = New("Festival reward banner", content);
+            Height(hero, 84);
+            LoginFace(hero, LoginGold, 7);
+            LoginFace(Fill("Honey paper", hero, 1.2f), LoginHoney, 7);
+            presenter.selectedIcon = Picture("", Region("Featured reward art", hero, .018f, 0, .315f, 1), presenter.kajuArt);
+            Face(Region("Gold divider", hero, .319f, .12f, .323f, .88f), LoginGold);
+            presenter.selectedTitle = LoginLabel(Region("Reward context", hero, .35f, .64f, .96f, .92f),
+                "Today · Wednesday", 15, 12);
+            presenter.selectedReward = LoginLabel(Region("Featured reward", hero, .35f, .23f, .97f, .67f),
+                "10 Kaju Katli", 26, 14, font: heading);
+            Picture("", Region("Painted floral flourish", hero, .45f, -.06f, .88f, .31f), flourish, false);
+        }
+
+        static ClassicDailyLoginTile AuthorLoginTile(RectTransform rect, int day, string name, string reward,
+            Sprite icon, Sprite locked)
         {
             var button = Button(rect, "DailyLoginSelect", day.ToString(), "", "", rounded);
             var frame = (Image)button.targetGraphic;
-            frame.color = day == 6 ? LoginGold : new Color32(184, 161, 120, 255);
-            frame.pixelsPerUnitMultiplier = .58f;
+            frame.color = LoginGold;
+            frame.pixelsPerUnitMultiplier = 8;
             button.transition = Selectable.Transition.None;
-            var selected = LoginFace(Fill("Selected outline", rect), LoginTeal, .58f);
-            selected.enabled = false;
-            var face = LoginFace(Fill("Reward paper", rect, 1.7f), new Color32(246, 229, 198, 255), .63f);
-            bool sunday = day == 6;
-            var nameRect = sunday ? Region("Day", rect, .16f, .50f, .6f, .85f)
-                : Region("Day", rect, .08f, .64f, .9f, .98f);
-            LoginLabel(nameRect, name, 13.5f, 12);
-            Picture("", sunday ? Region("Reward icon", rect, .038f, .21f, .13f, .79f)
-                : Region("Reward icon", rect, .075f, .33f, .25f, .64f), icon);
-            var amount = LoginLabel(sunday ? Region("Amount", rect, .53f, .17f, .965f, .83f)
-                : Region("Amount", rect, .29f, .32f, .96f, .65f), reward, sunday ? 18 : 12, sunday ? 14 : 9.5f,
-                sunday ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft);
-            var phase = LoginLabel(sunday ? Region("State", rect, .16f, .19f, .6f, .49f)
-                : Region("State", rect, .08f, .075f, .95f, .34f), "Upcoming", 11, 10);
+            var selected = Fill("Selected outline", rect, -.8f);
+            LoginFace(selected, LoginInk, 8);
+            LoginFace(Fill("Gold keyline", selected, 1.5f), LoginGold, 8);
+            selected.gameObject.SetActive(false);
+            var face = LoginFace(Fill("Reward paper", rect, 1.2f), LoginPaper, 8);
 
-            var check = Region("Collected mark", rect, .84f, .66f, .95f, .91f);
-            var shortStroke = Fixed("Short stroke", check, 0, 6, 5, 1.7f);
-            shortStroke.localRotation = Quaternion.Euler(0, 0, -40);
-            Face(shortStroke, LoginTeal);
-            var longStroke = Fixed("Long stroke", check, 3, 9, 9, 1.7f);
-            longStroke.localRotation = Quaternion.Euler(0, 0, 48);
-            Face(longStroke, LoginTeal);
-            check.gameObject.SetActive(false);
-            return new ClassicDailyLoginTile { button = button, face = face, selected = selected,
-                check = check.gameObject, reward = amount, phase = phase };
+            LoginLabel(LoginLine("Day", rect, .65f, .98f, 6), name, 14.5f, 12, font: heading);
+            Picture("", Fixed("Reward icon", rect, 6, 26, day == 6 ? 15 : 14, 15), icon);
+            var amount = LoginLabel(LoginLine("Amount", rect, .36f, .67f, 23), reward, 12, 10);
+            var stateIcon = Picture("", Fixed("State symbol", rect, 6, 51, 13, 13), locked);
+            var state = LoginLabel(LoginLine("Day state", rect, .057f, .36f, 23), "Locked", 12, 10);
+            return new ClassicDailyLoginTile { button = button, face = face, selected = selected.gameObject,
+                phaseIcon = stateIcon, reward = amount, phase = state };
         }
 
-        static void AuthorLoginActions(ClassicDailyLogin presenter, RectTransform window, Sprite video)
+        static RectTransform LoginLine(string name, RectTransform parent, float low, float high, float left)
         {
-            var detail = Bottom("Selected reward", window, 85, 34);
-            detail.offsetMin = new Vector2(12, detail.offsetMin.y);
-            detail.offsetMax = new Vector2(-12, detail.offsetMax.y);
-            LoginFace(detail, new Color32(174, 189, 167, 255), .62f);
-            LoginFace(Fill("Selected reward paper", detail, 1.2f), new Color32(233, 236, 216, 255), .65f);
-            presenter.selectedTitle = LoginLabel(Region("Selected title", detail, .03f, .70f, .97f, .97f),
-                "Wednesday reward", 15, 12);
-            presenter.selectedReward = LoginLabel(Region("Selected reward", detail, .03f, .28f, .58f, .71f),
-                "10 Kaju Katli", 13, 10);
-            var today = Fill("Today's claim choices", detail);
-            var past = Fill("Missed-day claim choice", detail);
+            var rect = Region(name, parent, 0, low, 1, high);
+            rect.offsetMin = new Vector2(left, 0);
+            rect.offsetMax = new Vector2(-4, 0);
+            return rect;
+        }
+
+        static void AuthorLoginActions(ClassicDailyLogin presenter, RectTransform window, Sprite play)
+        {
+            var footer = Bottom("Daily Login actions", window, 135);
+            footer.offsetMin = new Vector2(15, 0);
+            footer.offsetMax = new Vector2(-15, 135);
+            Face(Bottom("Action divider", footer, 1, 133), LoginGold);
+            presenter.status = LoginLabel(Bottom("Claim feedback", footer, 20, 112), "", 11.5f, 9,
+                TextAlignmentOptions.Center);
+            var today = Fill("Today's claim choices", footer);
+            var past = Fill("Missed-day recovery choice", footer);
             presenter.todayActions = today.gameObject;
             presenter.pastActions = past.gameObject;
-            presenter.collect = AuthorLoginButton(Region("Collect free", today, .025f, .08f, .49f, .66f),
-                DailyLoginMode.Free, "Collect free", video, out presenter.freeAmount);
-            presenter.doubleAd = AuthorLoginButton(Region("Watch ad to double", today, .51f, .08f, .975f, .66f),
-                DailyLoginMode.Double, "Watch ad · 2×", video, out presenter.adAmount);
-            presenter.recover = AuthorLoginButton(Region("Watch recovery ad", past, .60f, .10f, .975f, .68f),
-                DailyLoginMode.Recover, "Watch ad", video, out _);
+            presenter.collect = AuthorLoginButton(Bottom("Collect free", today, 48, 63), DailyLoginMode.Free,
+                "Collect free", play, out presenter.collectLabel, out presenter.freeAmount, out _);
+            presenter.doubleAd = AuthorLoginButton(Bottom("Double reward", today, 48, 11), DailyLoginMode.Double,
+                "Ad unavailable", play, out presenter.adLabel, out presenter.adAmount, out presenter.adIcon);
+            presenter.recover = AuthorLoginButton(Bottom("Watch recovery ad", past, 48, 49), DailyLoginMode.Recover,
+                "Watch ad to recover", play, out presenter.recoveryLabel, out _, out presenter.recoveryIcon);
             past.gameObject.SetActive(false);
-            var footer = Bottom("Calendar week status", window, 31, 2);
-            presenter.status = LoginLabel(Region("Claim status", footer, .035f, .50f, .965f, .995f), "", 10, 9,
-                TextAlignmentOptions.Center);
-            LoginLabel(Region("UTC reset", footer, .035f, .03f, .965f, .51f),
-                "Resets Monday at 00:00 UTC", 10.5f, 9, TextAlignmentOptions.Center);
         }
 
-        static Button AuthorLoginButton(RectTransform rect, DailyLoginMode mode, string text, Sprite video, out TMP_Text amount)
+        static Button AuthorLoginButton(RectTransform rect, DailyLoginMode mode, string text, Sprite play,
+            out TMP_Text label, out TMP_Text amount, out Image icon)
         {
-            var button = Button(rect, "DailyLoginClaim", mode.ToString(), "", "", rounded);
             bool free = mode == DailyLoginMode.Free, recovery = mode == DailyLoginMode.Recover;
-            var frame = (Image)button.targetGraphic;
-            frame.color = LoginGold;
-            frame.pixelsPerUnitMultiplier = .66f;
-            var face = LoginFace(Fill("Button face", rect, 1.5f),
-                free ? new Color32(251, 231, 183, 255) : LoginTeal, .68f);
-            button.targetGraphic = face;
-            LoginLabel(Region("Label", rect, free ? .03f : .23f, recovery ? .10f : .46f, .97f, .92f),
-                text, 13, 11, TextAlignmentOptions.Center, free ? (Color)LoginInk : Cream);
-            if (!free)
-                Picture("", Region("Video ad icon", rect, .04f, recovery ? .27f : .47f, .25f, recovery ? .73f : .91f), video);
-            amount = recovery ? null : LoginLabel(Region("Reward amount", rect, .02f, .06f, .98f, .48f),
-                free ? "10 KK" : "20 KK", 11, 9, TextAlignmentOptions.Center, free ? (Color)LoginInk : Cream);
+            var button = Button(rect, "DailyLoginClaim", mode.ToString(), "", "", free ? blue : ui.disabledButton);
+            button.transition = Selectable.Transition.None;
+            icon = free ? null : Picture("", Fixed("Play symbol", rect, 15, 16, 16, 16), play);
+            label = LoginLabel(Region("Action label", rect, free ? .05f : .14f, .05f, recovery ? .96f : .62f, .95f),
+                text, 16, 12, tint: Cream);
+            amount = recovery ? null : LoginLabel(Region("Reward amount", rect, .63f, .06f, .95f, .94f),
+                free ? "10 KK" : "20 KK · 2×", 16, 11, TextAlignmentOptions.MidlineRight, Cream);
             return button;
-        }
-
-        static void StyleLoginClose(RectTransform close, Sprite ring)
-        {
-            close.anchorMin = close.anchorMax = close.pivot = Vector2.one;
-            close.anchoredPosition = new Vector2(-2, -1);
-            close.sizeDelta = new Vector2(48, 48);
-            var image = (Image)close.GetComponent<Button>().targetGraphic;
-            image.sprite = null;
-            image.type = Image.Type.Simple;
-            image.color = Color.clear;
-            close.Find("Label").gameObject.SetActive(false);
-            Picture("", Fill("Close ring", close, 9), ring).color = new Color32(241, 198, 115, 255);
-            foreach (float angle in new[] { -45f, 45f })
-            {
-                var stroke = Region("Close stroke", close, .5f, .5f, .5f, .5f);
-                stroke.sizeDelta = new Vector2(12, 1.75f);
-                stroke.localRotation = Quaternion.Euler(0, 0, angle);
-                Face(stroke, Cream);
-            }
         }
 
         static Image LoginFace(RectTransform rect, Color tint, float scale)
@@ -306,11 +315,9 @@ namespace RocketRaja.Editor
         }
 
         static TMP_Text LoginLabel(RectTransform rect, string text, float size, float min,
-            TextAlignmentOptions alignment = TextAlignmentOptions.MidlineLeft, Color? tint = null)
+            TextAlignmentOptions alignment = TextAlignmentOptions.MidlineLeft, Color? tint = null, TMP_FontAsset font = null)
         {
-            var label = PatronLabel(rect, text, size, min, tint ?? LoginInk, alignment);
-            label.overflowMode = TextOverflowModes.Overflow;
-            return label;
+            return PatronLabel(rect, text, size, min, tint ?? LoginInk, alignment, font);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace RocketRaja.Core
         public bool CanBuyShopProfit => CanSpendInShop(ShopProfitCost) && !ShopProfitActive && State.now + ShopDaySeconds < 1e12;
         static void SpendInShop(RedesignState state, int cost)
         {
-            state.kajuKatli -= (Natural)cost;
+            SpendKajuKatli(state, cost);
             if (state.secondPrestigeGift && state.HasGuestProvenance && !state.HasDevelopmentShop && state.guestWallet.giftDrawCardId == "")
                 state.shopGiftSpent = true;
         }

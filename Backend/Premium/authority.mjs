@@ -8,7 +8,7 @@ const natural = value => typeof value === 'string' && /^(0|[1-9][0-9]*)$/.test(v
 const uidValid = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid);
 export const accountId = uid => createHash('sha256').update('rocket-raja:' + uid).digest('hex');
 export const receiptKey = (packageName, token) => createHash('sha256').update('GooglePlay\0' + packageName + '\0' + token).digest('hex');
-const walletKey = uid => 'premiumWallets/' + uid;
+const walletKey = (uid, device = false) => (device ? 'premiumDeviceWallets/' : 'premiumWallets/') + uid;
 const newWallet = () => ({ schema: 1, revision: '0', grants: '0', spent: '0', revoked: '0', cards: Array(28).fill('0'), profileId:'', giftRegistered:false, importedGiftCardId:'', importedGiftOperationId:'' });
 const operationId = value => typeof value === 'string' && /^[a-f0-9]{32}$/.test(value);
 const cardIndex = id => /^C(0[1-9]|1[0-6])$/.test(id) ? Number(id.slice(1))-1 : /^R(0[1-9]|10)$/.test(id) ? 15+Number(id.slice(1)) : /^L0[12]$/.test(id) ? 25+Number(id.slice(1)) : -1;
@@ -48,6 +48,13 @@ export class PremiumAuthority {
   async wallet(actor) {
     const uid = actorUid(actor);
     return this.store.transaction(async tx => publicWallet(await tx.get(walletKey(uid)) ?? newWallet(),uid));
+  }
+  async guestWallet(actor) {
+    const uid = actorUid(actor);
+    return this.store.transaction(async tx => {
+      const { revision, grants, revoked } = validateWallet(await tx.get(walletKey(uid, true)) ?? newWallet());
+      return { uid, revision, grants, revoked };
+    });
   }
   readProgress(account) {
     let p;try {p=JSON.parse(account.save.json);}catch {fail('invalid-progress');}
@@ -91,13 +98,13 @@ export class PremiumAuthority {
       return publicWallet(w,uid);
     });
   }
-  async fulfill(actor, { productId, purchaseToken }) {
+  async fulfill(actor, { productId, purchaseToken }, device = false) {
     const uid = actorUid(actor), grant = this.packs.get(productId);
     if (!grant || typeof purchaseToken !== 'string' || purchaseToken.length < 1 || purchaseToken.length > 8192) fail('invalid-purchase');
     const key = 'premiumReceipts/' + receiptKey(this.packageName, purchaseToken);
     const revokedKey = 'premiumRevocations/' + receiptKey(this.packageName, purchaseToken);
     const existing = await this.store.transaction(async tx => ({receipt:await tx.get(key),revoked:await tx.get(revokedKey)}));
-    if (existing.receipt) return this.replayReceipt(uid, productId, existing.receipt);
+    if (existing.receipt) return this.replayReceipt(uid, productId, existing.receipt, device);
     if (existing.revoked) fail('purchase-invalid');
     // Network verification happens outside a retried transaction. No reward is issued for pending payment.
     const verified = await this.play.verify(this.packageName, productId, purchaseToken);
@@ -105,17 +112,17 @@ export class PremiumAuthority {
     if (verified.productId !== productId || verified.obfuscatedExternalAccountId !== accountId(uid) || (verified.quantity ?? 1) !== 1 || verified.consumptionState !== 0) fail('purchase-mismatch');
     const receipt = await this.store.transaction(async tx => {
       const duplicate = await tx.get(key);
-      if (duplicate) { this.replayReceipt(uid, productId, duplicate); return duplicate; }
+      if (duplicate) { this.replayReceipt(uid, productId, duplicate, device); return duplicate; }
       if (await tx.get(revokedKey)) fail('purchase-invalid');
-      const w = validateWallet(await tx.get(walletKey(uid)) ?? newWallet());
+      const w = validateWallet(await tx.get(walletKey(uid, device)) ?? newWallet());
       w.grants = (natural(w.grants) + grant).toString(); w.revision = (natural(w.revision) + 1n).toString();
-      const record = { schema: 1, uid, productId, granted: grant.toString(), revision: w.revision, verifiedAt: this.now(), revoked: false };
-      tx.set(key, record); tx.set(walletKey(uid), w); return record;
+      const record = { schema: 1, uid, productId, granted: grant.toString(), revision: w.revision, verifiedAt: this.now(), revoked: false, device };
+      tx.set(key, record); tx.set(walletKey(uid, device), w); return record;
     });
-    return this.replayReceipt(uid, productId, receipt);
+    return this.replayReceipt(uid, productId, receipt, device);
   }
-  replayReceipt(uid, productId, receipt) {
-    if (receipt.uid !== uid || receipt.productId !== productId) fail('purchase-owner-mismatch');
+  replayReceipt(uid, productId, receipt, device) {
+    if (receipt.uid !== uid || receipt.productId !== productId || (receipt.device === true) !== device) fail('purchase-owner-mismatch');
     return { uid, productId, fulfilled: true, revoked: receipt.revoked, revision: receipt.revision, granted: receipt.granted };
   }
   async draw(actor, { operationId, expectedRevision }) {
@@ -164,10 +171,11 @@ export class PremiumAuthority {
         return {revoked:true,unfulfilled:true};
       }
       if (receipt.revoked) return { revoked: true };
-      const w = validateWallet(await tx.get(walletKey(receipt.uid)));
+      const wallet = walletKey(receipt.uid, receipt.device === true);
+      const w = validateWallet(await tx.get(wallet));
       w.revoked = (natural(w.revoked) + natural(receipt.granted)).toString(); w.revision = (natural(w.revision) + 1n).toString();
       receipt.revoked = true; receipt.refundEventId = eventId;
-      tx.set(key, receipt); tx.set(walletKey(receipt.uid), w);
+      tx.set(key, receipt); tx.set(wallet, w);
       return { revoked: true };
     });
   }

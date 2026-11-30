@@ -119,6 +119,18 @@ namespace RocketRaja.Classic
             ui.motion.BowKeeper();
             prestigeAt=Time.unscaledTime;prestigeVeil.gameObject.SetActive(true);
         }
+        public void Finale()
+        {
+            if (!Ready) return;
+            milestoneAt = Time.unscaledTime;
+            milestone.text = "Rocket Raja · Finale complete!";
+            milestoneGroup.gameObject.SetActive(true);
+            if (Moving)
+            {
+                nextFirework = milestoneAt + 6.8f;
+                Firework();
+            }
+        }
         void Firework()
         {
             fireworkAt=Time.unscaledTime;fireworkCount=14;

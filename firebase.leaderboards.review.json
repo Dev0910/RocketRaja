@@ -1,0 +1,10 @@
+{
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "functions": [{
+    "source": "Backend/Leaderboards",
+    "codebase": "leaderboards",
+    "runtime": "nodejs22",
+    "ignore": ["node_modules", ".git", "*.test.mjs", ".env*", "README.md"],
+    "predeploy": ["npm --prefix \"$RESOURCE_DIR\" test"]
+  }]
+}

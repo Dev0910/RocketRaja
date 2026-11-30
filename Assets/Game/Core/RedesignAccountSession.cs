@@ -39,7 +39,7 @@ namespace RocketRaja.Core
         {
             if (payload == null || !payload.Valid()) throw new InvalidDataException("Cloud save checksum failed.");
             var state = decode(payload.json);
-            if (state == null || !state.Valid(catalog) || state.developmentFixture || state.HasDevelopmentShop || !string.IsNullOrEmpty(state.migrationSourceDigest) || state.economy != RedesignCatalog.EconomyVersion || state.HasPremium && state.premium.uid != Uid)
+            if (state == null || !state.Valid(catalog) || state.schema == DeviceKajuWallet.SaveSchema || state.developmentFixture || state.HasDevelopmentShop || !string.IsNullOrEmpty(state.migrationSourceDigest) || state.economy != RedesignCatalog.EconomyVersion || state.HasPremium && state.premium.uid != Uid)
                 throw new InvalidDataException("This save needs a compatible game version.");
             return state;
         }
@@ -95,7 +95,7 @@ namespace RocketRaja.Core
                 local.Archive("before-device-replacement");
             }
             State = guestReplacement == null ? ReadState(remote.save) : decode(encode(guestReplacement));
-            if (!State.Valid(catalog) || State.developmentFixture || State.HasDevelopmentShop || !string.IsNullOrEmpty(State.migrationSourceDigest) || State.HasPremium && State.premium.uid != Uid) throw new InvalidDataException("The selected progress is invalid.");
+            if (!State.Valid(catalog) || State.schema == DeviceKajuWallet.SaveSchema || State.developmentFixture || State.HasDevelopmentShop || !string.IsNullOrEmpty(State.migrationSourceDigest) || State.HasPremium && State.premium.uid != Uid) throw new InvalidDataException("The selected progress is invalid.");
             if (guestReplacement != null)
             {
                 // Local guest time is not an account clock. Preserve progress, reset time-based anchors on migration.
@@ -143,7 +143,7 @@ namespace RocketRaja.Core
         public void CommitState(RedesignState next)
         {
             if (!CanPlay) throw new CloudConflictException("This session no longer owns the account.");
-            if (next == null || !next.Valid(catalog) || next.developmentFixture || next.HasDevelopmentShop || !string.IsNullOrEmpty(next.migrationSourceDigest) || next.HasPremium && next.premium.uid != Uid) throw new InvalidDataException("Invalid command state");
+            if (next == null || !next.Valid(catalog) || next.schema == DeviceKajuWallet.SaveSchema || next.developmentFixture || next.HasDevelopmentShop || !string.IsNullOrEmpty(next.migrationSourceDigest) || next.HasPremium && next.premium.uid != Uid) throw new InvalidDataException("Invalid command state");
             if (State != null && next.revision.CompareTo(State.revision) < 0) throw new CloudConflictException("Stale command state");
             if (State?.HasPremium == true && (!next.HasPremium || next.premium.uid != Uid || next.premium.profileId != State.premium.profileId || next.premium.revision.CompareTo(State.premium.revision) < 0))
                 throw new CloudConflictException("The authoritative wallet cannot be replaced by an older gameplay snapshot.");

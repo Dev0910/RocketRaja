@@ -52,6 +52,8 @@ namespace RocketRaja.Classic
         public ClassicBazaarPatron bazaarPatron;
         public ClassicDailyLogin dailyLogin;
         public ClassicRocketCourier rocketCourier;
+        public ClassicGrandFinale grandFinale;
+        public ClassicLeaderboards leaderboards;
         public GameObject developerResetDialog;
         Image prestigeProgressFill;
         public string CurrentTab { get; private set; }="Home";
@@ -77,6 +79,7 @@ namespace RocketRaja.Classic
                 prestigeProgressFill = progress.transform.parent.Find("Prestige progress track/Track inset/Fill")?.GetComponent<Image>();
             BindDailyAdOffers();
             controls.AddRange(GetComponentsInChildren<ClassicControl>(true));
+            BindPackPurchaseControls();
             tapTarget.Tap=Tap;searchInput.onValueChanged.AddListener(Search);
         }
         void Start(){if(driver.Initialized)Bind();}
@@ -167,19 +170,33 @@ namespace RocketRaja.Classic
                 var label=navigation[i].transform.Find("Label");if(label&&label.TryGetComponent<TMP_Text>(out var text))text.color=selected?new Color32(255,216,110,255):new Color32(255,244,219,255);
             }
             tapTarget.gameObject.SetActive(true);driver.Session.GameplayInputEnabled=true;motion.dialogOpen=false;
+            if (tab == "Shop" && !isolatedPreview) driver.OpenKajuShop();
             var active=panels.First(v=>v.route==tab);Refresh();motion.Enter((RectTransform)active.root.transform,0,14);
             motion.Content(active.scroll?(RectTransform)active.scroll.transform:(RectTransform)active.root.transform);
             for(int i=0;i<navigation.Length;i++)if(panels[i+1].route==tab)motion.Pulse((RectTransform)navigation[i].transform.Find("Icon"));
         }
-        public void Open(string route)
+        bool postTutorialNaming;
+
+        internal bool TryOpenPostTutorialNaming()
+        {
+            if (CurrentDialog != "" || !Engine.PostTutorialNamingPending) return false;
+            OpenView("Naming", true);
+            return CurrentDialog == "Naming";
+        }
+
+        public void Open(string route) => OpenView(route, false);
+
+        void OpenView(string route, bool automaticNaming)
         {
             if(route=="DeveloperReset" && !driver.CanResetDevelopmentGame)return;
             if (IsAccountRoute(route)) return;
             if (!driver.Initialized || !driver.Session.CanMutate) return;
             var parts=route.Split(':');route=parts[0];if(parts.Length>1&&int.TryParse(parts[1],out int value)){if(route=="ProductDetail")product=value;if(route=="SkillDetail")skill=value;if(route=="CardDetail")selectedCard=value;}
+            if (route == ClassicLeaderboards.Route && (!leaderboards || !leaderboards.Unlocked)) return;
             if(route=="Offline"&&!Engine.State.offline.HasPendingPopup)return;
             if(route==ClassicBazaarPatron.Route&&(!bazaarPatron||!bazaarPatron.CanOpen))return;
             if(route==ClassicDailyLogin.Route&&(!dailyLogin||!dailyLogin.CanOpen))return;
+            if(route==ClassicGrandFinale.IntroRoute&&(!grandFinale||!Engine.GrandFinaleIntroPending))return;
             if(panels.Any(v=>v.route==route)){SetTab(route);return;}
             var next=dialogs.FirstOrDefault(v=>v.route==route);if(next==null){ErrorNotice("This view is unavailable.");return;}
             if(closing)return;
@@ -197,7 +214,15 @@ namespace RocketRaja.Classic
             if(route==ClassicDailyLogin.Route)dailyLogin.Prepare();
             RememberDialogFocus(next);stack.Add(next);next.root.transform.SetAsLastSibling();next.root.SetActive(true);
             UpdateDialogLayers();
-            if(route=="Naming")nameInput.SetTextWithoutNotify(string.IsNullOrEmpty(Engine.State.storeName)?"DIWALI DUKAAN":Engine.State.storeName);
+            if(route==ClassicGrandFinale.IntroRoute)grandFinale.BeginIntro();
+            if (route == "Naming")
+            {
+                postTutorialNaming = automaticNaming;
+                var back = next.window.Find("Back");
+                var label = back ? back.GetComponentInChildren<TMP_Text>(true) : null;
+                if (label) label.text = automaticNaming ? "Later" : "Back";
+                nameInput.SetTextWithoutNotify(Engine.State.storeName ?? "");
+            }
             RefreshDialog();RefreshHTMLPresentation();RefreshAchievements();
             if((route=="Prestige"||route=="Offline")&&next.scroll)
             {
@@ -219,7 +244,7 @@ namespace RocketRaja.Classic
                 stack[i].group.interactable=stack[i].group.blocksRaycasts=i==stack.Count-1;
             motion.dialogOpen=stack.Count>0;driver.Session.GameplayInputEnabled=stack.Count==0;
         }
-        void CloseAll(){CancelOfflineAd();if(bazaarPatron&&stack.Exists(v=>v.route==ClassicBazaarPatron.Route))bazaarPatron.CloseVisit();if(dailyLogin&&stack.Exists(v=>v.route==ClassicDailyLogin.Route))dailyLogin.Interrupt();if(rocketCourier)rocketCourier.Interrupt();closing=false;motion.SettleFlip();foreach(var v in stack){motion.ResetView(v.root.transform);v.root.SetActive(false);v.group.alpha=1;}stack.Clear();dialogFocus.Clear();motion.dialogOpen=false;}
+        void CloseAll(){CancelOfflineAd();if(bazaarPatron&&stack.Exists(v=>v.route==ClassicBazaarPatron.Route))bazaarPatron.CloseVisit();if(dailyLogin&&stack.Exists(v=>v.route==ClassicDailyLogin.Route))dailyLogin.Interrupt();if(rocketCourier)rocketCourier.Interrupt();if(grandFinale)grandFinale.StopIntro();closing=false;motion.SettleFlip();foreach(var v in stack){motion.ResetView(v.root.transform);v.root.SetActive(false);v.group.alpha=1;}stack.Clear();dialogFocus.Clear();motion.dialogOpen=false;}
         static bool IsAccountRoute(string route) => route == "Account" || route == "Welcome" || route == "AccountCompare" || route == "Handoff" || route == "SignOut" || route == "Promote" || route == "RecoveryConfirm";
         public void InvalidateQuotes() { lastRevision = ""; batch = null; prestige = null; five = null; one = null; Refresh(); }
         public void ShowRecovery(string message)
@@ -241,18 +266,21 @@ namespace RocketRaja.Classic
             if (!driver.Initialized || !driver.Session.CanMutate) return;
             if(closing||stack.Count==0)return;
             if(CurrentDialog=="SaveRecovery"||CurrentDialog=="RecoveryExit")return;
+            if (CurrentDialog == "Naming" && postTutorialNaming && Engine.PostTutorialNamingPending &&
+                !Command(e => e.DeferStoreName())) return;
             if(CurrentDialog=="Offline"&&Engine.State.offline.pending&&!Command(e=>e.DismissOffline()))return;
             if(CurrentDialog=="Offline")CancelOfflineAd();
             if(CurrentDialog==ClassicBazaarPatron.Route&&bazaarPatron)bazaarPatron.CloseVisit();
             if(CurrentDialog==ClassicDailyLogin.Route&&dailyLogin)dailyLogin.Interrupt();
             if(CurrentDialog==ClassicRocketCourier.Route&&rocketCourier)rocketCourier.Interrupt();
+            if(CurrentDialog==ClassicGrandFinale.IntroRoute&&grandFinale&&!grandFinale.CloseIntro())return;
             if(CurrentDialog=="DrawReveal")
             {
                 if(!Command(e=>e.DismissReveal(e.State.reveal.operationId)))return;motion.SettleFlip();CloseAll();SetTab("Legacy");if(UnityEngine.EventSystems.EventSystem.current)UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(navigation[2].gameObject);return;
             }
             var top=stack[stack.Count-1];closing=true;top.group.interactable=false;
             motion.Backdrop(top.root.GetComponent<Image>(),true);
-            motion.Exit(top.window,()=>{if(!this)return;top.root.SetActive(false);stack.Remove(top);closing=false;UpdateDialogLayers();if(stack.Count>0)RefreshDialog();RestoreDialogFocus(top);});
+            motion.Exit(top.window,()=>{if(!this)return;top.root.SetActive(false);stack.Remove(top);closing=false;UpdateDialogLayers();if(stack.Count>0)RefreshDialog();RestoreDialogFocus(top);if(top.route==ClassicGrandFinale.IntroRoute&&stack.Count==0)SetTab("Home");});
         }
         void Search(string value){search=value;page=0;RefreshCatalogue();}
         void Tap()
@@ -279,7 +307,7 @@ namespace RocketRaja.Classic
             string revision=Engine.State.commandRevision.digits;
             switch(action)
             {
-                case "TutorialObjective":if(tutorial && tutorial.Active)tutorial.GoToGoal();else OpenHomeProductGoal();break;
+                case "TutorialObjective":OpenHomeGoal();break;
                 case "TutorialResume":CloseAll();SetTab("Home");if(tutorial)tutorial.RepeatTip();break;
                 case "TutorialTip":if(tutorial && tutorial.Active)tutorial.RepeatTip();else Open("TutorialHelp");break;
                 case "TutorialSkip":if(!Engine.TutorialActive || Command(e=>e.SkipTutorial())){CloseAll();SetTab("Home");}break;
@@ -324,6 +352,10 @@ namespace RocketRaja.Classic
                 case TalentAdAction:WatchDailyAd(DailyAdReward.Talent);break;
                 case "PatronReview":Open(ClassicBazaarPatron.Route);break;
                 case "DailyLoginOpen":Open(ClassicDailyLogin.Route);break;
+                case "LeaderboardOpen":if(leaderboards)leaderboards.Open(arg);break;
+                case "LeaderboardPeriod":if(leaderboards)leaderboards.Choose(arg);break;
+                case "LeaderboardName":if(leaderboards)leaderboards.OpenNaming();break;
+                case "LeaderboardRetry":if(leaderboards)leaderboards.Retry();break;
                 case "DailyLoginSelect":if(dailyLogin&&int.TryParse(arg,out int day))dailyLogin.Select(day);break;
                 case "DailyLoginClaim":if(dailyLogin&&Enum.TryParse(arg,out DailyLoginMode mode))dailyLogin.Claim(mode);break;
                 case "PatronWatch":if(bazaarPatron)bazaarPatron.AcceptOffer();break;
@@ -331,12 +363,16 @@ namespace RocketRaja.Classic
                 case "CourierCash":if(rocketCourier)rocketCourier.Select(RocketCourierReward.Cash);break;
                 case "CourierKaju":if(rocketCourier)rocketCourier.Select(RocketCourierReward.KajuKatli);break;
                 case "CourierClaim":if(rocketCourier)rocketCourier.AcceptOffer();break;
+                case "FinalePlayback":if(grandFinale)grandFinale.TogglePlayback();break;
                 case "OfflineInfo":if(guidance)guidance.OpenTopic("return-play");break;
                 case "Info":if(guidance)guidance.OpenTopic(arg,CurrentDialog=="ProductDetail"&&arg=="product-levels"?ProductSynergyDetails():null);break;
                 case "Page":page=Math.Max(0,page+(arg=="next"?1:-1));RefreshCatalogue();break;
                 case "Filter":if(arg=="view")view=view=="Available"?"Upcoming":view=="Upcoming"?"Owned":view=="Owned"?"Full":"Available";else category=category=="All"?"Products":category=="Products"?"Tapping":category=="Tapping"?"Skills":category=="Skills"?"Shop":"All";page=0;RefreshCatalogue();break;
-                case "Purchase":if(!isolatedPreview){ErrorNotice("Store purchases are not available yet. No payment was started.");break;}pack=int.Parse(arg);Open("Purchase");break;
-                case "PurchaseResult":PurchaseOutcome(arg);break;
+                case "Purchase": OpenKajuPack(arg); break;
+                case "PurchaseResult":
+                    if (isolatedPreview) PurchaseOutcome(arg);
+                    else if (arg == "delivered") ConfirmGooglePlayPurchase();
+                    break;
                 case "Retry":if(driver.RetrySaving()){CloseAll();SetTab("Home");Notice("Saving recovered");}else ErrorNotice(driver.RecoveryNotice??"Still unavailable. Your saved progress is retained.");break;
                 case "Account":break;
                 case "RecoveryExit":CloseAll();Open("RecoveryExit");break;

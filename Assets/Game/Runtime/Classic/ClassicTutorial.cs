@@ -129,7 +129,8 @@ namespace RocketRaja.Classic
         {
             var e=ui.Engine;var s=e.State;var t=s.tutorial;var goal=Goal();
             if(ui.CurrentTab=="Home")objectiveRoot.SetActive(true);
-            switch(goal) {
+            if(ui.grandFinale && e.CanLightGrandFinale)objective.text=ClassicGrandFinale.LightAction;
+            else switch(goal) {
                 case TutorialNote.Training:objective.text="Train Salesmanship · "+Cash(s.cash)+" / "+Cash(e.LevelQuote(-1,1).cost);break;
                 case TutorialNote.Product:objective.text="Stock Phuljhari · "+Cash(s.cash)+" / "+Cash(e.LevelQuote(0,1).cost);break;
                 case TutorialNote.Upgrade:objective.text="First Phuljhari upgrade · "+Cash(e.UpgradeCost(RedesignEngine.TutorialUpgrade));break;

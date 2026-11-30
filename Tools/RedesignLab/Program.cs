@@ -49,6 +49,19 @@ static partial class Program
         if (args.Contains("--daily-ad-checks")) { DailyAdChecks(catalog); return; }
         if (args.Contains("--daily-login-checks")) { DailyLoginChecks(catalog); return; }
         if (args.Contains("--rocket-courier-checks")) { RocketCourierChecks(catalog); return; }
+        if (args.Contains("--grand-finale-checks")) { GrandFinaleChecks(catalog); return; }
+        if (args.Contains("--stall-naming-checks")) { StallNamingChecks(catalog); return; }
+        if (args.Contains("--leaderboard-earnings-checks")) { LeaderboardEarningsChecks(catalog); return; }
+        if (args.Contains("--kk-purchase-checks"))
+        {
+            DeviceKajuPurchaseChecks(catalog).GetAwaiter().GetResult();
+            PremiumClientChecks(catalog).GetAwaiter().GetResult();
+            PremiumWalletChecks(catalog);
+            PremiumAccountChecks(catalog).GetAwaiter().GetResult();
+            PremiumHttpChecks(catalog).GetAwaiter().GetResult();
+            Console.WriteLine($"{checks} KK purchase checks passed.");
+            return;
+        }
         if (args.Contains("--achievement-checks"))
         {
             AchievementChecks(catalog);
@@ -58,6 +71,7 @@ static partial class Program
             DailyAdChecks(catalog);
             DailyLoginChecks(catalog);
             RocketCourierChecks(catalog);
+            GrandFinaleChecks(catalog);
             return;
         }
         if (args.Contains("--card-experiment-checks")) { CardExperimentChecks(catalog); return; }
@@ -68,6 +82,8 @@ static partial class Program
         if (args.Contains("--fit-prestige")) { FitPrestige(catalog); return; }
         if (args.Contains("--balance")) { BalanceSimulation(catalog, args); return; }
         Check(data.upgrades.Length == 1000 && data.cards.Length == 28, "Authoritative 1,000 cash entries and 28 cards import");
+        StallNamingChecks(catalog);
+        LeaderboardEarningsChecks(catalog);
         Check(catalog.TryUpgrade("PP-PHU-01", out int first) && Near(data.upgrades[first].price, EconomyBalance.UpgradePrice(0)), "Stable-ID indexed first price");
         Check(Near(data.upgrades.Last().price, EconomyBalance.UpgradePrice(999)), "Continuous price curve spans all 1,000 entries");
         Check(data.upgrades.All(x => x.effect != CashEffect.Group && x.effect != CashEffect.Link && x.effect != CashEffect.TapLinked), "Retired collection and linked effects absent");
@@ -87,6 +103,7 @@ static partial class Program
         DailyAdChecks(catalog);
         DailyLoginChecks(catalog);
         RocketCourierChecks(catalog);
+        GrandFinaleChecks(catalog);
         NativeAdChecks(catalog).GetAwaiter().GetResult();
         AchievementChecks(catalog);
         CloudChecks(catalog).GetAwaiter().GetResult();

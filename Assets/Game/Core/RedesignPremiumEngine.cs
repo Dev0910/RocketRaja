@@ -7,7 +7,7 @@ namespace RocketRaja.Core
     {
         public bool PreparePremiumProfile()
         {
-            if (State.HasDevelopmentShop) return false;
+            if (State.HasDevelopmentShop || State.schema == DeviceKajuWallet.SaveSchema) return false;
             if (State.HasGuestProvenance) return true;
             // Compatibility for older disposable schema-2 saves: a spent gift needs an
             // identifiable stored result. Never invent a card or reissue an ambiguous gift.
@@ -21,7 +21,7 @@ namespace RocketRaja.Core
         }
         bool ApplyWallet(RedesignState state, PremiumWalletSnapshot snapshot)
         {
-            if (state.HasDevelopmentShop) return false;
+            if (state.HasDevelopmentShop || state.schema == DeviceKajuWallet.SaveSchema) return false;
             if (!PremiumWalletProtocol.Valid(snapshot, Data) || !state.HasGuestProvenance || snapshot.profileId != state.guestWallet.profileId ||
                 state.requiresDrawReconciliation || snapshot.giftRegistered && !state.secondPrestigeGift) return false;
             var revision = new Natural { digits = snapshot.revision };

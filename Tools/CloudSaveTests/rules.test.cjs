@@ -41,7 +41,7 @@ test('redesign snapshots use a separate namespace while legacy progress remains 
 
 test('client save permissions never grant access to a premium receipt or wallet ledger', async () => {
   const db = context(uid);
-  for (const name of ['premiumLedger', 'purchaseReceipts', 'wallets', 'premiumWallets', 'premiumReceipts', 'premiumDraws', 'premiumProfiles', 'premiumRateLimits', 'premiumRevocations', 'unexpected']) {
+  for (const name of ['premiumLedger', 'purchaseReceipts', 'wallets', 'premiumWallets', 'premiumDeviceWallets', 'premiumReceipts', 'premiumDraws', 'premiumProfiles', 'premiumRateLimits', 'premiumRevocations', 'unexpected']) {
     await assertFails(setDoc(doc(db, name, uid), initial()));
     await assertFails(getDoc(doc(db, name, uid)));
   }

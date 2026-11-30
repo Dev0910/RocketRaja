@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grand Diwali Finale · Rocket Raja</title>
+  <link rel="stylesheet" href="preview.css?v=cut-v2">
+  <script defer src="cinema.js?v=cut-v2" data-handoff-role="preview-only"></script>
+  <script defer src="preview.js?v=cut-v2" data-handoff-role="preview-only"></script>
+</head>
+<body>
+  <div class="experience">
+    <main class="screens" data-active="intro">
+      <section id="intro" class="screen intro" data-shot="lane" aria-label="Animated opening">
+        <div class="shot lane" aria-hidden="true"><div class="set"></div></div>
+        <div class="shot storyteller" aria-hidden="true">
+          <div class="set"></div>
+          <div class="keeper-rig"><img src="../../HTML/Home/assets/gouache-shopkeeper.png" alt=""></div>
+          <img class="near-lantern" src="../../HTML/Classic/parity/assets/decorations/lantern.png" alt="">
+        </div>
+        <div class="shot finale" aria-hidden="true"><div class="set"></div></div>
+        <canvas id="story-light" aria-hidden="true"></canvas>
+        <div class="film-shade" aria-hidden="true"></div>
+
+        <div class="film-controls">
+          <button id="playback" type="button" aria-controls="intro">Pause</button>
+          <button class="skip" type="button" data-screen="home">Skip intro <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="film-copy" id="film-copy" aria-live="polite" aria-atomic="true">
+          <p id="speaker" class="speaker">Shopkeeper</p>
+          <div id="story-caption" class="story-caption">“It started with a little stall on this lane.”</div>
+          <h1 id="intro-title" tabindex="-1" hidden>Grand Diwali Finale</h1>
+          <div id="film-actions" hidden>
+            <button class="primary" type="button" data-screen="home">Open your stall <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section id="home" class="screen home" aria-labelledby="home-title" hidden inert>
+        <div class="shop-scene">
+          <img class="stall" src="../../HTML/Home/assets/gouache-stall.png" alt="">
+          <header class="shop-hud">
+            <img src="../../HTML/Classic/parity/assets/icons/gear.png" alt="" aria-hidden="true">
+            <div class="cash"><strong id="cash-balance">₹30</strong><small>Cash balance</small></div>
+            <img src="assets/daily-login.webp" alt="" aria-hidden="true">
+          </header>
+          <h2 id="home-title" tabindex="-1">Diwali Dukaan</h2>
+          <div id="shelves" class="shelves" aria-label="Product shelves"></div>
+          <img class="shop-keeper" src="../../HTML/Home/assets/gouache-shopkeeper.png" alt="">
+        </div>
+        <div class="home-content">
+          <div class="tap-plaque" aria-hidden="true">Tap to earn</div>
+          <article class="objective" aria-labelledby="objective-title">
+            <div class="objective-top">
+              <div>
+                <p class="eyebrow" id="objective-chapter">Opening Stall · Next step</p>
+                <h3 id="objective-title">Stock Phuljhari</h3>
+              </div>
+              <button type="button" class="journey-link" data-screen="journey" aria-label="Open Journey">
+                <img src="../../HTML/Classic/parity/assets/icons/prestige.png" alt="">Journey
+              </button>
+            </div>
+            <div class="objective-progress">
+              <span id="objective-detail">Earn automatically once your first shelf is stocked.</span>
+              <progress id="objective-meter" aria-label="Current sales objective" max="100" value="0" hidden></progress>
+            </div>
+            <button type="button" id="objective-action" class="objective-action">Stock for ₹30 <span aria-hidden="true">→</span></button>
+          </article>
+          <div class="shop-rates" aria-label="Shop earnings">
+            <div><small>Automatic sales</small><strong id="sales-rate">₹0/sec</strong></div>
+            <div><small>Per tap</small><strong id="tap-rate">₹1</strong></div>
+          </div>
+          <div class="shop-skills" aria-hidden="true">
+            <span><img src="../../HTML/Classic/parity/assets/icons/burst.png" alt="">Festival Rush</span>
+            <span><img src="../../HTML/Classic/parity/assets/icons/hands.png" alt="">Helping Hands</span>
+            <span><img src="../../HTML/Classic/parity/assets/icons/order.png" alt="">Bulk Order</span>
+          </div>
+        </div>
+        <div class="shop-nav" aria-hidden="true">
+          <span><img src="../../HTML/Classic/parity/assets/icons/player.png" alt="">Player</span>
+          <span><img src="../../HTML/Classic/parity/assets/icons/shelf.png" alt="">Products</span>
+          <span><img src="../../HTML/Classic/parity/assets/icons/legacy.png" alt="">Legacy</span>
+          <span><img src="../../HTML/Classic/parity/assets/icons/coins.png" alt="">Shop</span>
+        </div>
+      </section>
+
+      <section id="journey" class="screen journey" aria-labelledby="journey-title" hidden inert>
+        <div id="journey-views" class="journey-views" aria-hidden="true"></div>
+        <div class="journey-shade" aria-hidden="true"></div>
+        <header class="journey-header">
+          <button type="button" data-screen="home" aria-label="Back to Home" class="back"><span aria-hidden="true">←</span></button>
+          <h2 id="journey-title" tabindex="-1">Your Journey</h2>
+        </header>
+        <div class="journey-content">
+          <div class="district-caption" aria-live="polite" aria-atomic="true">
+            <p id="district-status">You are here</p>
+            <h3 id="district-title">Opening Stall</h3>
+            <p id="district-goal">Stock Phuljhari and reach your first sales target.</p>
+          </div>
+          <ol id="chapters" class="chapters" aria-label="Browse district milestones"></ol>
+          <div class="journey-destination">
+            <div>
+              <p id="finale-status" class="eyebrow">Final destination</p>
+              <h3 id="finale-title">Grand Diwali Finale</h3>
+            </div>
+            <button id="finale-preview" type="button" class="look-ahead" aria-label="Show finale district">Look ahead <span aria-hidden="true">→</span></button>
+          </div>
+          <button class="primary" type="button" id="journey-action">Back to your stall <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+    </main>
+    <aside class="review-bar" data-handoff-role="review-tool" aria-label="Preview controls">
+      <button type="button" id="replay">Replay intro</button>
+      <label for="preview-stage">Preview progress
+        <select id="preview-stage">
+          <option value="opening">Opening stall</option>
+          <option value="bazaar">Festival Bazaar</option>
+          <option value="finale">Finale District</option>
+          <option value="ready">Finale ready</option>
+        </select>
+      </label>
+    </aside>
+  </div>
+  <div id="preview-announcement" class="sr-only" role="status" aria-live="polite"></div>
+</body>
+</html>

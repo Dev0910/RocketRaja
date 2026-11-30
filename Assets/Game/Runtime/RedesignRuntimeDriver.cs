@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using RocketRaja.Cloud;
 using RocketRaja.Core;
 using UnityEngine;
 
@@ -19,10 +20,13 @@ namespace RocketRaja
         bool destroyed;
         public bool NativeAdPresentation { get; private set; }
         bool presentationForeground = true;
+        internal bool PresentationForeground => presentationForeground;
+        internal DeviceKajuPurchases KajuPurchases { get; private set; }
         bool developmentProfile;
         public bool Initialized => Session != null && !initialOfflinePending;
         public bool IsAccount => account != null;
         public string GuestProfileRoot => guestRoot;
+        internal Amount SavedLifetimeEarnings { get; private set; }
         public bool Recovering => recovery != null && !recovery.IsCompleted;
         public string RecoveryNotice => Session?.SaveFailure ?? account?.Status ?? LoadResult?.notice;
         public bool IsDisposableGuest => Session != null && account == null && developmentProfile;
@@ -31,7 +35,7 @@ namespace RocketRaja
             get
             {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-                return Initialized && !IsAccount && !Recovering && Session.CanMutate && !Session.Engine.State.HasPremium;
+                return Initialized && !IsAccount && !Recovering && Session.CanMutate && Session.Engine.State.schema == 2;
 #else
                 return false;
 #endif
@@ -49,7 +53,9 @@ namespace RocketRaja
             // Keep the durable revision monotonic while clearing every gameplay field.
             fresh.revision = Session.Engine.State.revision;
             if (!Session.Run(e => { store.Save(fresh); return true; })) { Changed?.Invoke(); return false; }
-            Session = new RedesignLifecycle(new RedesignEngine(catalog, fresh, store.Save));
+            KajuPurchases?.Dispose();
+            KajuPurchases = null;
+            Session = CreateGuestLifecycle(catalog, fresh, store);
             // Replace the recovery backup too, so recovery cannot resurrect pre-reset progress.
             bool saved = Session.Run(e => e.Save());
             Changed?.Invoke();
@@ -87,14 +93,40 @@ namespace RocketRaja
                 LoadResult.notice = "This profile contains development progress. Its files are preserved; choose a normal player profile.";
                 return false;
             }
-            Session = new RedesignLifecycle(new RedesignEngine(catalog, state, store.Save));
+            Session = CreateGuestLifecycle(catalog, state, store);
             initialOfflinePending = true;
             // Persist backup-reconciliation flags before allowing interaction.
             if (!Session.Run(e => e.Save())) return false;
-            Session.Run(e => e.ResolveOffline(Utc));
-            if (Session.CanMutate) initialOfflinePending = false;
+            FinishGuestStartup();
             Changed?.Invoke();
-            return Session.CanMutate;
+            return Initialized && Session.CanMutate;
+        }
+        RedesignLifecycle CreateGuestLifecycle(RedesignCatalog catalog, RedesignState state, RedesignSaveStore store)
+        {
+            SavedLifetimeEarnings = state.lifetimeEarnings;
+            return new RedesignLifecycle(new RedesignEngine(catalog, state, next =>
+            {
+                store.Save(next);
+                SavedLifetimeEarnings = next.lifetimeEarnings;
+            }));
+        }
+
+        bool FinishGuestStartup()
+        {
+            if (Application.platform == RuntimePlatform.Android && Session.Engine.State.deviceKajuWallet?.IsBound == true &&
+                !Session.Run(e => e.DiscardCopiedDeviceKajuWallet(DeviceKajuInstall.ReadOrCreate()))) return false;
+            Session.Run(e => e.ResolveOffline(Utc));
+            if (!Session.CanMutate) return false;
+            initialOfflinePending = false;
+            KajuPurchases = DeviceKajuPurchases.Create(this);
+            if (Session.Engine.State.deviceKajuWallet?.IsBound == true) _ = KajuPurchases?.OpenAsync();
+            return true;
+        }
+        internal void OpenKajuShop()
+        {
+            if (!Initialized || destroyed || IsAccount || !Session.CanMutate) return;
+            KajuPurchases ??= DeviceKajuPurchases.Create(this);
+            _ = KajuPurchases?.OpenAsync();
         }
         public static double Utc => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d;
         public bool Command(Func<RedesignEngine, bool> action)
@@ -114,9 +146,7 @@ namespace RocketRaja
             bool recovered = Session != null && (Session.Suspended ? Session.Resume(account?.ServerNow ?? Utc) : Session.RetrySave());
             if (recovered && initialOfflinePending)
             {
-                Session.Run(e => e.ResolveOffline(Utc));
-                recovered = Session.CanMutate;
-                if (recovered) initialOfflinePending = false;
+                recovered = FinishGuestStartup();
             }
             Changed?.Invoke();
             return recovered;
@@ -168,7 +198,11 @@ namespace RocketRaja
                 account?.Tick(Application.internetReachability != NetworkReachability.NotReachable);
                 account?.Block("Reconnect to resume your account.");
             }
-            else if (Session.Resume(account?.ServerNow ?? Utc)) initialOfflinePending = false;
+            else if (Session.Resume(account?.ServerNow ?? Utc))
+            {
+                if (initialOfflinePending) FinishGuestStartup();
+                else if (Session.Engine.State.deviceKajuWallet?.IsBound == true) _ = KajuPurchases?.OpenAsync();
+            }
             Changed?.Invoke();
         }
         public bool BeginNativeAdPresentation()
@@ -206,6 +240,7 @@ namespace RocketRaja
         void OnDestroy()
         {
             destroyed = true;
+            KajuPurchases?.Dispose();
             Session?.Suspend();
             if (account != null) { account.Changed -= AccountChanged; account.Block("Reconnect to resume your account."); }
         }

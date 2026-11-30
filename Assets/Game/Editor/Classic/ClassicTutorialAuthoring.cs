@@ -78,7 +78,7 @@ namespace RocketRaja.Editor
             t.helpStatus=Label("",Fill("Copy",info,10),"Replay guidance at your current progress. Skipping keeps all progress.",12);
             foreach(var entry in new[]{("TutorialResume","Continue guidance"),("TutorialReplay","Replay guidance"),("TutorialSkip","Skip tutorial")}) {
                 var r=New(entry.Item2,scroll.content);Height(r,48);var b=Button(r,entry.Item1,"","",entry.Item2,ivory);
-                b.GetComponent<ClassicControl>().htmlStyle=2;((Image)b.targetGraphic).sprite=ui.popupSecondary;
+                SkinTutorialButton(b, primary: entry.Item1 == "TutorialResume");
             }
             foreach(var c in helpRoot.GetComponentsInChildren<ClassicControl>(true)) {c.owner=ui;if(c.action=="LearnTip"){c.action="Close";var label=c.GetComponentInChildren<TMP_Text>();if(label)label.text="Back";}}
             var help=new ClassicView{route="TutorialHelp",root=helpRoot,window=window,group=helpRoot.GetComponent<CanvasGroup>(),scroll=scroll,preferredHeight=430};
@@ -89,6 +89,16 @@ namespace RocketRaja.Editor
             foreach(var text in bubble.GetComponentsInChildren<RedesignSavedText>(true))text.ForceMeshUpdate(true,true);
             EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
             return "Saved approved tutorial in Main; all dialogue, hand, help controls and material slots preauthored.";
+        }
+        static void SkinTutorialButton(Button button, bool primary)
+        {
+            var face = (Image)button.targetGraphic;
+            face.sprite = primary ? ui.popupPrimary : ui.popupSecondary;
+            face.type = Image.Type.Sliced;
+            face.pixelsPerUnitMultiplier = 4;
+            face.color = Color.white;
+            button.GetComponent<ClassicControl>().htmlStyle = primary ? 1 : 2;
+            button.GetComponentInChildren<TMP_Text>(true).color = primary ? Cream : Ink;
         }
         static TMP_FontAsset TutorialFont()
         {

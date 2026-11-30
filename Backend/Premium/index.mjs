@@ -1,7 +1,7 @@
 import { onRequest } from 'firebase-functions/v2/https';
 import { onMessagePublished } from 'firebase-functions/v2/pubsub';
 import { onInit } from 'firebase-functions/v2/core';
-import { defineString } from 'firebase-functions/params';
+import { defineBoolean, defineString } from 'firebase-functions/params';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getAppCheck } from 'firebase-admin/app-check';
@@ -21,6 +21,7 @@ const packageName=defineString('PREMIUM_ANDROID_PACKAGE');
 const appIds=defineString('PREMIUM_FIREBASE_APP_IDS_JSON');
 const packIds=defineString('PREMIUM_PACK_IDS_JSON');
 const refundTopic=defineString('PREMIUM_PLAY_NOTIFICATIONS_TOPIC');
+const guestCheckout=defineBoolean('PREMIUM_GUEST_CHECKOUT_ENABLED',{default:false});
 let handler,refunds;
 
 // No credentials, Firebase access or API requests occur during source discovery/import.
@@ -32,7 +33,7 @@ onInit(()=>{
   const authority=new PremiumAuthority({store,play:new GooglePlayVerifier(()=>publisher.getAccessToken()),packageName:config.packageName,packs:config.packs});
   const rates=new PremiumRateLimiter(store);
   refunds=new PremiumRefundNotifications(authority,new GoogleVoidedPurchaseVerifier(()=>publisher.getAccessToken()),config.packageName);
-  handler=createPremiumHandler({authority,allowedAppIds:config.allowedAppIds,
+  handler=createPremiumHandler({authority,allowedAppIds:config.allowedAppIds,guestCheckoutEnabled:guestCheckout.value(),
     verifyIdToken:(token,revocation)=>getAuth(app).verifyIdToken(token,revocation),
     verifyAppCheck:token=>getAppCheck(app).verifyToken(token),
     checkRate:(uid,route)=>rates.allow(uid,route)});

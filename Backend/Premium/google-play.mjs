@@ -10,6 +10,8 @@ export class GooglePlayVerifier {
     if (typeof token !== 'string' || !token) throw new PremiumError('verification-unavailable');
     const response = await this.request(url, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new PremiumError(response.status === 404 || response.status === 400 ? 'purchase-invalid' : 'verification-unavailable');
-    return response.json();
+    const verified = await response.json();
+    // The Play endpoint is scoped to the requested SKU. Its response may omit productId.
+    return { ...verified, productId: verified.productId ?? productId };
   }
 }

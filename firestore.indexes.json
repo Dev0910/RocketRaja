@@ -1,5 +1,14 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "leaderboardEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "exponent", "order": "DESCENDING" },
+        { "fieldPath": "mantissa", "order": "DESCENDING" }
+      ]
+    }
+  ],
   "fieldOverrides": [
     { "collectionGroup": "user", "fieldPath": "save", "indexes": [] },
     { "collectionGroup": "redesignUser", "fieldPath": "save", "indexes": [] }

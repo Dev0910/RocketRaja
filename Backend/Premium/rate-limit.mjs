@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 // One bounded document per account/route, shared by every function instance. This is
 // abuse throttling, not an entitlement rule; denied requests have no wallet effects.
 export class PremiumRateLimiter {
-  constructor(store,now=()=>Date.now(),limits={wallet:60,activate:10,fulfill:20,draw:60}) {
+  constructor(store,now=()=>Date.now(),limits={wallet:60,activate:10,fulfill:20,draw:60,'guest-wallet':60,'guest-fulfill':20}) {
     this.store=store;this.now=now;this.limits={...limits};
     if(Object.values(this.limits).some(n=>!Number.isSafeInteger(n)||n<1))throw Error('Invalid rate limits');
   }

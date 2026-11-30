@@ -16,7 +16,8 @@ namespace RocketRaja.Classic
             if(guidance)guidance.Refresh();
             Text("cash",Cash(s.cash));Text("shop-name",DisplayStoreName(s.storeName));
             Text("home-income",Cash(s.activeUntil[0]>s.now?e.NormalIncome()*e.PreviewSkill(0).power:e.NormalIncome()));Text("home-tap",Cash(e.TapPayout()));
-            if(!e.TutorialActive)Text("home-goal",HomeProductGoalCopy());
+            if(grandFinale && e.CanLightGrandFinale)Text("home-goal",ClassicGrandFinale.LightAction);
+            else if(!e.TutorialActive)Text("home-goal",HomeProductGoalCopy());
             Text("product-total","Automatic sales · "+Cash(e.NormalIncome())+"/s");Text("quantity",quantity==int.MaxValue?"Buy Max":"Buy ×"+quantity);Text("tap-quantity",tapQuantity==int.MaxValue?"Buy Max":"Buy ×"+tapQuantity);
             var tapQuote=e.LevelQuote(-1,LevelQuantity(-1));
             Text("tap-row-title","Salesmanship  ·  Level "+s.tapLevel);Text("tap-row-income",Cash(e.TapPayout())+" per tap");Text("tap-row-cost",s.tapLevel>=Catalog.MaxLevel?"Max level":Cash(tapQuote.cost)+"\nBuy ×"+Math.Max(1,tapQuote.quantity));Enable("BuyLevels","-1",can&&tapQuote.affordable);
@@ -69,7 +70,7 @@ namespace RocketRaja.Classic
                 cards[i].art.material=cards[i].frame.material=owned?null:undiscoveredMaterial;
             }
             Text("shop-status",s.HasDevelopmentShop?(s.developmentShop.status=="pending"?"Purchase pending — return to its pack to check the outcome.":s.developmentShop.status=="failed"?"Purchase could not be verified. No KK was granted.":s.developmentShop.status=="cancelled"?"Purchase cancelled. Nothing was charged.":s.developmentShop.status=="delivered"?"Development purchase delivered.":""):"");
-            if(!isolatedPreview)Text("shop-status","Kaju Katli packs are not available yet.");
+            if (!isolatedPreview) RefreshGooglePlayPacks();
             if(lastRevision!=s.commandRevision.digits)
             {
                 lastRevision=s.commandRevision.digits;var eligible=e.Data.Upgrades.Where(u=>e.Eligible(u.id)).OrderBy(u=>e.UpgradeCost(u.id)).ThenBy(u=>u.id,StringComparer.Ordinal).Take(10).ToArray();
@@ -129,6 +130,19 @@ namespace RocketRaja.Classic
             float overflow=scroll.content.rect.height-scroll.viewport.rect.height;
             if(overflow>0)scroll.verticalNormalizedPosition=1-UnityEngine.Mathf.Clamp01((scroll.content.rect.yMax-bounds.center.y-scroll.viewport.rect.height*.5f)/overflow);
             scroll.StopMovement();
+        }
+        void OpenHomeGoal()
+        {
+            if (CurrentTab != "Home" || CurrentDialog != "") return;
+            if (grandFinale && Engine.CanLightGrandFinale)
+            {
+                if (!Command(e => e.LightGrandFinale())) return;
+                if (festivalFeel) festivalFeel.Finale();
+                if (audioFeedback) audioFeedback.Feedback("reward");
+                return;
+            }
+            if (tutorial && tutorial.Active) tutorial.GoToGoal();
+            else OpenHomeProductGoal();
         }
         string SkillState(int i)=>!Engine.SkillOwned(i)?"LOCKED":Engine.State.activeUntil[i]>Engine.State.now?"ACTIVE":Engine.State.readyAt[i]>Engine.State.now?"COOLDOWN":"READY";
         static int NextMilestone(int level)=>EconomyBalance.NextMilestone(level);
@@ -202,7 +216,7 @@ namespace RocketRaja.Classic
                 case ClassicDailyLogin.Route:if(dailyLogin)dailyLogin.RefreshCalendar();break;
                 case ClassicRocketCourier.Route:if(rocketCourier)rocketCourier.RefreshOffer();break;
                 case "Statistics":Text("stats-run","Earned this run: "+Cash(s.eligibleEarnings)+"\nNormal sales: "+Cash(e.NormalIncome())+" /s\nManual taps: "+Count(s.manualTaps)+"\nTap payout: "+Cash(e.TapPayout())+"\nOwned upgrades: "+s.upgrades.Count+" / 1,000");Text("stats-lifetime","Prestiges: "+Count(s.completedPrestiges)+"\nDiscovered upgrades: "+s.UniqueCount+" / 1,000\nTalent cards: "+s.cardLevels.Count(n=>!n.IsZero)+" / 28\nLifetime earnings: "+Cash(s.lifetimeEarnings));break;
-                case "Purchase":var packData=e.Data.Packs[pack];Text("purchase-name",packData.name);Text("purchase-amount",packData.kajuKatli+" Kaju Katli");Text("purchase-price","₹"+packData.designInr+" · example price");break;
+                case "Purchase": RefreshKajuPack(); break;
                 case "BuyAll":Text("batch-copy",batch==null?"No quote available":batch.Ids.Count+" upgrades · "+Cash(batch.Cost)+"\n"+string.Join("\n",batch.Ids.Select(id=>e.Data.Upgrades.First(u=>u.id==id).name)));Enable("ConfirmBatch","",batch!=null&&e.CanCommitBuyAll(batch));break;
             }
         }

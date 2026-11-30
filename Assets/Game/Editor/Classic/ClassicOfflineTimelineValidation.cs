@@ -20,6 +20,7 @@ namespace RocketRaja.Editor
     {
         const string Key = "Classic.OfflineTimelineValidation";
         const string Folder = "Logs/OfflineStorageDial";
+        const string Artwork = "Assets/Game/ClassicUI/Offline/";
         static readonly List<string> report = new List<string>();
         static readonly List<string> errors = new List<string>();
         public static string Status { get; private set; } = "Not run";
@@ -134,6 +135,19 @@ namespace RocketRaja.Editor
                     "Live receipt measures two stored hours against the eight-hour cap");
                 var identities = ui.GetComponentsInChildren<Component>(true).Select(c => c.GetInstanceID()).OrderBy(i => i).ToArray();
                 Check(identities.Length == SessionState.GetInt(Key + ".SavedComponents", -1), "Every production UI component already exists in the saved Edit Mode hierarchy");
+                var dialTrack = view.timeFill.transform.parent.Find("Gold dial track").GetComponent<Image>();
+                Check(AssetDatabase.GetAssetPath(view.keeperPortrait.sprite) == Artwork + "keeper-ledger.png" &&
+                    AssetDatabase.GetAssetPath(view.coinArt.sprite) == Artwork + "saved-coins.png" &&
+                    AssetDatabase.GetAssetPath(view.doubledCoins) == Artwork + "doubled-coins.png",
+                    "The live popup uses the authored shopkeeper and both coin illustrations");
+                Check(AssetDatabase.GetAssetPath(dialTrack.sprite) == Artwork + "storage-dial-track.png" &&
+                    AssetDatabase.GetAssetPath(view.timeFill.sprite) == Artwork + "storage-dial-fill.png" &&
+                    dialTrack.rectTransform.rect.size == view.timeFill.rectTransform.rect.size &&
+                    view.timeFill.type == Image.Type.Filled && view.timeFill.fillMethod == Image.FillMethod.Radial360 &&
+                    view.timeFill.fillOrigin == (int)Image.Origin360.Top && view.timeFill.fillClockwise,
+                    "The vintage dial aligns its track and clockwise radial fill");
+                Check(view.keeperPortrait.overrideSprite == view.keeperPortrait.sprite,
+                    "Welcome motion keeps the authored portrait visible");
                 await Capture("01-ad-unavailable-390x844");
                 Check(Math.Abs(view.timeFill.fillAmount - .25) < .001 && view.stored.text == "2h / 8h", "The live dial shows the stored fraction");
                 Check(!view.watch.interactable, "The ad action is disabled without a provider");
@@ -194,6 +208,8 @@ namespace RocketRaja.Editor
                     var proceed = popup.window.GetComponentsInChildren<ClassicControl>().Single(c => c.action == "Offline");
                     Check(((RectTransform)proceed.transform).rect.height >= 48 && popup.scroll.viewport.rect.height > 120, "Fixed actions and scrollable content at " + size);
                 }
+                Check(view.timeFill.fillAmount == 1 && view.stored.text == "8h / 8h" && view.storageState.text == "Storage full",
+                    "The standard full dial shows eight hours and a complete ring");
                 var safe = (RectTransform)ui.transform.Find("SafeArea");
                 var safeAdapter = safe.GetComponent<ImportedSafeArea>(); safeAdapter.enabled = false;
                 safe.anchorMin = new Vector2(0, 34f / 844); safe.anchorMax = new Vector2(1, 1 - 44f / 844);

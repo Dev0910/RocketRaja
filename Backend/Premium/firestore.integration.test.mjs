@@ -21,7 +21,7 @@ before(()=>{
  authority=new PremiumAuthority({store:new FirestoreLedgerStore(db),play,packageName,packs,now:()=>100000,random:()=>0});
 });
 beforeEach(async()=>{
- for(const collection of ['premiumWallets','premiumReceipts','premiumDraws','premiumProfiles','premiumRateLimits','premiumRevocations'])await db.recursiveDelete(db.collection(collection));
+ for(const collection of ['premiumWallets','premiumDeviceWallets','premiumReceipts','premiumDraws','premiumProfiles','premiumRateLimits','premiumRevocations'])await db.recursiveDelete(db.collection(collection));
  await db.doc('redesignUser/'+uid).set({owner:actor.owner,generation:2,handoff:'',heartbeatAt:Timestamp.fromMillis(99900),save:{json:JSON.stringify({schema:3,economy:'2.0.0',completedPrestiges:{digits:'1'},guestWallet:{profileId,giftDrawCardId:'',giftDrawOperationId:''},premium:{uid,profileId,pendingOperationId:'1'.repeat(32),pendingExpectedRevision:'1'}})}});
  await db.doc('premiumWallets/'+uid).set({schema:1,revision:'0',grants:'0',spent:'0',revoked:'0',cards:Array(28).fill('0'),profileId,giftRegistered:false,importedGiftCardId:'',importedGiftOperationId:''});
  await db.doc('premiumProfiles/'+profileId).set({uid,profileId});
@@ -76,4 +76,14 @@ test('Admin pre-delivery revocation prevents a late receipt from creating a gran
  await authority.revokeVerified(packageName,receipt.purchaseToken,'verified-before-delivery');
  await assert.rejects(authority.fulfill(actor,receipt),{code:'purchase-invalid'});
  assert.equal((await authority.wallet(actor)).balance,'0');
+});
+test('Admin transactions retain one device grant and refund across a new authority instance',async()=>{
+ const results=await Promise.all(Array.from({length:5},()=>authority.fulfill(actor,receipt,true)));
+ assert.ok(results.every(x=>x.revision==='1'&&x.granted==='1000'));
+ const reopened=new PremiumAuthority({store:new FirestoreLedgerStore(db),play,packageName,packs,now:()=>100000});
+ assert.deepEqual(await reopened.guestWallet(actor),{uid,revision:'1',grants:'1000',revoked:'0'});
+ await Promise.all([authority.revokeVerified(packageName,receipt.purchaseToken,'device-event-a'),reopened.revokeVerified(packageName,receipt.purchaseToken,'device-event-b')]);
+ assert.deepEqual(await reopened.guestWallet(actor),{uid,revision:'2',grants:'1000',revoked:'1000'});
+ assert.equal((await reopened.fulfill(actor,receipt,true)).revoked,true);
+ assert.equal((await reopened.wallet(actor)).revision,'0');
 });

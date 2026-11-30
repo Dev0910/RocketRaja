@@ -126,7 +126,7 @@ namespace RocketRaja.Classic
             Text("skill-duration",selected.duration>0?TimeLabel(selected.duration):"Instant");Text("skill-cooldown",TimeLabel(selected.cooldown));
             bool validName=GameState.TryStoreName(nameInput.text,out _);
             Enable("Rename","",driver.Session.CanMutate&&validName);
-            if(texts.TryGetValue("naming-error",out var error)){error.transform.parent.gameObject.SetActive(CurrentDialog=="Naming"&&!validName);error.text=validName?"":NameValidationMessage(nameInput.text);}
+            if(texts.TryGetValue("naming-error",out var error)){bool showError=CurrentDialog=="Naming"&&!validName&&nameInput.text.Length>0;error.transform.parent.gameObject.SetActive(showError);error.text=showError?NameValidationMessage(nameInput.text):"";}
             foreach(var c in controls.Where(c=>c.action=="Setting"&&c.htmlStyle>0))
                 if(c.GetComponent<Button>().targetGraphic is Image image)
                 {

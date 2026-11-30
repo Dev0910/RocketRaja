@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1512" height="702" viewBox="0 0 1512 702" role="img" aria-labelledby="title desc">
+  <title id="title">Rocket Raja leaderboard wireframe</title>
+  <desc id="desc">Four portrait layouts showing the Statistics entry, opt-in with a named stall, active rankings, and an offline state.</desc>
+  <style>
+    text { font-family: "Segoe UI", sans-serif; fill: #182630 }
+    .heading { font-size: 23px; font-weight: 700 }
+    .caption { font-size: 16px; font-weight: 650 }
+    .body { font-size: 15px }
+    .small { font-size: 13px; fill: #445761 }
+    .strong { font-weight: 700 }
+    .right { text-anchor: end }
+    .center { text-anchor: middle }
+    .screen { fill: #fbfaf7; stroke: #879298; stroke-width: 1.5 }
+    .card { fill: #fff; stroke: #bcc8cc; stroke-width: 1 }
+    .active { fill: #173846 }
+    .on-active { fill: #fff }
+    .highlight { fill: #e4eef0; stroke: #9ab8c1 }
+    .line { stroke: #d5dee0 }
+  </style>
+  <rect width="1512" height="702" fill="#edf1f2"/>
+  <text class="caption" x="20" y="31">Statistics entry</text>
+  <text class="caption" x="396" y="31">Join with your stall name</text>
+  <text class="caption" x="772" y="31">Rankings · compact layout</text>
+  <text class="caption" x="1148" y="31">Offline · compact layout</text>
+
+  <g transform="translate(12 46)">
+    <rect class="screen" width="360" height="640" rx="20"/>
+    <text class="heading" x="20" y="47">Statistics</text>
+    <rect class="card" x="295" y="15" width="48" height="48" rx="10"/>
+    <text class="heading center" x="319" y="47">×</text>
+    <text class="caption" x="20" y="104">This run</text>
+    <rect class="card" x="18" y="119" width="324" height="105" rx="12"/>
+    <text class="body" x="32" y="155">Earned this run</text><text class="body right strong" x="326" y="155">₹1.26M</text>
+    <path class="line" d="M32 170H326"/>
+    <text class="body" x="32" y="197">Normal sales</text><text class="body right" x="326" y="197">₹18.36K / s</text>
+    <text class="caption" x="20" y="266">Lifetime</text>
+    <rect class="card" x="18" y="280" width="324" height="105" rx="12"/>
+    <text class="body" x="32" y="316">Prestiges</text><text class="body right" x="326" y="316">7</text>
+    <path class="line" d="M32 333H326"/>
+    <text class="body" x="32" y="361">Lifetime earnings</text><text class="body right strong" x="326" y="361">₹54.26M</text>
+    <rect class="active" x="18" y="404" width="324" height="53" rx="12"/>
+    <text class="caption on-active" x="32" y="436">Leaderboards</text>
+    <text class="caption on-active right" x="324" y="436">›</text>
+  </g>
+
+  <g transform="translate(388 46)">
+    <rect class="screen" width="360" height="640" rx="20"/>
+    <text class="heading" x="20" y="47">Leaderboards</text>
+    <rect class="card" x="295" y="15" width="48" height="48" rx="10"/>
+    <text class="heading center" x="319" y="47">×</text>
+    <text class="caption" x="20" y="112">Join the rankings</text>
+    <text class="body" x="20" y="143">Your stall name and earnings will appear</text>
+    <text class="body" x="20" y="165">on the leaderboard when you join.</text>
+    <rect class="card" x="18" y="202" width="324" height="99" rx="12"/>
+    <text class="small" x="32" y="229">Your stall name</text>
+    <text class="caption" x="32" y="261">Festival Lane</text>
+    <text class="small" x="20" y="332">Offline earnings count when synced.</text>
+    <text class="small" x="20" y="355">Your existing earnings count toward All-Time.</text>
+    <rect class="active" x="18" y="399" width="324" height="51" rx="12"/>
+    <text class="caption center on-active" x="180" y="430">Join leaderboards</text>
+    <rect class="card" x="18" y="460" width="324" height="49" rx="12"/>
+    <text class="body center" x="180" y="490">Back to Statistics</text>
+  </g>
+
+  <g transform="translate(764 46)">
+    <rect class="screen" width="360" height="540" rx="20"/>
+    <text class="heading" x="20" y="44">Leaderboards</text>
+    <rect class="card" x="295" y="12" width="48" height="48" rx="10"/>
+    <text class="heading center" x="319" y="44">×</text>
+    <rect class="active" x="18" y="69" width="104" height="48" rx="9"/>
+    <rect class="card" x="128" y="69" width="104" height="48" rx="9"/>
+    <rect class="card" x="238" y="69" width="104" height="48" rx="9"/>
+    <text class="body strong center on-active" x="70" y="98">Weekly</text>
+    <text class="body center" x="180" y="98">Monthly</text>
+    <text class="body center" x="290" y="98">All-Time</text>
+    <text class="small" x="20" y="140">Ends Mon, 30 Nov · 12:00 AM IST</text>
+    <text class="small" x="20" y="161">Offline earnings count when synced.</text>
+    <rect class="highlight" x="18" y="174" width="324" height="60" rx="10"/>
+    <text class="small strong" x="32" y="198">Your rank · #86</text>
+    <text class="body strong" x="32" y="220">Festival Lane</text>
+    <text class="body strong right" x="327" y="220">₹8.46M</text>
+    <rect class="card" x="18" y="244" width="324" height="163" rx="10"/>
+    <text class="small" x="32" y="267">Rank</text><text class="small" x="86" y="267">Stall</text>
+    <text class="small right" x="327" y="267">Earnings</text>
+    <path class="line" d="M30 278H329M30 318H329M30 358H329"/>
+    <text class="body strong" x="32" y="304">1</text><text class="body" x="86" y="304">Spark Bazaar</text><text class="body right strong" x="327" y="304">₹285.7M</text>
+    <text class="body strong" x="32" y="344">2</text><text class="body" x="86" y="344">Marigold Market</text><text class="body right strong" x="327" y="344">₹210.4M</text>
+    <text class="body strong" x="32" y="384">2</text><text class="body" x="86" y="384">Rangoli Corner</text><text class="body right strong" x="327" y="384">₹210.4M</text>
+    <rect x="337" y="277" width="3" height="55" rx="1.5" fill="#879298"/>
+    <text class="small" x="20" y="433">Your weekly best</text><text class="body right strong" x="339" y="433">₹10.91M</text>
+    <text class="small" x="20" y="455">Last week’s leader</text><text class="small right" x="339" y="455">Lantern House · ₹231.6M</text>
+    <rect class="card" x="18" y="473" width="324" height="48" rx="10"/>
+    <text class="body center" x="180" y="502">Leave leaderboards</text>
+  </g>
+
+  <g transform="translate(1140 46)">
+    <rect class="screen" width="360" height="540" rx="20"/>
+    <text class="heading" x="20" y="44">Leaderboards</text>
+    <rect class="card" x="295" y="12" width="48" height="48" rx="10"/>
+    <text class="heading center" x="319" y="44">×</text>
+    <rect class="card" x="18" y="69" width="104" height="48" rx="9"/>
+    <rect class="active" x="128" y="69" width="104" height="48" rx="9"/>
+    <rect class="card" x="238" y="69" width="104" height="48" rx="9"/>
+    <text class="body center" x="70" y="98">Weekly</text>
+    <text class="body strong center on-active" x="180" y="98">Monthly</text>
+    <text class="body center" x="290" y="98">All-Time</text>
+    <rect class="card" x="18" y="152" width="324" height="166" rx="12"/>
+    <text class="caption" x="32" y="184">You’re offline</text>
+    <text class="body" x="32" y="211">Your stall can keep earning.</text>
+    <text class="body" x="32" y="233">Scores update when you reconnect.</text>
+    <rect class="active" x="32" y="252" width="296" height="48" rx="9"/>
+    <text class="caption on-active center" x="180" y="282">Retry</text>
+  </g>
+</svg>

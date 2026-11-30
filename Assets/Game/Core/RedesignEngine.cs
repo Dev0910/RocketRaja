@@ -475,7 +475,7 @@ namespace RocketRaja.Core
             }
             int card = quote.selectedCard;
             return Commit(s => {
-                if (quote.UseCredit) s.freeCredits -= (Natural)1; else s.kajuKatli -= (Natural)100;
+                if (quote.UseCredit) s.freeCredits -= (Natural)1; else SpendKajuKatli(s, 100);
                 if (!quote.UseCredit && s.secondPrestigeGift && s.HasGuestProvenance && !s.HasDevelopmentShop && !s.shopGiftSpent) { s.guestWallet.giftDrawCardId = Data.Cards[card].id; s.guestWallet.giftDrawOperationId = quote.OperationId; }
                 RecordSingleTalentDraw(s, card, quote.OperationId, quote.UseCredit ? "credit" : "kk");
                 return true;

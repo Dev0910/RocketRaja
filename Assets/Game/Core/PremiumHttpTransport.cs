@@ -68,5 +68,9 @@ namespace RocketRaja.Core
         });
         public async Task<VerifiedPackGrant> FulfillAsync(PremiumIdentity identity, string productId, string purchaseToken) =>
             (await Send<PremiumPackReply>(identity, "fulfill", new FulfillRequest { productId = productId, purchaseToken = purchaseToken })).ToGrant();
+        public Task<DeviceKajuSnapshot> GuestWalletAsync(PremiumIdentity identity) =>
+            Send<DeviceKajuSnapshot>(identity, "guest-wallet", new EmptyRequest());
+        public async Task<VerifiedPackGrant> FulfillGuestAsync(PremiumIdentity identity, string productId, string purchaseToken) =>
+            (await Send<PremiumPackReply>(identity, "guest-fulfill", new FulfillRequest { productId = productId, purchaseToken = purchaseToken })).ToGrant();
     }
 }

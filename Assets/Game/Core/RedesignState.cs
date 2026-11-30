@@ -61,11 +61,13 @@ namespace RocketRaja.Core
         // Optional on older saves. Best minimum level held by all eight products together.
         public int bestProductCollectionLevel;
         public bool secondPrestigeGift, music, sound, reducedMotion, storeNamePromptHandled;
+        public bool finaleIntroSeen, grandFinaleLit;
         public bool requiresDrawReconciliation;
         // Schema 2 is local-only. Enabling an authoritative wallet upgrades to schema 3,
         // so older clients cannot interpret server currency as spendable local currency.
         public GuestWalletProvenance guestWallet;
         public PremiumWalletCache premium;
+        public DeviceKajuWallet deviceKajuWallet;
         public DevelopmentShopState developmentShop;
         public string storeName, pinnedUpgradeId;
         public int decorationStage, tapLevel;
@@ -118,6 +120,7 @@ namespace RocketRaja.Core
             s.activeUntil = (double[])activeUntil.Clone(); s.readyAt = (double[])readyAt.Clone(); s.nextHandsAt = (double[])nextHandsAt.Clone();
             s.reveal = reveal.Copy(); s.offline = offline.Copy();
             s.guestWallet = guestWallet?.Copy(); s.premium = premium?.Copy();
+            s.deviceKajuWallet = deviceKajuWallet?.Copy();
             s.developmentShop = developmentShop?.Copy();
             s.tutorial = tutorial?.Copy();
             return s;
@@ -127,7 +130,7 @@ namespace RocketRaja.Core
             bool Time(double v) => !double.IsNaN(v) && !double.IsInfinity(v) && v >= 0 && v < 1e12;
             bool Times(double[] values) => values != null && values.Length == 3 && values.All(Time);
             bool Ids(List<string> ids) => ids != null && ids.Count <= 1000 && ids.Distinct(StringComparer.Ordinal).Count() == ids.Count && ids.All(id => data.TryUpgrade(id, out _));
-            if (schema != 2 && schema != 3 || economy != RedesignCatalog.EconomyVersion || contentVersion != RedesignCatalog.ContentVersion || string.IsNullOrEmpty(runId) || runId.Length > 64 ||
+            if (schema < 2 || schema > DeviceKajuWallet.SaveSchema || economy != RedesignCatalog.EconomyVersion || contentVersion != RedesignCatalog.ContentVersion || string.IsNullOrEmpty(runId) || runId.Length > 64 ||
                 !revision.Valid || !commandRevision.Valid || commandRevision.CompareTo(revision) > 0 || !fame.Valid || !completedPrestiges.Valid || !kajuKatli.Valid || !freeCredits.Valid || !manualTaps.Valid ||
                 cardLevels == null || cardLevels.Length != 28 || !cardLevels.All(x => x.Valid) ||
                 !Ids(everPurchased) || !Ids(upgrades) || !new HashSet<string>(everPurchased, StringComparer.Ordinal).IsSupersetOf(upgrades) ||
@@ -138,18 +141,21 @@ namespace RocketRaja.Core
                 storeName == null || storeName.Length > 128 || pinnedUpgradeId == null || pinnedUpgradeId != "" && !data.TryUpgrade(pinnedUpgradeId, out _) ||
                 decorationStage < 0 || decorationStage > 5 || reveal == null || offline == null) return false;
             if (!string.IsNullOrEmpty(migrationSourceDigest) && (migrationSourceDigest.Length != 64 || !migrationSourceDigest.All(Uri.IsHexDigit))) return false;
+            if (grandFinaleLit && completedPrestiges.Value < RedesignEngine.FinaleDistrictPrestiges) return false;
             if (!Time(bazaarPatronUntil) || bazaarPatronGrants < 0 || rocketCourierGrants < 0 ||
                 bazaarPatronUntil > 0 && bazaarPatronGrants == 0 || !RedesignAchievements.ValidClaims(this)) return false;
             if (!RedesignEngine.ValidDailyAdDay(dailyParcelDay) || !RedesignEngine.ValidDailyAdDay(dailyTalentDay)) return false;
             if (!Time(dailyLoginCashUntil) || !RedesignEngine.ValidDailyLogin(this)) return false;
             if (tutorial != null && !tutorial.Valid(data)) return false;
             if (shopGiftSpent && (!secondPrestigeGift || !HasGuestProvenance || guestWallet.giftDrawCardId != "")) return false;
-            if (HasDevelopmentShop && (HasPremium || !developmentShop.Valid(data))) return false;
+            if (HasDevelopmentShop && (schema != 2 || !developmentShop.Valid(data))) return false;
             if (guestWallet != null && (HasGuestProvenance || !string.IsNullOrEmpty(guestWallet.giftDrawCardId) || !string.IsNullOrEmpty(guestWallet.giftDrawOperationId)) &&
                 (!guestWallet.Valid(data) || guestWallet.giftDrawCardId != "" && (!secondPrestigeGift || !data.TryCard(guestWallet.giftDrawCardId, out int giftCard) || cardLevels[giftCard].IsZero))) return false;
             // JsonUtility expands null inline classes into empty objects. Schema, rather than
             // object nullness, is the authority boundary; an unbound local object contains no data.
-            if (schema == 2 && premium != null && !premium.IsUnbound || schema == 3 && (premium == null || !premium.Valid(this))) return false;
+            if (HasPremium ? premium == null || !premium.Valid(this) : premium != null && !premium.IsUnbound) return false;
+            if (deviceKajuWallet != null && !deviceKajuWallet.IsUnbound &&
+                (schema != DeviceKajuWallet.SaveSchema || developmentFixture || !deviceKajuWallet.Valid(kajuKatli))) return false;
             if (fame.CompareTo(completedPrestiges) < 0 || completedPrestiges.IsZero && !fame.IsZero ||
                 secondPrestigeGift != (completedPrestiges.Value >= 2) || !ProgressionNumbers.ValidRunTarget(target, completedPrestiges, fame)) return false;
             if (!reveal.before.Valid || !reveal.after.Valid || reveal.operationId == null || reveal.cardId == null || reveal.payment == null) return false;

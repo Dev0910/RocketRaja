@@ -68,7 +68,8 @@ namespace RocketRaja.Classic
                 if(!nextDisplay)nextDisplay=ui.panels[0].root.transform.Find("Next display") as RectTransform;
                 if(nextDisplay)
                 {
-                    float homeHeight=-nextDisplay.offsetMax.y+nextDisplay.rect.height+compactIncomeBottom+compactIncomeHeight+homeGap;
+                    float other=height<600?compactIncomeBottom+compactIncomeHeight:88+77;
+                    float homeHeight=-nextDisplay.offsetMax.y+nextDisplay.rect.height+other+homeGap;
                     worldHeight=Mathf.Min(worldHeight,Mathf.Max(160,height-panels.offsetMin.y-homeHeight));
                     edge=1-worldHeight/height;
                 }

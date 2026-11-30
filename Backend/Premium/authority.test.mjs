@@ -290,17 +290,17 @@ test('balances above the safe JavaScript integer range stay exact',()=>{
 });
 test('Google verifier encodes token and keeps server credential in authorization header',async()=>{
  let seen;const verifier=new GooglePlayVerifier(async()=>'synthetic-access-token',async(url,options)=>{seen={url,options};return {ok:true,json:async()=>({purchaseState:0})};});
- await verifier.verify(packageName,'sku','token/+?');assert.ok(seen.url.endsWith('token%2F%2B%3F'));assert.equal(seen.options.headers.Authorization,'Bearer synthetic-access-token');assert.ok(!seen.url.includes('synthetic-access-token'));
+ assert.equal((await verifier.verify(packageName,'sku','token/+?')).productId,'sku');assert.ok(seen.url.endsWith('token%2F%2B%3F'));assert.equal(seen.options.headers.Authorization,'Bearer synthetic-access-token');assert.ok(!seen.url.includes('synthetic-access-token'));
 });
 test('Google verifier classifies invalid receipts and unavailable service without exposing response bodies',async()=>{
  for(const [status,code]of [[404,'purchase-invalid'],[403,'verification-unavailable'],[503,'verification-unavailable']]){
   const verifier=new GooglePlayVerifier(async()=>'synthetic',async()=>({ok:false,status}));await assert.rejects(verifier.verify(packageName,'sku','token'),{code});
  }
 });
-function httpFixture(){
+function httpFixture(guestCheckoutEnabled = false){
  const f=fixture();const authenticated={uid,firebase:{sign_in_provider:'google.com'}};
  let appId='synthetic-app',limit=true,calls=0;
- const handler=createPremiumHandler({authority:f.authority,verifyIdToken:async(token,revocation)=>{assert.equal(token,'synthetic-auth');assert.equal(revocation,true);calls++;return authenticated;},verifyAppCheck:async token=>{assert.equal(token,'synthetic-app-token');return {appId};},checkRate:async()=>limit,allowedAppIds:['synthetic-app']});
+ const handler=createPremiumHandler({authority:f.authority,verifyIdToken:async(token,revocation)=>{assert.equal(token,'synthetic-auth');assert.equal(revocation,true);calls++;return authenticated;},verifyAppCheck:async token=>{assert.equal(token,'synthetic-app-token');return {appId};},checkRate:async()=>limit,allowedAppIds:['synthetic-app'],guestCheckoutEnabled});
  async function send(route,body={},headers={Authorization:'Bearer synthetic-auth','X-Firebase-AppCheck':'synthetic-app-token'},method='POST'){
   const output={code:0,body:null,headers:{}};const response={set:(k,v)=>output.headers[k]=v,status:code=>{output.code=code;return response;},json:body=>{output.body=body;return output;}};
   await handler({method,path:'/premium/'+route,body,get:k=>headers[k]},response);return output;
@@ -325,4 +325,55 @@ test('HTTPS handler enforces rate limit and does not expose verifier internals',
  const f=httpFixture();f.limit(false);assert.equal((await f.send('wallet')).code,429);f.limit(true);
  f.play.verify=()=>{throw Error('private verification credentials must never appear in a response');};
  const result=await f.send('fulfill',request);assert.equal(result.code,503);assert.deepEqual(result.body,{error:'service-unavailable'});
+});
+test('device checkout is disabled by default and restricts enabled routes to attested anonymous identity',async()=>{
+ const disabled=httpFixture(); disabled.authenticated.firebase.sign_in_provider='anonymous';
+ assert.equal((await disabled.send('guest-wallet')).code,503);
+ assert.equal((await disabled.send('guest-fulfill',request)).code,503);
+ assert.equal(disabled.calls(),0);
+ const f=httpFixture(true);
+ assert.equal((await f.send('guest-wallet')).code,401);
+ f.authenticated.firebase.sign_in_provider='anonymous';
+ assert.equal((await f.send('wallet')).code,401);
+ f.app('wrong');assert.equal((await f.send('guest-wallet')).code,401);
+ f.app('synthetic-app');assert.deepEqual((await f.send('guest-wallet')).body,{uid,revision:'0',grants:'0',revoked:'0'});
+ assert.equal((await f.send('guest-fulfill',{...request,uid:'forged'})).code,400);
+ f.limit(false);assert.equal((await f.send('guest-fulfill',request)).code,429);
+});
+test('all guest SKUs grant exactly once without cloud progress or sharing account wallets',async()=>{
+ const f=httpFixture(true); f.authenticated.firebase.sign_in_provider='anonymous';
+ f.store.records.delete('redesignUser/'+uid);
+ for(const pack of packs){
+  const order={productId:pack.id,purchaseToken:'guest-'+pack.id};
+  const replies=await Promise.all([f.send('guest-fulfill',order),f.send('guest-fulfill',order)]);
+  assert.ok(replies.every(r=>r.code===200&&r.body.granted===String(pack.kajuKatli)));
+  assert.deepEqual(replies[0].body,replies[1].body);
+ }
+ assert.deepEqual((await f.send('guest-wallet')).body,{uid,revision:'4',grants:'48000',revoked:'0'});
+ assert.equal((await f.authority.wallet(actor)).balance,'0');
+ const order={productId:packs[0].id,purchaseToken:'guest-'+packs[0].id};
+ await assert.rejects(f.authority.fulfill(actor,order),{code:'purchase-owner-mismatch'});
+ f.authenticated.uid='other-install';
+ assert.equal((await f.send('guest-fulfill',order)).code,409);
+ assert.equal((await f.send('guest-wallet')).body.grants,'0');
+});
+test('cancelled, deferred and already consumed unrecorded device orders never grant',async()=>{
+ const f=httpFixture(true); f.authenticated.firebase.sign_in_provider='anonymous';
+ for(const state of [1,2]){
+  f.verified.purchaseState=state; const result=await f.send('guest-fulfill',request);
+  assert.equal(result.code,state===1?400:409);
+ }
+ f.verified.purchaseState=0;f.verified.consumptionState=1;
+ assert.equal((await f.send('guest-fulfill',request)).code,400);
+ assert.equal((await f.send('guest-wallet')).body.grants,'0');
+});
+test('a verified refund revokes device grants exactly once and keeps their durable history',async()=>{
+ const f=httpFixture(true); f.authenticated.firebase.sign_in_provider='anonymous';
+ assert.equal((await f.send('guest-fulfill',request)).code,200);
+ const worker=new PremiumRefundNotifications(f.authority,{isVoided:async()=>true},packageName);
+ const notice={packageName,voidedPurchaseNotification:{productType:2,refundType:1,purchaseToken:request.purchaseToken}};
+ await worker.handle(notice,'refund-guest');await worker.handle(notice,'refund-guest-repeat');
+ assert.deepEqual((await f.send('guest-wallet')).body,{uid,revision:'2',grants:'1000',revoked:'1000'});
+ assert.equal((await f.send('guest-fulfill',request)).body.revoked,true);
+ assert.equal((await f.authority.wallet(actor)).revision,'0');
 });

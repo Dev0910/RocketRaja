@@ -1,5 +1,22 @@
 # Classic UI / current functionality — candidate 1
 
+## Leaderboards — 28 November 2026
+
+The user approved the screen wireframe, the revised painted reference with the existing popup border, and the editable Classic HTML. The leaderboard and Home shortcut are implemented in the saved Unity Main scene. [Wireframe v1](../../Wireframes/Leaderboards/wireframe-v1.png) · [Painted reference v2](../../Reference%20Images/Leaderboards/painted-reference-v2.png)
+
+| Element or state | Approved intent | Unity or backend evidence | HTML candidate |
+| --- | --- | --- | --- |
+| Home shortcut | The user requested a button on the main screen for direct access. | Classic modal routing and the existing painted stats artwork | Ranks appears in the top-right of Home, opens the leaderboard in one action, and restores focus on close. |
+| Statistics entry | Leaderboards appears immediately below lifetime earnings | Classic modal history and `RedesignState.lifetimeEarnings` | Inserts one action below the existing lifetime ledger. The ledger keeps its other statistics and uses the same lifetime total as All-Time. |
+| Naming and opt-in | Show the stall name before publishing it | `RedesignEngine.SetStoreName`, Classic Naming and the reviewed join contract | Reuses Naming for an unnamed stall and returns to opt-in. A separate confirmation enrolls the browser fixture. |
+| Periods and standings | Weekly, Monthly and All-Time rank by earnings. Personal rank stays pinned above the top 50. | `LeaderboardService.read` supplies the sorted rows, own rank, bests and previous leaders. | Uses the approved compact layout. Weekly displays the tied second place. Timed boards show dates and records. |
+| Requests and leave | Loading, empty, offline, stale, error and confirmed leave | `LeaderboardService.join`, `read` and `leave` own server transactions and results. | Explicit in-memory cases and retry outcomes. The Classic stack retains the underlying view while confirming leave. |
+| Popup frame and controls | Same narrow cobalt-and-gold frame as the game | `Assets/Game/ClassicUI/HTMLSync/frame.png` is the sliced sprite used in Main. | Reuses the byte-identical shared frame already in Classic. Titles and values remain editable, and touch targets stay at least 48 logical pixels. |
+
+Open **Ranks** on Home or Player → Stats → Leaderboards to review opt-in. The rankings fixture shows a joined stall. The query values `leaderboard=empty|loading|offline|stale|error` select additional states. Use `leaderboardName=unnamed` for Naming and `leaderboardResult=offline|error` to simulate a failed request. The leaderboard sample is disposable page memory. The backend and the native leaderboard presenter remain separate from the browser review. [Home fixture](index.html?screen=Home&leaderboardName=Festival%20Lane) · [Rankings fixture](index.html?screen=Leaderboards&leaderboard=rankings&leaderboardName=Festival%20Lane) · [API contract](../../../Backend/Leaderboards/README.md)
+
+Verified the 56 × 48 logical-pixel Home shortcut at five sizes, including keyboard opening, focus return and clearance from the calendar, cash, shelves and stall tap surface. The browser checks also cover a failed name, explicit enrollment, held personal rank, compact table scrolling, retry and leave. The browser checks are reproducible with `Tools/ClassicUiPreview/LeaderboardChecks.cjs`. [Compact Home](renders/leaderboards/home-360x540.png) · [Compact rankings](renders/leaderboards/weekly-360x540.png) · [Opt-in](renders/leaderboards/join-390x844.png) · [Offline](renders/leaderboards/offline-360x540.png)
+
 ## Daily Login — 27 November 2026
 
 The user approved the painted design, reviewed the HTML, and explicitly requested Unity implementation. The Classic preview uses the approved 3–3–1 calendar, Sunday’s full-width Talent tile and the four-hour Saturday reward. [Wireframe v4](../../Wireframes/Daily%20Login/wireframe-v4.svg) · [Painted reference v3](../../Reference%20Images/Daily%20Login/painted-reference-v3.png) · [Calendar rules](../../Wireframes/Daily%20Login/NOTES.md)

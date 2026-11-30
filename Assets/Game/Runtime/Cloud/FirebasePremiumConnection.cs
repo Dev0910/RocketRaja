@@ -15,10 +15,17 @@ namespace RocketRaja.Cloud
     {
         readonly Uri endpoint;
         readonly Func<PremiumIdentity> current;
+        readonly Func<FirebaseUser> currentUser;
+        readonly Func<FirebaseAppCheck> appCheck;
+        readonly bool guest;
         public bool Configured => endpoint != null;
-        public FirebasePremiumConnection(string endpointUrl, Func<PremiumIdentity> current)
+        public FirebasePremiumConnection(string endpointUrl, Func<PremiumIdentity> current,
+            Func<FirebaseUser> currentUser = null, Func<FirebaseAppCheck> appCheck = null, bool guest = false)
         {
             this.current = current ?? throw new ArgumentNullException(nameof(current));
+            this.currentUser = currentUser ?? (() => FirebaseAuth.DefaultInstance.CurrentUser);
+            this.appCheck = appCheck ?? (() => FirebaseAppCheck.DefaultInstance);
+            this.guest = guest;
             if (string.IsNullOrEmpty(endpointUrl)) return;
             if (!Uri.TryCreate(endpointUrl, UriKind.Absolute, out var value) || value.Scheme != "https" || value.IsLoopback ||
                 value.UserInfo != "" || value.Query != "" || value.Fragment != "") throw new ArgumentException("Premium endpoint must be an explicit HTTPS service URL.", nameof(endpointUrl));
@@ -27,15 +34,18 @@ namespace RocketRaja.Cloud
         FirebaseUser RequireOwner(PremiumIdentity owner)
         {
             if (owner == null || !owner.Same(current())) throw new PremiumServiceException("ownership-lost");
-            var user = FirebaseAuth.DefaultInstance.CurrentUser;
-            if (user == null || user.IsAnonymous || user.UserId != owner.Uid || !user.ProviderData.Any(p => p.ProviderId == "google.com"))
+            var user = currentUser();
+            if (user == null || user.UserId != owner.Uid || (guest ? !user.IsAnonymous :
+                user.IsAnonymous || !user.ProviderData.Any(p => p.ProviderId == "google.com")))
                 throw new PremiumServiceException("authentication-required");
             return user;
         }
         public async Task<PremiumHttpResponse> PostAsync(PremiumIdentity owner, string route, string json)
         {
             if (!Configured) throw new PremiumServiceException("unconfigured");
-            if (route != "activate" && route != "wallet" && route != "fulfill" && route != "draw") throw new ArgumentException("Unknown premium route");
+            if (guest ? route != "guest-wallet" && route != "guest-fulfill" :
+                route != "activate" && route != "wallet" && route != "fulfill" && route != "draw")
+                throw new ArgumentException("Unknown premium route");
             byte[] body = Encoding.UTF8.GetBytes(json);
             if (body.Length > 16384) throw new PremiumServiceException("invalid-request");
             string idToken;
@@ -44,7 +54,7 @@ namespace RocketRaja.Cloud
             {
                 idToken = await RequireOwner(owner).TokenAsync(false);
                 RequireOwner(owner);
-                appToken = await FirebaseAppCheck.DefaultInstance.GetAppCheckTokenAsync(false);
+                appToken = await appCheck().GetAppCheckTokenAsync(false);
             }
             catch (PremiumServiceException) { throw; }
             catch { throw new PremiumServiceException("authentication-required"); }

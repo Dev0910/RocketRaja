@@ -91,7 +91,11 @@ namespace RocketRaja.Classic
             {
                 shownReceipt = state.offline.id;
                 ui.Open("Offline");
+                return;
             }
+            if (!state.offline.HasPendingPopup && ui.TryOpenPostTutorialNaming()) return;
+            if (ui.grandFinale && ui.CurrentDialog == "" && bound.Engine.GrandFinaleIntroPending)
+                ui.Open(ClassicGrandFinale.IntroRoute);
         }
     }
 }

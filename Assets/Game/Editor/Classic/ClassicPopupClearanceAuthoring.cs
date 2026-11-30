@@ -17,6 +17,19 @@ namespace RocketRaja.Editor
         const string BootstrapPath = "Assets/Scenes/Bootstrap.unity";
         const string PaperSpritePath = "Assets/Game/Bootstrap/Art/Rounded Surface.png";
 
+        [MenuItem("Rocket Raja/Classic/Fit Daily Login popup paper")]
+        public static void ApplyDailyLoginBacking()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Edit Mode required");
+            var main = SceneManager.GetSceneByPath(BuildClassicUI.ScenePath);
+            if (!main.isLoaded) main = EditorSceneManager.OpenScene(BuildClassicUI.ScenePath);
+            if (main.isDirty) throw new InvalidOperationException("Save Main before fitting Daily Login paper");
+            var ui = main.GetRootGameObjects().Single(g => g.name == BuildClassicUI.RootName).GetComponent<ClassicUI>();
+            ApplyBacking(ui.dialogs.Single(view => view.route == ClassicDailyLogin.Route));
+            EditorSceneManager.MarkSceneDirty(main);
+            if (!EditorSceneManager.SaveScene(main)) throw new InvalidOperationException("Could not save Daily Login paper");
+        }
+
         [MenuItem("Rocket Raja/Classic/Fit paper inside popup frames")]
         public static void ApplySavedBacking()
         {
@@ -132,6 +145,12 @@ namespace RocketRaja.Editor
             var surface = view.window.GetComponent<Image>();
             Undo.RecordObject(surface, "Fit paper inside the painted frame");
 
+            if (view.route == ClassicDailyLogin.Route)
+            {
+                FitDailyLoginPaper(view.window, surface, sprite);
+                return;
+            }
+
             if (talentCard)
             {
                 // The card art has transparent margins on all four sides.
@@ -170,6 +189,33 @@ namespace RocketRaja.Editor
                 Undo.RecordObject(texture, "Inset the product paper texture");
                 Box(texture, Vector2.zero, Vector2.one, Vector2.one * 7, Vector2.one * -7);
             }
+        }
+
+        static void FitDailyLoginPaper(RectTransform window, Image surface, Sprite sprite)
+        {
+            const string Name = "Inset parchment";
+            var existing = window.Find(Name);
+            var paper = existing ? existing.GetComponent<Image>() : null;
+            if (!paper)
+            {
+                var backing = new GameObject(Name, typeof(RectTransform), typeof(Image));
+                Undo.RegisterCreatedObjectUndo(backing, "Inset Daily Login parchment");
+                backing.transform.SetParent(window, false);
+                backing.transform.SetAsFirstSibling();
+                paper = backing.GetComponent<Image>();
+                paper.color = surface.color;
+            }
+
+            Undo.RecordObjects(new UnityEngine.Object[] { paper, paper.rectTransform }, "Fit Daily Login parchment");
+            // The painted border begins inside the sliced sprite's transparent gutter.
+            var inset = Vector2.one * 4;
+            Box(paper.rectTransform, Vector2.zero, Vector2.one, inset, -inset);
+            paper.sprite = sprite;
+            paper.type = Image.Type.Sliced;
+            paper.pixelsPerUnitMultiplier = 2.25f;
+            paper.raycastTarget = false;
+            // Keep the existing window hit target while drawing the paper inside the visible frame.
+            surface.color = Color.clear;
         }
 
         public static void ApplyBootstrap(RectTransform panel)

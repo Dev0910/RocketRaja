@@ -42,6 +42,7 @@ namespace RocketRaja.Classic
             switch (route)
             {
                 case "Home":
+                    if (ui.grandFinale && e.CanLightGrandFinale) return null;
                     if (s.products[0] == 0) return Unread(s.completedPrestiges.IsZero ? "buy-first" : "rebuild");
                     if (s.manualTaps.IsZero) return Unread("tap-counter");
                     if (s.eligibleEarnings >= s.target) return Unread("prestige");

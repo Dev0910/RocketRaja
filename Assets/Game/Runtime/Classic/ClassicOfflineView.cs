@@ -23,8 +23,6 @@ namespace RocketRaja.Classic
         bool showedDoubleReward;
         float rewardElapsed = -1;
         ClassicUI owner;
-        string welcomedReceipt;
-        float welcomeElapsed = -1;
 
         public float HiddenActionHeight => watch && !watch.gameObject.activeSelf ? ActionHeight + ActionGap : 0;
 
@@ -62,7 +60,11 @@ namespace RocketRaja.Classic
             storageState.text = data.Capped ? "Storage full" : "Stored";
             float storedFraction = (float)(data.Stored / data.Cap);
             if (fresh && gameObject.activeInHierarchy && !reduced)
+            {
                 timeFill.fillAmount = 0;
+                if (keeperPortrait)
+                    ui.motion.Enter(keeperPortrait.rectTransform, distance: 3, duration: .38f, fromScale: .97f);
+            }
             ui.motion.Fill(timeFill, storedFraction);
 
             watch.gameObject.SetActive(!doubled);
@@ -111,26 +113,6 @@ namespace RocketRaja.Classic
         {
             if (!owner || owner.Engine == null || owner.CurrentDialog != "Offline" || owner.driver.NativeAdPresentation) return;
             AnimateReward();
-            if (!keeperPortrait || !Application.isFocused) return;
-
-            var frames = owner.motion.keeperWelcome;
-            if (frames.Length == 0) return;
-            var receipt = owner.Engine.State.offline;
-            if (receipt.HasPendingPopup && welcomedReceipt != receipt.id)
-            {
-                welcomedReceipt = receipt.id;
-                welcomeElapsed = 0;
-            }
-            if (!receipt.HasPendingPopup || owner.motion.reduced) welcomeElapsed = -1;
-
-            var frame = welcomeElapsed >= 0 ? ClassicMotion.FrameAt(frames, welcomeElapsed) : null;
-            if (frame) welcomeElapsed += Mathf.Min(Time.unscaledDeltaTime, .05f);
-            else
-            {
-                frame = keeperPortrait.sprite;
-                welcomeElapsed = -1;
-            }
-            if (keeperPortrait.overrideSprite != frame) keeperPortrait.overrideSprite = frame;
         }
     }
 }

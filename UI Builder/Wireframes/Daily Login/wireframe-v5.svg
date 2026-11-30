@@ -1,0 +1,299 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="828" height="954" viewBox="0 0 828 954" role="img" aria-labelledby="title desc">
+<title id="title">Rocket Raja Daily Login redesign wireframe v5</title>
+<desc id="desc">Portrait proposal for Daily Login. The selected reward sits above a two-row calendar. A tall Monday example shows Collect free and a disabled ad. A compact Wednesday example shows how to recover Tuesday, and an inset shows the optional ad when it is ready.</desc>
+<style>
+  text{font-family:"Segoe UI",Arial,sans-serif;fill:#173754}
+  .board-title{font-size:30px;font-weight:700}.caption{font-size:17px;font-weight:650}.body{font-size:14px;fill:#4c5558}
+  .title,.reward{font-family:Georgia,serif;font-weight:700;font-size:27px}
+  .reward-long{font-size:24px}
+  .context,.duration{font-size:13px;font-weight:650}.duration{fill:#4c5558}
+  .week{font-size:17px;font-weight:700}.reset{font-size:12px;font-weight:600;fill:#4c5558}
+  .day{font-size:14px;font-weight:700}.tile-value{font-size:12.5px;font-weight:650}
+  .state{font-size:11px;font-weight:700;fill:#4c5558}.today-state{fill:#153958}.missed-state{fill:#7c4627}.collected-state{fill:#39564b}
+  .cta,.cta-value{font-size:15px;font-weight:750}.cta-value{font-size:14px}.light{fill:#fff4db}.disabled{fill:#595649}
+  .scene-title{font-size:19px;font-weight:750;fill:#daca9e}.scene-balance{font-size:11px;fill:#acafac;font-weight:700}
+  .scene-nav{font-size:11px;fill:#c3c8cd;font-weight:650}
+</style>
+<defs>
+  <symbol id="icon-kaju" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="10" fill="#254e73" stroke="#b68338" stroke-width="1.4"/>
+    <path d="M12 5.5l6.4 6.5-6.4 6.5L5.6 12Z" fill="#fff3d6" stroke="#c3934d" stroke-width="1"/>
+    <path d="M12 8.7l3.1 3.3-3.1 3.3" fill="none" stroke="#ccb890" stroke-width="1"/>
+  </symbol>
+  <symbol id="icon-time" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9.3" fill="#f7d997" stroke="#785021" stroke-width="1.6"/>
+    <path d="M12 6.5v5.6l3.5 2.1M12 2v2.2" fill="none" stroke="#785021" stroke-width="1.65" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="icon-cash" viewBox="0 0 24 24">
+    <rect x="2" y="5.2" width="20" height="13.6" rx="2" fill="#e3ebd0" stroke="#486455" stroke-width="1.4"/>
+    <path d="M4 8.8a3 3 0 0 0 3-2m10 0a3 3 0 0 0 3 2M4 15a3 3 0 0 1 3 2.2m10 0a3 3 0 0 1 3-2.2m-11-6h6m-6 2.2h6m-6-2.2c5 0 5 4.6 0 4.6l4 2.3" fill="none" stroke="#486455" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="icon-pull" viewBox="0 0 24 24">
+    <rect x="5" y="1.5" width="14" height="21" rx="2" fill="#234d72" stroke="#a87630" stroke-width="1.2"/>
+    <rect x="7.3" y="3.9" width="9.4" height="16.2" rx="1" fill="none" stroke="#e4c585" stroke-width=".7"/>
+    <path d="M12 6.5l1.15 3.8 3.05 1.7-3.05 1.7L12 17.5l-1.15-3.8L7.8 12l3.05-1.7Z" fill="#fff0be" stroke="#bd8e43" stroke-width=".55"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <path d="M8 11V8a4 4 0 0 1 8 0v3m-9 0h10q1 0 1 1v7q0 1-1 1H7q-1 0-1-1v-7q0-1 1-1Z" fill="none" stroke="#665d4d" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="12" cy="15.5" r="1.2" fill="#665d4d"/>
+  </symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24">
+    <path d="m5 12 4.2 4.2 9-9" fill="none" stroke="#39564b" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <path d="M8 5.6c0-.8.9-1.2 1.5-.8l9 6.3a1 1 0 0 1 0 1.8l-9 6.3a1 1 0 0 1-1.5-.8Z" fill="currentColor"/>
+  </symbol>
+</defs>
+<rect width="828" height="954" fill="#f2eee5"/>
+<text x="20" y="38" class="board-title" text-anchor="start">Daily Login</text><text x="20" y="62" class="body" text-anchor="start">Wireframe v5</text>
+<text x="20" y="89" class="caption" text-anchor="start">Today · 390 × 844</text>
+<text x="448" y="89" class="caption" text-anchor="start">Missed reward · 360 × 540</text>
+<g transform="translate(20 100)" data-phone="today">
+   <g aria-hidden="true">
+    <rect width="390" height="844" rx="23" fill="#292e3c"/>
+    <rect x="1" y="1" width="388" height="396.67999999999995" rx="22" fill="#393f53"/>
+    <rect x="12" y="34" width="44" height="44" rx="6" fill="#49617b" stroke="#8e7954"/><text x="34" y="63" class="scene-title" text-anchor="middle">⚙</text>
+<rect x="62" y="34" width="44" height="44" rx="6" fill="#49617b" stroke="#8e7954"/><text x="84" y="63" class="scene-title" text-anchor="middle">▦</text>
+<rect x="332" y="34" width="44" height="44" rx="6" fill="#49617b" stroke="#8e7954"/><text x="354" y="63" class="scene-title" text-anchor="middle">▥</text>
+    <text x="208" y="52" class="scene-title" text-anchor="middle">₹49.04K</text>
+    <text x="208" y="69" class="scene-balance" text-anchor="middle">CASH BALANCE</text>
+    <path d="M8 139Q206.70000000000002 157 382 135V303H8Z" fill="#595047"/>
+    <path d="M9 139Q206.70000000000002 157 381 135" fill="none" stroke="#787064" stroke-width="5"/>
+    <rect x="85.8" y="162" width="218.40000000000003" height="32" rx="4" fill="#54443d" stroke="#716055"/>
+    <text x="195" y="182" class="scene-nav" text-anchor="middle">POCO Test Stall</text>
+    <rect x="19" y="681" width="352" height="72" rx="8" fill="#3c4759"/>
+    <path d="M198.9 693v48" stroke="#526277"/>
+    <rect x="14" y="778" width="87.5" height="52" rx="6" fill="#3b4d64" stroke="#827b69"/><text x="57.75" y="811" class="scene-nav" text-anchor="middle">Player</text>
+<rect x="105.5" y="778" width="87.5" height="52" rx="6" fill="#3b4d64" stroke="#827b69"/><text x="149.25" y="811" class="scene-nav" text-anchor="middle">Products</text>
+<rect x="197" y="778" width="87.5" height="52" rx="6" fill="#3b4d64" stroke="#827b69"/><text x="240.75" y="811" class="scene-nav" text-anchor="middle">Legacy</text>
+<rect x="288.5" y="778" width="87.5" height="52" rx="6" fill="#3b4d64" stroke="#827b69"/><text x="332.25" y="811" class="scene-nav" text-anchor="middle">Shop</text>
+    <rect width="390" height="844" rx="23" fill="#131a29" opacity=".2"/>
+  </g>
+   <g transform="translate(12 172)" data-modal="366 500">
+     <path d="M10 0H356Q356 10 366 10V490Q356 490 356 500H10Q10 490 0 490V10Q10 10 10 0Z" fill="#fff2d6" stroke="#153958" stroke-width="2.4"/>
+     <path d="M11 3H355Q355 11 363 11V489Q355 489 355 497H11Q11 489 3 489V11Q11 11 11 3Z" fill="none" stroke="#b78639" stroke-width="1.4"/>
+     <text x="16" y="43" class="title" text-anchor="start">Daily Login</text>
+     <g data-control="Close" aria-label="Close">
+       <rect x="309" y="7" width="48" height="48" fill="transparent"/>
+       <path d="M321 13H345Q345 19 351 19V43Q345 43 345 49H321Q321 43 315 43V19Q321 19 321 13Z" fill="#174977" stroke="#af8541" stroke-width="1.4"/>
+       <path d="M327 25l12 12m0-12-12 12" stroke="#fff4db" stroke-width="2.6" stroke-linecap="round"/>
+     </g>
+     <path d="M5 61H361" stroke="#d5b988"/>
+     <g data-featured-reward="5 Kaju Katli">
+       <path d="M24 74H342Q342 82 350 82V153Q342 153 342 161H24Q24 153 16 153V82Q24 82 24 74Z" fill="#f9e6b9" stroke="#c69951" stroke-width="1.15"/>
+       <path d="M89 85v65" stroke="#cfae67" stroke-opacity=".8"/>
+       <use href="#icon-kaju" x="30" y="93" width="48" height="48" aria-hidden="true"/>
+       <text x="103" y="99" class="context today-state" text-anchor="start">Today · Monday</text>
+       <text x="103" y="133" class="reward " text-anchor="start">5 Kaju Katli</text>
+       
+     </g>
+     <text x="16" y="187" class="week" text-anchor="start">This week</text>
+     <text x="350" y="186" class="reset" text-anchor="end">Resets Mon, 00:00 UTC</text>
+     <g data-tile="Mon" data-phase="Today" data-selected="true" aria-label="Mon, 5 KK, Today">
+      <rect x="16" y="200" width="79" height="69" rx="5" fill="#f7e5b9" stroke="#153958" stroke-width="2"/>
+      <path d="M21 255v8h8m53 0h8v-8" fill="none" stroke="#b78639" stroke-width="1.3"/>
+      <text x="24" y="220" class="day" text-anchor="start">Mon</text>
+      <circle cx="82" cy="214" r="3.5" fill="#153958"/>
+      <use href="#icon-kaju" x="22" y="228" width="13" height="13" aria-hidden="true"/>
+      <text x="39" y="240" class="tile-value" text-anchor="start">5 KK</text>
+      <text x="24" y="257" class="state today-state" text-anchor="start">Today</text>
+    </g>
+<g data-tile="Tue" data-phase="Upcoming" data-selected="false" aria-label="Tue, 2× · 1h, Upcoming">
+      <rect x="101" y="200" width="79" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="109" y="220" class="day" text-anchor="start">Tue</text>
+      <use href="#icon-lock" x="158" y="207" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-time" x="107" y="228" width="13" height="13" aria-hidden="true"/>
+      <text x="124" y="240" class="tile-value" text-anchor="start">2× · 1h</text>
+      
+    </g>
+<g data-tile="Wed" data-phase="Upcoming" data-selected="false" aria-label="Wed, 10 KK, Upcoming">
+      <rect x="186" y="200" width="79" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="194" y="220" class="day" text-anchor="start">Wed</text>
+      <use href="#icon-lock" x="243" y="207" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-kaju" x="192" y="228" width="13" height="13" aria-hidden="true"/>
+      <text x="209" y="240" class="tile-value" text-anchor="start">10 KK</text>
+      
+    </g>
+<g data-tile="Thu" data-phase="Upcoming" data-selected="false" aria-label="Thu, 2× · 1h, Upcoming">
+      <rect x="271" y="200" width="79" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="279" y="220" class="day" text-anchor="start">Thu</text>
+      <use href="#icon-lock" x="328" y="207" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-time" x="277" y="228" width="13" height="13" aria-hidden="true"/>
+      <text x="294" y="240" class="tile-value" text-anchor="start">2× · 1h</text>
+      
+    </g>
+<g data-tile="Fri" data-phase="Upcoming" data-selected="false" aria-label="Fri, 15 KK, Upcoming">
+      <rect x="16" y="276" width="79" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="24" y="296" class="day" text-anchor="start">Fri</text>
+      <use href="#icon-lock" x="73" y="283" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-kaju" x="22" y="304" width="13" height="13" aria-hidden="true"/>
+      <text x="39" y="316" class="tile-value" text-anchor="start">15 KK</text>
+      
+    </g>
+<g data-tile="Sat" data-phase="Upcoming" data-selected="false" aria-label="Sat, 4h cash, Upcoming">
+      <rect x="101" y="276" width="79" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="109" y="296" class="day" text-anchor="start">Sat</text>
+      <use href="#icon-lock" x="158" y="283" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-cash" x="107" y="304" width="13" height="13" aria-hidden="true"/>
+      <text x="124" y="316" class="tile-value" text-anchor="start">4h cash</text>
+      
+    </g>
+<g data-tile="Sunday" data-phase="Upcoming" data-selected="false" aria-label="Sunday, 1 Talent pull, Upcoming">
+      <rect x="186" y="276" width="164" height="69" rx="5" fill="#f7e6b9" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="194" y="296" class="day" text-anchor="start">Sunday</text>
+      <use href="#icon-lock" x="328" y="283" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-pull" x="193" y="303" width="20" height="20" aria-hidden="true"/>
+      <text x="218" y="316" class="tile-value" text-anchor="start">1 Talent pull</text>
+      
+    </g>
+     <path d="M16 363H350" stroke="#d5b988"/>
+     <g data-action="Collect free" data-availability="enabled">
+    <path d="M23 373H343Q343 380 350 380V416Q343 416 343 423H23Q23 416 16 416V380Q23 380 23 373Z" fill="#174977" stroke="#153958" stroke-width="2"/>
+    <path d="M24 376H342Q342 381 347 381V415Q342 415 342 420H24Q24 415 19 415V381Q24 381 24 376Z" fill="none" stroke="#d4b274"/>
+    
+    <text x="33" y="404" class="cta light" text-anchor="start">Collect free</text>
+    <text x="334" y="404" class="cta-value light" text-anchor="end">5 KK</text>
+  </g>
+     <g data-action="Ad unavailable" data-availability="disabled">
+    <path d="M23 431H343Q343 438 350 438V474Q343 474 343 481H23Q23 474 16 474V438Q23 438 23 431Z" fill="#e6dfcf" stroke="#9d9580" stroke-width="1.5"/>
+    <path d="M24 434H342Q342 439 347 439V473Q342 473 342 478H24Q24 473 19 473V439Q24 439 24 434Z" fill="none" stroke="#c8beaa"/>
+    <g style="color:#595649"><use href="#icon-play" x="26" y="444" width="24" height="24" aria-hidden="true"/></g>
+    <text x="57" y="462" class="cta disabled" text-anchor="start">Ad unavailable</text>
+    <text x="334" y="462" class="cta-value disabled" text-anchor="end">10 KK · 2×</text>
+  </g>
+   </g>
+ </g>
+<g transform="translate(448 100)" data-phone="recover">
+   <g aria-hidden="true">
+    <rect width="360" height="540" rx="23" fill="#292e3c"/>
+    <rect x="1" y="1" width="358" height="253.79999999999998" rx="22" fill="#393f53"/>
+    <rect x="12" y="34" width="44" height="44" rx="6" fill="#49617b" stroke="#8e7954"/><text x="34" y="63" class="scene-title" text-anchor="middle">⚙</text>
+<rect x="62" y="34" width="44" height="44" rx="6" fill="#49617b" stroke="#8e7954"/><text x="84" y="63" class="scene-title" text-anchor="middle">▦</text>
+<rect x="302" y="34" width="44" height="44" rx="6" fill="#49617b" stroke="#8e7954"/><text x="324" y="63" class="scene-title" text-anchor="middle">▥</text>
+    <text x="193" y="52" class="scene-title" text-anchor="middle">₹49.04K</text>
+    <text x="193" y="69" class="scene-balance" text-anchor="middle">CASH BALANCE</text>
+    <path d="M8 90Q190.8 108 352 86V254H8Z" fill="#595047"/>
+    <path d="M9 90Q190.8 108 351 86" fill="none" stroke="#787064" stroke-width="5"/>
+    <rect x="79.2" y="113" width="201.60000000000002" height="32" rx="4" fill="#54443d" stroke="#716055"/>
+    <text x="180" y="133" class="scene-nav" text-anchor="middle">POCO Test Stall</text>
+    <rect x="19" y="377" width="322" height="72" rx="8" fill="#3c4759"/>
+    <path d="M183.6 389v48" stroke="#526277"/>
+    <rect x="14" y="474" width="80" height="52" rx="6" fill="#3b4d64" stroke="#827b69"/><text x="54" y="507" class="scene-nav" text-anchor="middle">Player</text>
+<rect x="98" y="474" width="80" height="52" rx="6" fill="#3b4d64" stroke="#827b69"/><text x="138" y="507" class="scene-nav" text-anchor="middle">Products</text>
+<rect x="182" y="474" width="80" height="52" rx="6" fill="#3b4d64" stroke="#827b69"/><text x="222" y="507" class="scene-nav" text-anchor="middle">Legacy</text>
+<rect x="266" y="474" width="80" height="52" rx="6" fill="#3b4d64" stroke="#827b69"/><text x="306" y="507" class="scene-nav" text-anchor="middle">Shop</text>
+    <rect width="360" height="540" rx="23" fill="#131a29" opacity=".2"/>
+  </g>
+   <g transform="translate(12 20)" data-modal="336 500">
+     <path d="M10 0H326Q326 10 336 10V490Q326 490 326 500H10Q10 490 0 490V10Q10 10 10 0Z" fill="#fff2d6" stroke="#153958" stroke-width="2.4"/>
+     <path d="M11 3H325Q325 11 333 11V489Q325 489 325 497H11Q11 489 3 489V11Q11 11 11 3Z" fill="none" stroke="#b78639" stroke-width="1.4"/>
+     <text x="16" y="43" class="title" text-anchor="start">Daily Login</text>
+     <g data-control="Close" aria-label="Close">
+       <rect x="279" y="7" width="48" height="48" fill="transparent"/>
+       <path d="M291 13H315Q315 19 321 19V43Q315 43 315 49H291Q291 43 285 43V19Q291 19 291 13Z" fill="#174977" stroke="#af8541" stroke-width="1.4"/>
+       <path d="M297 25l12 12m0-12-12 12" stroke="#fff4db" stroke-width="2.6" stroke-linecap="round"/>
+     </g>
+     <path d="M5 61H331" stroke="#d5b988"/>
+     <g data-featured-reward="2× cash earnings">
+       <path d="M24 74H312Q312 82 320 82V153Q312 153 312 161H24Q24 153 16 153V82Q24 82 24 74Z" fill="#f9e6b9" stroke="#c69951" stroke-width="1.15"/>
+       <path d="M89 85v65" stroke="#cfae67" stroke-opacity=".8"/>
+       <use href="#icon-time" x="30" y="93" width="48" height="48" aria-hidden="true"/>
+       <text x="103" y="99" class="context missed-state" text-anchor="start">Missed · Tuesday</text>
+       <text x="103" y="128" class="reward reward-long" text-anchor="start">2× cash earnings</text>
+       <text x="104" y="147" class="duration" text-anchor="start">1 hour</text>
+     </g>
+     <text x="16" y="187" class="week" text-anchor="start">This week</text>
+     <text x="320" y="186" class="reset" text-anchor="end">Resets Mon, 00:00 UTC</text>
+     <g data-tile="Mon" data-phase="Collected" data-selected="false" aria-label="Mon, 5 KK, Collected">
+      <rect x="16" y="200" width="71.5" height="69" rx="5" fill="#eeebd7" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="24" y="220" class="day" text-anchor="start">Mon</text>
+      <use href="#icon-check" x="64.5" y="206" width="16" height="16" aria-hidden="true"/>
+      <use href="#icon-kaju" x="22" y="228" width="13" height="13" aria-hidden="true"/>
+      <text x="39" y="240" class="tile-value" text-anchor="start">5 KK</text>
+      <text x="24" y="257" class="state collected-state" text-anchor="start">Collected</text>
+    </g>
+<g data-tile="Tue" data-phase="Missed" data-selected="true" aria-label="Tue, 2× · 1h, Missed">
+      <rect x="93.5" y="200" width="71.5" height="69" rx="5" fill="#f7e5b9" stroke="#153958" stroke-width="2"/>
+      <path d="M98.5 255v8h8m45.5 0h8v-8" fill="none" stroke="#b78639" stroke-width="1.3"/>
+      <text x="101.5" y="220" class="day" text-anchor="start">Tue</text>
+      
+      <use href="#icon-time" x="99.5" y="228" width="13" height="13" aria-hidden="true"/>
+      <text x="116.5" y="240" class="tile-value" text-anchor="start">2× · 1h</text>
+      <text x="101.5" y="257" class="state missed-state" text-anchor="start">Missed</text>
+    </g>
+<g data-tile="Wed" data-phase="Today" data-selected="false" aria-label="Wed, 10 KK, Today">
+      <rect x="171" y="200" width="71.5" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="179" y="220" class="day" text-anchor="start">Wed</text>
+      <circle cx="229.5" cy="214" r="3.5" fill="#153958"/>
+      <use href="#icon-kaju" x="177" y="228" width="13" height="13" aria-hidden="true"/>
+      <text x="194" y="240" class="tile-value" text-anchor="start">10 KK</text>
+      <text x="179" y="257" class="state today-state" text-anchor="start">Today</text>
+    </g>
+<g data-tile="Thu" data-phase="Upcoming" data-selected="false" aria-label="Thu, 2× · 1h, Upcoming">
+      <rect x="248.5" y="200" width="71.5" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="256.5" y="220" class="day" text-anchor="start">Thu</text>
+      <use href="#icon-lock" x="298" y="207" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-time" x="254.5" y="228" width="13" height="13" aria-hidden="true"/>
+      <text x="271.5" y="240" class="tile-value" text-anchor="start">2× · 1h</text>
+      
+    </g>
+<g data-tile="Fri" data-phase="Upcoming" data-selected="false" aria-label="Fri, 15 KK, Upcoming">
+      <rect x="16" y="276" width="71.5" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="24" y="296" class="day" text-anchor="start">Fri</text>
+      <use href="#icon-lock" x="65.5" y="283" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-kaju" x="22" y="304" width="13" height="13" aria-hidden="true"/>
+      <text x="39" y="316" class="tile-value" text-anchor="start">15 KK</text>
+      
+    </g>
+<g data-tile="Sat" data-phase="Upcoming" data-selected="false" aria-label="Sat, 4h cash, Upcoming">
+      <rect x="93.5" y="276" width="71.5" height="69" rx="5" fill="#fbefd4" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="101.5" y="296" class="day" text-anchor="start">Sat</text>
+      <use href="#icon-lock" x="143" y="283" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-cash" x="99.5" y="304" width="13" height="13" aria-hidden="true"/>
+      <text x="116.5" y="316" class="tile-value" text-anchor="start">4h cash</text>
+      
+    </g>
+<g data-tile="Sunday" data-phase="Upcoming" data-selected="false" aria-label="Sunday, 1 Talent pull, Upcoming">
+      <rect x="171" y="276" width="149" height="69" rx="5" fill="#f7e6b9" stroke="#d5b988" stroke-width="1"/>
+      
+      <text x="179" y="296" class="day" text-anchor="start">Sunday</text>
+      <use href="#icon-lock" x="298" y="283" width="15" height="15" aria-hidden="true"/>
+      <use href="#icon-pull" x="178" y="303" width="20" height="20" aria-hidden="true"/>
+      <text x="203" y="316" class="tile-value" text-anchor="start">1 Talent pull</text>
+      
+    </g>
+     <path d="M16 363H320" stroke="#d5b988"/>
+     <text x="17" y="386" class="duration" text-anchor="start">Recover this day before the weekly reset.</text>
+     <g data-action="Watch ad to recover" data-availability="enabled">
+    <path d="M23 402H313Q313 409 320 409V445Q313 445 313 452H23Q23 445 16 445V409Q23 409 23 402Z" fill="#fdf0d4" stroke="#153958" stroke-width="1.5"/>
+    <path d="M24 405H312Q312 410 317 410V444Q312 444 312 449H24Q24 444 19 444V410Q24 410 24 405Z" fill="none" stroke="#c99e55"/>
+    <g style="color:#173754"><use href="#icon-play" x="26" y="415" width="24" height="24" aria-hidden="true"/></g>
+    <text x="57" y="433" class="cta " text-anchor="start">Watch ad to recover</text>
+    
+  </g>
+   </g>
+ </g>
+<g transform="translate(472 679)">
+  <text x="0" y="15" class="caption" text-anchor="start">When the bonus ad is ready</text>
+  <g data-action="Watch ad · 2×" data-availability="enabled">
+    <path d="M7 27H305Q305 34 312 34V70Q305 70 305 77H7Q7 70 0 70V34Q7 34 7 27Z" fill="#fdf0d4" stroke="#153958" stroke-width="1.5"/>
+    <path d="M8 30H304Q304 35 309 35V69Q304 69 304 74H8Q8 69 3 69V35Q8 35 8 30Z" fill="none" stroke="#c99e55"/>
+    <g style="color:#173754"><use href="#icon-play" x="10" y="40" width="24" height="24" aria-hidden="true"/></g>
+    <text x="41" y="58" class="cta " text-anchor="start">Watch ad · 2×</text>
+    <text x="296" y="58" class="cta-value " text-anchor="end">10 KK</text>
+  </g>
+  <text x="0" y="104" class="body" text-anchor="start">Both options claim the same day.</text>
+  <text x="0" y="125" class="body" text-anchor="start">The ad option doubles that day’s reward.</text>
+</g>
+</svg>

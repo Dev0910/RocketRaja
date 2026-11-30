@@ -29,7 +29,7 @@ namespace RocketRaja.Core
             // Hold the selected results on the quote so a failed durable save cannot reroll.
             if (quote.cards == null) { quote.cards = new int[5]; for (int i = 0; i < 5; i++) quote.cards[i] = TalentDrawPool.Select(Data, random); }
             return Commit(s => {
-                if (quote.UseCredits) s.freeCredits -= (Natural)4; else s.kajuKatli -= (Natural)400;
+                if (quote.UseCredits) s.freeCredits -= (Natural)4; else SpendKajuKatli(s, 400);
                 var results = new ClassicDrawResult[5];
                 for (int i = 0; i < results.Length; i++)
                 {

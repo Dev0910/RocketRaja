@@ -29,7 +29,7 @@ namespace RocketRaja.Core
         public RedesignState GuestState => GuestLoad?.state;
         public RedesignState CloudState { get; private set; }
         public bool OtherDevice => Remote != null && Remote.owner != "" && Remote.owner != owner;
-        public bool CanPromoteGuest => GuestState != null && !GuestState.developmentFixture && string.IsNullOrEmpty(GuestState.migrationSourceDigest) && !GuestState.HasPremium && !GuestState.HasDevelopmentShop && !GuestState.requiresDrawReconciliation;
+        public bool CanPromoteGuest => GuestState?.schema == 2 && !GuestState.developmentFixture && string.IsNullOrEmpty(GuestState.migrationSourceDigest) && !GuestState.HasDevelopmentShop && !GuestState.requiresDrawReconciliation;
         public static bool HasProgress(RedesignState state) => state != null &&
             (!state.manualTaps.IsZero || !state.completedPrestiges.IsZero || !state.fame.IsZero || !state.freeCredits.IsZero ||
              !state.kajuKatli.IsZero || state.upgrades.Count != 0 || state.everPurchased.Count != 0 ||
@@ -70,7 +70,7 @@ namespace RocketRaja.Core
             if (remote == null) return null;
             if (remote.profile?.uid != uid || remote.save == null || !remote.save.Valid()) throw new InvalidDataException("Your Google save needs recovery. Existing progress is preserved.");
             var state = decode(remote.save.json);
-            if (state == null || !state.Valid(catalog) || state.developmentFixture || !string.IsNullOrEmpty(state.migrationSourceDigest) || state.HasDevelopmentShop || state.HasPremium && state.premium.uid != uid)
+            if (state == null || !state.Valid(catalog) || state.schema == DeviceKajuWallet.SaveSchema || state.developmentFixture || !string.IsNullOrEmpty(state.migrationSourceDigest) || state.HasDevelopmentShop || state.HasPremium && state.premium.uid != uid)
                 throw new InvalidDataException("This Google save needs a compatible game version. Existing progress is preserved.");
             return state;
         }

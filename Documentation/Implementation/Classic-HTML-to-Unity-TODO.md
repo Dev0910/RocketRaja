@@ -1,5 +1,25 @@
 # Classic HTML → Unity TODO
 
+### H2U-033 — Earnings leaderboards, 28 November 2026 — Implemented in Unity
+
+The user approved wireframe v1 and painted reference v2, then directed the HTML preview. Classic Statistics now opens the editable leaderboard. The preview includes stall-name consent, Weekly, Monthly and All-Time views, pinned own rank, a scrollable top 50, timed records, offline and stale recovery, and confirmed leave. All-Time reads the same fixture total as Statistics. The popup uses the existing shared Classic frame sprite.
+
+The user approved the HTML and requested native implementation. In saved Classic Main, **Ranks** at the top right of Home opens the same popup as **Leaderboards** under Statistics. Both return focus to their opener on dismissal. Daily Login now sits next to Settings to keep both shortcuts clear of the shelves at the compact size.
+
+HTML changes are in `UI Builder/HTML/Classic/index.html`, `classic.js`, `leaderboards.js` and `leaderboards.css`. The index embeds the handoff metadata. Browser verification covers five portrait viewports, from 360 × 540 to 1080 × 2200, and the fixture join, read and leave flows. [Design and review captures](../../UI%20Builder/HTML/Classic/ART-DIRECTION.md#leaderboards--28-november-2026)
+
+Unity reuses the Classic modal stack and Naming dialog. `ClassicLeaderboards` renders the saved views, `LeaderboardSession` manages opt-in, reads, score sync and leave, and `FirebaseLeaderboardConnection` connects the Android client to the leaderboard endpoint. The score comes from the last successful local save. Play Mode verification starts from Bootstrap with a disposable stall. The Unity menu **Rocket Raja → Classic → Validate Leaderboards** runs the checks and captures compact and tall screenshots in `.utmp/LeaderboardUnityQA`.
+
+Live rankings require the Firebase staging endpoint and an Android build configured for it. [Backend and activation contract](../../Backend/Leaderboards/README.md)
+
+### H2U-032 — Grand Diwali Finale, 28 November 2026 — Native implementation
+
+The user approved the animated portrait HTML wireframe and directed Unity implementation with spoken dialogue and text. Saved Classic Main uses native uGUI for the opening, Home objective and Journey. The intro exposes pause, replay and skip, plays three English shopkeeper voice clips under the sound setting, and holds each caption through its clip. Reduced Motion keeps the shots and dialogue while disabling camera and particle movement. Intro acknowledgement is saved for new players and existing onboarded players enter directly.
+
+Home follows actual stocked shelves, prestige qualification and campaign completion. Journey groups existing district stops at 0, 1, 3, 6 and 9 completed prestiges. The Finale uses the ninth district’s existing sales target. Players who already prestiged beyond it qualify. Lighting the Finale records the Rocket Raja title and the player may continue growing the shop. Classic application and layout own entry and responsive layout, `ClassicGrandFinale` owns the view and animation, and `RedesignEngine` owns progress and saved completion.
+
+Unity Play Mode passed 14 checks from production Bootstrap on a disposable profile. Captures were reviewed at 390 × 844 and 360 × 540. The economy regression suite passed 413 checks, including seven covering intro and title persistence. The three voiced lines use a synthesized Indian English voice and are bundled with the game.
+
 ### H2U-031 — Rocket Courier, 28 November 2026 — Implemented in Unity
 
 The user approved the HTML flight and selected new rewards for Unity. In saved Main, the Parcel popup offers one choice per visit. Players can take cash equal to 30 minutes of normal sales, quoted when the popup opens, or 20 Kaju Katli. One in ten visits is free for either choice. Paid visits use the shared rewarded-ad provider, with a saved claim counter that prevents duplicate grants and an ad achievement increment only for a completed paid claim.

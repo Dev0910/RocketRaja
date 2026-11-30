@@ -175,7 +175,7 @@ static partial class Program
         state.requiresDrawReconciliation = true;
         store.Save(state); Check(Directory.GetFiles(folder, "*.damaged-*").Length == 1 && store.Load().state.cash.CompareTo(50) == 0, "Recovery preserves damaged source and valid backup");
         void Raw(object value) { string json = JsonSerializer.Serialize(value, value.GetType(), Json); File.WriteAllText(file, SavePayload.Digest(json) + "\n" + json); }
-        state.schema = 4; Raw(state);
+        state.schema = DeviceKajuWallet.SaveSchema + 1; Raw(state);
         Check(store.Load().status == RedesignLoadStatus.UnsupportedVersion, "Future main cannot silently fall back to old backup");
         Reject(() => store.Save(RedesignState.Fresh()), "Future save cannot be overwritten");
         File.Delete(file + ".bak"); Raw(new GameState()); Check(store.Load().CanCreateFresh, "Known old local save starts the new economy");
