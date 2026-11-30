@@ -23,7 +23,7 @@ namespace RocketRaja.Classic
         public Image[] embers, introSparks;
 
         public static readonly string[] SpokenLines = {
-            "See that empty sky? This Diwali, it’s your turn to light it.",
+            "See that sky? This Diwali, we’re going to light it up.",
             "Start with one shelf. Sell fireworks, upgrade your stall, and earn your way into bigger markets.",
             "Reach the final sales goal to light the Grand Diwali Finale and become Rocket Raja."
         };

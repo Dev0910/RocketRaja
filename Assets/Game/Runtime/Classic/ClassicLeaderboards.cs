@@ -17,11 +17,33 @@ namespace RocketRaja.Classic
     {
         public GameObject root;
         public TMP_Text rank, stall, score;
+        public GameObject ownHighlight;
 
         public void Bind(LeaderboardRow row)
         {
             if (row != null)
             {
+                rank.text = row.rank.ToString(CultureInfo.InvariantCulture);
+                stall.text = row.name;
+                score.text = "₹" + row.score;
+                ownHighlight.SetActive(row.own);
+            }
+            root.SetActive(row != null);
+        }
+    }
+
+    [Serializable]
+    public sealed class ClassicLeaderboardPodiumCard
+    {
+        public GameObject root;
+        public Image plaque;
+        public TMP_Text rank, stall, score;
+
+        public void Bind(LeaderboardRow row, Sprite[] medals)
+        {
+            if (row != null)
+            {
+                plaque.sprite = medals[Mathf.Clamp(row.rank - 1, 0, medals.Length - 1)];
                 rank.text = row.rank.ToString(CultureInfo.InvariantCulture);
                 stall.text = row.name;
                 score.text = "₹" + row.score;
@@ -33,25 +55,27 @@ namespace RocketRaja.Classic
     public sealed class ClassicLeaderboards : MonoBehaviour
     {
         public const string Route = "Leaderboards";
-        public const int WindowHeight = 662;
+        public const int WindowHeight = 410;
+        public const int BoardRowHeight = 26;
+        public const int TableHeaderHeight = 25;
         public ClassicUI ui;
         public Button home, statistics, nameButton, retry, staleRetry;
         public TMP_Text backLabel, nameStatus, stateTitle, stateCopy;
-        public TMP_Text periodCopy, ownRank, ownName, ownScore, bestLabel, bestScore, leadersLabel, leadersText;
-        public GameObject nameFooter, periods, outlineStatus, ranked, listContainer, emptyState, staleState, records, bestRow, leadersRow;
-        public Button[] tabs;
-        public TMP_Text[] tabLabels;
-        public ScrollRect list, pastLeaders;
+        public TMP_Text ownRank, ownName, ownScore;
+        public GameObject nameFooter, outlineStatus, ranked, emptyState, staleState, syncNote;
+        public LayoutElement tableSize;
+        public ScrollRect list;
         public ClassicLeaderboardRow[] rows;
+        public GameObject podium;
+        public ClassicLeaderboardPodiumCard[] podiumCards;
+        public Sprite[] podiumMedals;
 
         ClassicView view;
         LeaderboardSession service;
         RedesignLifecycle gameplay;
-        LeaderboardPeriod selected;
         string lastRoute, lastName, joinIssue, boardIssue, storageIssue;
         bool readRequested, availableLast, unlockedLast, openedFromStats;
         LeaderboardReply painted;
-        LeaderboardPeriod paintedPeriod;
         internal bool Unlocked => ui && ui.driver.Initialized && !ui.Engine.State.completedPrestiges.IsZero;
 
 #if UNITY_EDITOR
@@ -102,8 +126,7 @@ namespace RocketRaja.Classic
         void Update()
         {
             bool unlocked = Unlocked;
-            bool showHome = unlocked && ui.CurrentTab == "Home";
-            if (home.gameObject.activeSelf != showHome) home.gameObject.SetActive(showHome);
+            if (home.gameObject.activeSelf != unlocked) home.gameObject.SetActive(unlocked);
             if (statistics.gameObject.activeSelf != unlocked) statistics.gameObject.SetActive(unlocked);
             if (!ui || !ui.driver.Initialized) return;
             if (gameplay != ui.driver.Session)
@@ -162,7 +185,7 @@ namespace RocketRaja.Classic
             else if (readRequested && route == Route)
             {
                 readRequested = false;
-                _ = Read(service, selected);
+                _ = Read(service);
             }
         }
 
@@ -178,10 +201,10 @@ namespace RocketRaja.Classic
             Paint();
         }
 
-        async Task Read(LeaderboardSession instance, LeaderboardPeriod period)
+        async Task Read(LeaderboardSession instance)
         {
-            var issue = await instance.ReadAsync(period);
-            if (instance != service || period != selected || ui.CurrentDialog != Route) return;
+            var issue = await instance.ReadAsync(LeaderboardPeriod.AllTime);
+            if (instance != service || ui.CurrentDialog != Route) return;
             boardIssue = issue;
             Paint();
         }
@@ -190,23 +213,12 @@ namespace RocketRaja.Classic
         {
             if (!Unlocked) return;
             bool fromStats = origin == "Statistics" && ui.CurrentDialog == "Statistics";
-            if (!fromStats && (origin != "Home" || ui.CurrentTab != "Home" || ui.CurrentDialog != "")) return;
+            if (!fromStats && (origin != "Home" || ui.CurrentDialog != "")) return;
             openedFromStats = fromStats;
-            selected = LeaderboardPeriod.Weekly;
             boardIssue = null;
             readRequested = true;
             Focus(fromStats ? statistics : home);
             ui.Open(Route);
-            Paint();
-        }
-
-        internal void Choose(string period)
-        {
-            if (ui.CurrentDialog != Route || !Unlocked || service?.Enrollment.phase != LeaderboardPhase.Joined ||
-                !Enum.TryParse(period, out LeaderboardPeriod next) || !Enum.IsDefined(typeof(LeaderboardPeriod), next) || next == selected) return;
-            selected = next;
-            boardIssue = null;
-            readRequested = true;
             Paint();
         }
 
@@ -263,33 +275,27 @@ namespace RocketRaja.Classic
             bool joined = stage == LeaderboardPhase.Joined;
             bool busy = service?.Busy == true;
             bool setup = stage == LeaderboardPhase.None && !GameState.TryStoreName(ui.Engine.State.storeName, out _);
-            var board = joined ? service.Board(selected) : null;
+            var board = joined ? service.Board(LeaderboardPeriod.AllTime) : null;
 
             nameFooter.SetActive(setup);
             view.scroll.gameObject.SetActive(setup);
-            periods.SetActive(!setup);
             ranked.SetActive(board != null);
             outlineStatus.SetActive(!setup && board == null);
             if (setup)
             {
-                backLabel.text = openedFromStats ? "Back to Statistics" : "Back to Home";
+                backLabel.text = "Back to " + (openedFromStats ? "Statistics" : ui.CurrentTab);
                 nameButton.interactable = !busy;
                 nameStatus.text = storageIssue ?? "Your stall enters automatically once you save a name.";
                 return;
             }
 
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                bool active = (int)selected == i;
-                ((Image)tabs[i].targetGraphic).sprite = active ? ui.popupPrimary : ui.popupSecondary;
-                tabLabels[i].color = active ? new Color32(255, 245, 218, 255) : new Color32(21, 61, 104, 255);
-                tabs[i].interactable = joined;
-            }
             if (board != null)
             {
-                staleState.SetActive(!service.Reachable || boardIssue != null);
+                bool stale = !service.Reachable || boardIssue != null;
+                staleState.SetActive(stale);
+                syncNote.SetActive(!stale);
                 staleRetry.interactable = !busy && service.Reachable;
-                if (board != painted || selected != paintedPeriod) PaintBoard(board);
+                if (board != painted) PaintBoard(board);
             }
             else if (stage == LeaderboardPhase.OptedOut)
                 ShowStatus("This stall is off the rankings", "");
@@ -319,36 +325,18 @@ namespace RocketRaja.Classic
 
         void PaintBoard(LeaderboardReply board)
         {
-            bool resetScroll = painted == null || paintedPeriod != selected;
+            bool resetScroll = painted == null;
             painted = board;
-            paintedPeriod = selected;
-            periodCopy.text = (board.endsAt == 0 ? "" :
-                DateTimeOffset.FromUnixTimeMilliseconds(board.endsAt).ToOffset(TimeSpan.FromMinutes(330))
-                    .ToString("'Ends' ddd, d MMM '·' h:mm tt 'IST'\n", CultureInfo.InvariantCulture)) +
-                "Offline earnings count when synced.";
-            ownRank.text = board.own.rank == 0 ? "Your rank · Unranked" : "Your rank · #" + board.own.rank;
+            ownRank.text = board.own.rank == 0 ? "Unranked" : "#" + board.own.rank.ToString(CultureInfo.InvariantCulture);
             ownName.text = board.own.name;
             ownScore.text = "₹" + board.own.score;
-            listContainer.SetActive(board.rows.Length > 0);
+            podium.SetActive(board.rows.Length > 0);
+            for (int i = 0; i < podiumCards.Length; i++)
+                podiumCards[i].Bind(i < board.rows.Length ? board.rows[i] : null, podiumMedals);
+            tableSize.gameObject.SetActive(board.rows.Length > 0);
             emptyState.SetActive(board.rows.Length == 0);
             for (int i = 0; i < rows.Length; i++) rows[i].Bind(i < board.rows.Length ? board.rows[i] : null);
-            var best = selected == LeaderboardPeriod.Weekly ? board.bestWeekly : board.bestMonthly;
-            bool timed = selected != LeaderboardPeriod.AllTime;
-            bool hasBest = timed && best > Amount.Zero, hasLeaders = timed && board.previousLeaders.Length > 0;
-            records.SetActive(hasBest || hasLeaders);
-            bestRow.SetActive(hasBest);
-            leadersRow.SetActive(hasLeaders);
-            if (hasBest)
-            {
-                bestLabel.text = selected == LeaderboardPeriod.Weekly ? "Your weekly best" : "Your monthly best";
-                bestScore.text = "₹" + best;
-            }
-            if (hasLeaders)
-            {
-                leadersLabel.text = selected == LeaderboardPeriod.Weekly ? "Last week’s leader" : "Last month’s leader";
-                leadersText.text = string.Join("\n", board.previousLeaders.Select(entry => entry.name + " · ₹" + entry.score));
-                pastLeaders.verticalNormalizedPosition = 1;
-            }
+            tableSize.preferredHeight = TableHeaderHeight + BoardRowHeight * board.rows.Length;
             if (resetScroll)
             {
                 list.StopMovement();

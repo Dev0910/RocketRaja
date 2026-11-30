@@ -185,9 +185,6 @@ namespace RocketRaja.Editor
                 Check(Mathf.Abs(ui.products[1].progress.fillAmount - expected[i]) < .001f && Mathf.Abs(ui.imageBindings.Single(b => b.key == "product-progress").image.fillAmount - expected[i]) < .001f, "Tile and popup agree at level " + levels[i]);
             }
             ui.Engine.State.products = Enumerable.Repeat(50, 8).ToArray(); ui.Engine.State.products[7] = 49; ui.Refresh();
-            ui.Handle("Info", "product-levels");
-            Check(ui.CurrentDialog == "Guidance" && ui.guidance.body.text.Contains("Celebration boxes (49)"), "Product info identifies the final product below the synergy threshold");
-            ui.Close();
             Check(ui.textBindings.Single(b => b.key == "synergy-progress-label").text.text == "7/8 at Lv 50", "Synergy shows how many products met the target");
             ui.Engine.State.products[7] = 50; ui.Refresh();
             Check(ui.textBindings.Single(b => b.key == "synergy-progress-label").text.text == "0/8 at Lv 100" && ui.textBindings.Single(b => b.key == "synergy-reward").text.text == "×2 all products", "Synergy advances to the next threshold and shows its reward");

@@ -210,8 +210,14 @@ namespace RocketRaja.Editor
         {
             const float size = 14;
             var button = Button(rect, action, "", "", copy, size: size);
-            SkinTutorialButton(button, primary);
+            var face = (Image)button.targetGraphic;
+            face.sprite = primary ? ui.popupPrimary : ui.popupSecondary;
+            face.type = Image.Type.Sliced;
+            face.pixelsPerUnitMultiplier = 4;
+            face.color = Color.white;
+            button.GetComponent<ClassicControl>().htmlStyle = primary ? 1 : 2;
             var label = FinaleButtonLabel(button);
+            label.color = primary ? Cream : Ink;
             label.enableAutoSizing = true;
             label.fontSizeMin = size * .76f;
             label.fontSizeMax = size;

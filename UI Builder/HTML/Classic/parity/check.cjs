@@ -12,8 +12,10 @@ for(const route of ['Home','Player','Products','Legacy','Shop','ProductDetail:0'
 }}
 assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
 for(const fixture of ['new','opened','growing','progressed','prestige','rebuilt'])for(const route of ['Home','Player','Products','Legacy','Shop']){await p.evaluate(([f,r])=>{classicPreview.reset(f);classicPreview.navigate(r)},[fixture,route]);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);checks.push({fixture,route});}
-await p.evaluate(()=>{classicPreview.reset('new');classicPreview.navigate('Player')});assert.equal(await p.locator('#panel-Player>.native-guide').count(),1);await p.locator('#panel-Player>.native-guide').click();assert.equal(await p.locator('.modal-layer[data-screen=Guidance]').isVisible(),true);await p.locator('[data-action=LearnTip]').click();await p.waitForTimeout(200);assert.equal(await p.locator('#panel-Player>.native-guide strong').innerText(),'Find the next upgrade');
-await p.locator('#panel-Player>.native-guide').click();await p.evaluate(()=>classicPreview.condition('save-error'));const learned=await p.evaluate(()=>classicPreview.state.learned.size);await p.locator('[data-action=LearnTip]').click();assert.equal(await p.locator('.modal-layer[data-screen=Guidance]').isVisible(),true);assert.equal(await p.evaluate(()=>classicPreview.state.learned.size),learned);await p.evaluate(()=>classicPreview.condition('normal'));await p.locator('[data-action=LearnTip]').click();
+await p.evaluate(()=>{classicPreview.reset('new');classicPreview.navigate('Products')});
+assert.equal(await p.locator('.native-guide,[data-action=Tip],[data-action=LearnTip]').count(),0);
+await p.evaluate(()=>classicPreview.navigate('Help'));
+assert.equal(await p.locator('.modal-layer[data-screen=Help] h2').innerText(),'How to play');
 await p.evaluate(()=>classicPreview.navigate('Shop'));assert.equal(await p.locator('#scroll-Shop [data-action=Purchase]:enabled').count(),0);assert.doesNotMatch(await p.locator('#scroll-Shop').innerText(),/₹|Try again|Preview prices/);
-fs.writeFileSync(path.join(__dirname,'html-checks.json'),JSON.stringify({passed:true,checks,errors,missing},null,2));console.log('PASS '+checks.length+' native-layout viewport/route checks, guide flow, production Shop, local images and metadata.');
+fs.writeFileSync(path.join(__dirname,'html-checks.json'),JSON.stringify({passed:true,checks,errors,missing},null,2));console.log('PASS '+checks.length+' native-layout viewport/route checks, manual help, production Shop, local images and metadata.');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -8,6 +8,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RocketRaja.Editor
 {
@@ -53,9 +54,7 @@ namespace RocketRaja.Editor
                 Check(ui.Engine.TutorialActive && ui.CurrentDialog != "Naming", "Fresh tutorial starts before the naming prompt.");
                 await DismissFinaleIntro(ui);
 
-                ui.Open("TutorialHelp");
-                Check(ui.CurrentDialog == "TutorialHelp", "Tutorial Help opened.");
-                ui.Handle("TutorialSkip", "");
+                Check(ui.driver.Command(engine => engine.SkipTutorial()), "The older skipped-tutorial state remains supported.");
                 await Until(() => ui.CurrentDialog == "Naming");
                 var naming = ui.dialogs.Single(view => view.route == "Naming");
                 var back = naming.window.Find("Back").GetComponentInChildren<TMP_Text>(true);
@@ -79,23 +78,48 @@ namespace RocketRaja.Editor
                 await DismissFinaleIntro(ui);
                 Check(ui.driver.Command(engine =>
                 {
-                    var tutorial = engine.State.tutorial;
-                    tutorial.progress |= TutorialProgress.TalentDone;
-                    tutorial.cardId = engine.Data.Cards[0].id;
-                    tutorial.cardAfter = 1;
-                    tutorial.Show(TutorialNote.CardBenefit);
+                    var state = engine.State;
+                    state.manualTaps = 500;
+                    state.products[0] = 1;
+                    state.tutorial.progress = TutorialProgress.TrainingDone | TutorialProgress.ProductDone | TutorialProgress.UpgradeDone;
+                    state.tutorial.note = TutorialNote.None;
                     return engine.Save();
-                }), "Final Talent tip fixture saved.");
-                await Until(() => ui.tutorial.bubble.gameObject.activeInHierarchy &&
-                    ui.Engine.State.tutorial.presented == ui.Engine.State.tutorial.serial);
-                Check(ui.CurrentTab == "Home" && ui.CurrentDialog != "Naming", "Stall naming waits while the last tip is active.");
-                ui.tutorial.dismiss.onClick.Invoke();
+                }), "The first achievement is ready on a stocked stall.");
+                ui.Open("Achievements");
+                await Until(() => ui.CurrentDialog == "Achievements");
+                var claim = ui.GetComponentsInChildren<ClassicControl>(true).Single(control => control.action == "ClaimAchievement" &&
+                    control.parameter == "taps-100" && control.gameObject.activeInHierarchy).GetComponent<Button>();
+                Check(claim.IsInteractable() && ui.Engine.TutorialActive, "The achievement claim is available before onboarding completes.");
+                claim.onClick.Invoke();
                 await Until(() => ui.CurrentDialog == "Naming");
+                Check(!ui.Engine.TutorialActive && ui.Engine.State.completedPrestiges.IsZero &&
+                    ui.Engine.State.claimedAchievements.Contains("taps-100") && back.text == "Later" &&
+                    ui.Engine.CanOfferRocketCourier && ui.Engine.CanStartBazaarPatron,
+                    "The real claim completes onboarding, unlocks visitors and immediately shows naming over Achievements.");
                 ui.nameInput.text = "Lantern House";
                 ui.Handle("Rename", "");
-                await Until(() => ui.CurrentDialog == "");
+                await Until(() => ui.CurrentDialog == "Achievements");
                 saved = Load(ui);
                 Check(saved.storeNamePromptHandled && saved.storeName == "Lantern House", "Naming after tutorial completion saves once.");
+                ui.Close();
+                await Until(() => ui.CurrentDialog == "");
+                Check(ui.driver.Command(engine => { engine.State.eligibleEarnings = engine.State.target; return engine.Save(); }),
+                    "The disposable stall reaches Prestige eligibility.");
+                await Until(() => ui.CurrentTab == "Player" && ui.tutorial.bubble.gameObject.activeInHierarchy &&
+                    ui.Engine.State.tutorial.VisibleNote == TutorialNote.Prestige);
+                Check(!ui.Engine.TutorialActive && ui.Engine.State.completedPrestiges.IsZero && ui.CurrentDialog == "",
+                    "Prestige eligibility shows its separate tip without reopening onboarding or performing a reset.");
+                ui.tutorial.dismiss.onClick.Invoke();
+                await Until(() => !ui.tutorial.bubble.gameObject.activeInHierarchy);
+                Check(ui.Engine.NextTutorialOffer() == TutorialNote.None, "The Prestige introduction stays dismissed.");
+                ui.Open("Prestige");
+                await Until(() => ui.CurrentDialog == "Prestige");
+                ui.Handle("Prestige", "");
+                await Until(() => ui.CurrentTab == "Legacy" && ui.tutorial.bubble.gameObject.activeInHierarchy &&
+                    ui.Engine.State.tutorial.VisibleNote == TutorialNote.Talent);
+                Check(!ui.Engine.TutorialActive && ui.Engine.State.completedPrestiges.Value == 1 &&
+                    ui.Engine.State.storeName == "Lantern House" && !ui.Engine.PostTutorialNamingPending,
+                    "Only the confirmed Prestige advances to the separate Talent tip and keeps the saved shop name.");
                 Debug.Log("PASS Classic stall naming validation");
                 SessionState.SetInt(Running + ".exit", 0);
             }

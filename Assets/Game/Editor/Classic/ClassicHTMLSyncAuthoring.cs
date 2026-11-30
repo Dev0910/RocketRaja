@@ -54,7 +54,6 @@ namespace RocketRaja.Editor
             privacy.Find("Purchases & information/Body").GetComponent<TMP_Text>().text="Progress is saved on this device. Store purchases are currently unavailable. Rewarded ads are optional.";
             ui.textBindings=texts.ToArray();ui.imageBindings=images.ToArray();ui.dialogs=views.ToArray();ui.skillClocks=clocks.ToArray();
             ClassicKeeperAnimationAuthoring.ConfigurePresentation(ui);
-            ui.guidance.rows=ui.guidance.rows.Where(r=>r.root).ToArray();
             var layout=ui.GetComponent<ClassicLayout>();
             layout.infoRows=ui.GetComponentsInChildren<LayoutElement>(true).Where(e=>e.transform.Find("Heading")&&e.transform.Find("Body")&&e.transform.Find("Body").GetComponent<TMP_Text>()).Select(e=>new ClassicInfoFit{layout=e,copy=e.transform.Find("Body").GetComponent<TMP_Text>()}).ToArray();
             layout.touchGraphics=ui.GetComponentsInChildren<Button>(true).Select(b=>b.targetGraphic).Where(g=>g).ToArray();
@@ -211,7 +210,7 @@ namespace RocketRaja.Editor
         }
         static void AddIllustrations()
         {
-            foreach(var pair in new[]{("Privacy","cloud"),("Help","book"),("Guidance","book"),("TapTraining","shop"),("AccountCompare","cloud"),("Handoff","shop"),("SaveRecovery","shield"),("Naming","shop"),("Promote","shop"),("SignOut","shop"),("RecoveryConfirm","shield"),("RecoveryExit","shop"),("Welcome","shop"),("Account","cloud")})
+            foreach(var pair in new[]{("Privacy","cloud"),("Help","book"),("TapTraining","shop"),("AccountCompare","cloud"),("Handoff","shop"),("SaveRecovery","shield"),("Naming","shop"),("Promote","shop"),("SignOut","shop"),("RecoveryConfirm","shield"),("RecoveryExit","shop"),("Welcome","shop"),("Account","cloud")})
             {
                 var v=views.FirstOrDefault(x=>x.route==pair.Item1);if(v==null)continue;var r=New("Painted emblem",v.scroll.content);Height(r,68);var icon=New("Artwork",r);icon.anchorMin=icon.anchorMax=new Vector2(.5f,.5f);icon.sizeDelta=new Vector2(62,62);Picture("",icon,AssetDatabase.LoadAssetAtPath<Sprite>(SyncArt+pair.Item2+".png"));r.SetAsFirstSibling();
             }
@@ -353,7 +352,7 @@ namespace RocketRaja.Editor
                     foreach(var c in v.window.GetComponentsInChildren<ClassicControl>(true))
                     {
                         if(!(c.GetComponent<Button>()?.targetGraphic is Image im))continue;
-                        bool plain=v.route=="Skills"&&c.action=="Navigate"&&c.parameter.StartsWith("SkillDetail:");bool second=c.action=="Tip"||im.sprite==native.ivoryButton||im.sprite==secondary;
+                        bool plain=v.route=="Skills"&&c.action=="Navigate"&&c.parameter.StartsWith("SkillDetail:");bool second=im.sprite==native.ivoryButton||im.sprite==secondary;
                         c.htmlStyle=plain?3:second?2:1;im.sprite=plain?null:second?secondary:primary;im.type=Image.Type.Sliced;im.pixelsPerUnitMultiplier=1;im.color=plain?Color.clear:Color.white;
                         foreach(var t in c.GetComponentsInChildren<TMP_Text>(true)){t.color=second||plain?Ink:Cream;if(plain)t.fontStyle=FontStyles.Underline;}
                     }
@@ -388,7 +387,7 @@ namespace RocketRaja.Editor
                 var settings=native.dialogs.Single(v=>v.route=="Settings");
                 var goalKicker=native.panels.Single(v=>v.route=="Home").root.transform.Find("Next display/Kicker").GetComponent<TMP_Text>();goalKicker.text="NEXT GOAL";goalKicker.fontSize=10;goalKicker.fontSizeMax=10;goalKicker.color=new Color32(53,88,121,255);
                 var shopContent=native.panels.Single(v=>v.route=="Shop").scroll.content;
-                foreach(var card in native.cards){card.name.characterWidthAdjustment=15;card.level.characterWidthAdjustment=10;}
+                foreach(var card in native.cards)card.level.characterWidthAdjustment=10;
                 var balance=shopContent.Find("Balance");var balanceLayout=balance.GetComponent<LayoutElement>();balanceLayout.minHeight=balanceLayout.preferredHeight=54;
                 var kicker=balance.Find("Kicker").GetComponent<TMP_Text>();kicker.enableAutoSizing=true;kicker.fontSizeMin=9;kicker.fontSizeMax=10;kicker.fontSize=10;
                 var status=shopContent.Find("Store status");var statusLayout=status.GetComponent<LayoutElement>();statusLayout.minHeight=statusLayout.preferredHeight=26;
@@ -405,7 +404,6 @@ namespace RocketRaja.Editor
                     // Fixed square at the row's left edge; artwork keeps its aspect ratio.
                     old.rectTransform.anchorMin=old.rectTransform.anchorMax=new Vector2(0,.5f);old.rectTransform.pivot=new Vector2(0,.5f);old.rectTransform.sizeDelta=new Vector2(42,42);old.rectTransform.anchoredPosition=new Vector2(5,0);
                 }
-                native.guidance.rows=native.guidance.rows.Where(r=>r.root).ToArray();
                 native.GetComponent<ClassicLayout>().infoRows=native.GetComponentsInChildren<LayoutElement>(true).Where(e=>e.transform.Find("Heading")&&e.transform.Find("Body")&&e.transform.Find("Body").GetComponent<TMP_Text>()).Select(e=>new ClassicInfoFit{layout=e,copy=e.transform.Find("Body").GetComponent<TMP_Text>(),values=e.transform.Find("Values")?e.transform.Find("Values").GetComponent<TMP_Text>():null}).ToArray();
                 foreach(var v in native.dialogs)ClassicPopupClearanceAuthoring.ApplyView(v);
                 ClassicPanelControlsAuthoring.ApplyToUI(native);

@@ -45,13 +45,7 @@
     if(error)help.after(error);input.setAttribute('aria-describedby','shop-name-help shop-name-error');
    }
   }
-  if(route==='Guidance'){
-   const note=body.querySelector('.info-card');if(note){
-    const heading=note.querySelector('h3'),topic=document.createElement('div'),copy=document.createElement('div');
-    topic.className='unity-guidance-topic';topic.textContent=heading?.textContent||'';heading?.remove();
-    copy.className='unity-guidance-copy';copy.textContent=note.textContent;note.replaceWith(topic,copy);
-   }
-  }
+
  }
  window.classicUnityPresentation={apply};
 })();

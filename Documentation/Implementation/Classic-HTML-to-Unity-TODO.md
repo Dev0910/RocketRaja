@@ -511,3 +511,9 @@ User requested 'Implement this changes in the unity'. Applied this session's rev
 
 22 focused welcome/banner checks and 121 existing production-flow checks passed. Final 360x540, 360x640, 390x844 captures, safe-area audit, source mapping and limitations: Documentation/Implementation/Welcome20261026/README.md. Unity authoring owner: ClassicWelcome20261026Authoring; runtime changes are limited to the existing layout preferred-size input, welcome copy and tap prompt wording. No Android build produced.
 
+## Contextual tips removed — 30 November 2026
+
+The user requested removal of the contextual tip reader after its acknowledgement error. This supersedes the contextual info buttons and tip reader in H2U-021. Classic HTML no longer emits the reader, tip banners, or their actions. Updated classic.js, index.html, unity-presentation.js, unity-reference.js, and the associated Classic CSS and parity tools.
+
+The change is implemented in the saved Unity Main scene and its Classic runtime and authoring sources. Manual How to play, the opening tutorial, and shop naming have separate routes. Older saves retain their historical tip field for compatibility. Unity Play Mode verified the removal, direct quantity selection, and naming after the first achievement. The Classic HTML preview passed the corresponding removal and quantity checks at 360×540 and 390×844.
+

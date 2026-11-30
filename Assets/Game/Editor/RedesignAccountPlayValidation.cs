@@ -96,7 +96,6 @@ namespace RocketRaja.Editor
                         Check(app && !app.runOnStart && app.router.driver.Session == null, "Saved preview has an unbound native Main owner");
                         cloud = new FixtureCloud(); var data = RedesignRuntimeContent.Load();
                         var state = RedesignState.Fresh(cloud.Now); state.cash = 2000; state.products[0] = 1; state.reducedMotion = true;
-                        foreach (var topic in RedesignGuidance.Topics) state.learnedTopics.Add(topic);
                         cloud.CreateAsync(new AccountProfile { uid = "account-ui-fixture", displayName = "Fixture" }, SavePayload.Create(JsonUtility.ToJson(state))).GetAwaiter().GetResult();
                         var owned = cloud.AcquireAsync("account-ui-fixture", "device-a").GetAwaiter().GetResult();
                         checkpoint = CheckpointStore.ForRedesign(SessionState.GetString(Key + ".profile", ""), "account-ui-fixture", JsonUtility.ToJson, JsonUtility.FromJson<AccountCheckpoint>, JsonUtility.FromJson<SaveVersionHeader>);

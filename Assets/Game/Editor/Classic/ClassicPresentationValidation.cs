@@ -77,7 +77,7 @@ namespace RocketRaja.Editor
                 var host=RedesignSessionHost.Ensure();
                 var coordinator=new RedesignAccountCoordinator(auth,cloud,RedesignRuntimeContent.Load(),root,"reload-stress",JsonUtility.ToJson,JsonUtility.FromJson<RedesignState>,JsonUtility.FromJson<SaveVersionHeader>,JsonUtility.ToJson,JsonUtility.FromJson<AccountCheckpoint>,()=>Time.realtimeSinceStartupAsDouble,()=>RedesignRuntimeDriver.Utc);
                 host.ConfigureFixture(coordinator,root);await host.ReturnToGuestAsync(false);host.EnterMain();await Home();
-                var ui=App.ui;ui.Handle("TutorialSkip","");ui.Open("Settings");
+                var ui=App.ui;ui.driver.Command(e=>e.SkipTutorial());ui.Open("Settings");
                 ui.Handle("Setting","music");ui.Handle("Setting","sound");ui.Handle("Setting","motion");
                 if(ui.Engine.State.music||ui.Engine.State.sound||!ui.Engine.State.reducedMotion)throw new InvalidOperationException("Settings did not change before reload");
                 for(int i=1;i<=10;i++)
@@ -115,25 +115,24 @@ namespace RocketRaja.Editor
                 var coordinator=new RedesignAccountCoordinator(auth,cloud,RedesignRuntimeContent.Load(),root,"presentation-test",JsonUtility.ToJson,JsonUtility.FromJson<RedesignState>,JsonUtility.FromJson<SaveVersionHeader>,JsonUtility.ToJson,JsonUtility.FromJson<AccountCheckpoint>,()=>Time.realtimeSinceStartupAsDouble,()=>RedesignRuntimeDriver.Utc);
                 host.ConfigureFixture(coordinator,root);await host.ReturnToGuestAsync(false);host.EnterMain();await Home();
                 var ui=App.ui;var audio=ui.audioFeedback;ClassicImportQA.Viewport(360,540);await Task.Delay(500);
-                Check(ui.guidance&&ui.progression&&audio&&audio.music&&audio.effects,"Saved Classic guidance, artwork and audio bindings exist");
+                Check(ui.progression&&audio&&audio.music&&audio.effects,"Saved Classic artwork and audio bindings exist");
                 Check(ui.Engine.State.cash.CompareTo(Amount.Zero)==0&&ui.Engine.State.products.All(n=>n==0),"Native journey starts unboosted");
                 Check(ui.tutorial&&ui.tutorial.Active&&ui.Engine.State.tutorial.note==TutorialNote.Welcome,"Fresh tutorial welcomes a new player");await Capture("Fresh-360x540");
                 var tutorialCash=ui.Engine.State.cash;int tutorialTapLevel=ui.Engine.State.tapLevel;var tutorialProducts=ui.Engine.State.products.ToArray();
-                ui.Handle("TutorialSkip","");ui.Refresh();
-                Check(!ui.tutorial.Active&&ui.guidance.CurrentTopic=="buy-first"&&ui.Engine.State.cash.CompareTo(tutorialCash)==0&&ui.Engine.State.tapLevel==tutorialTapLevel&&ui.Engine.State.products.SequenceEqual(tutorialProducts),"Skipping tutorial exposes contextual first purchase guidance without changing progress");
+                ui.driver.Command(e=>e.SkipTutorial());ui.Refresh();
+                await Task.Delay(350);
+                if(ui.CurrentDialog=="Naming"){ui.Close();await Task.Delay(350);}
+                Check(!ui.tutorial.Active&&ui.Engine.State.cash.CompareTo(tutorialCash)==0&&ui.Engine.State.tapLevel==tutorialTapLevel&&ui.Engine.State.products.SequenceEqual(tutorialProducts),"Skipping tutorial keeps the existing progress");
                 foreach(string route in new[]{"Home","Player","Products","Legacy","Shop"})
                 {
                     ui.SetTab(route);await Task.Delay(100);Canvas.ForceUpdateCanvases();ui.GetComponent<ClassicLayout>().Apply();
                     Check(ui.GetComponentsInChildren<Button>().Where(b=>b.IsInteractable()).All(b=>{var g=b.targetGraphic;var r=g.rectTransform.rect;var p=g.raycastPadding;return r.width-p.x-p.z>=47.99f&&r.height-p.y-p.w>=47.99f;}),"48-unit minimum touch bounds on short-screen "+route);
                 }
                 ui.SetTab("Home");
-                ui.Handle("Tip","");await Capture("Guidance-360x540");ui.Handle("LearnTip","");await Task.Delay(250);
-                Check(ui.Engine.State.learnedTopics.Contains("buy-first")&&ui.guidance.CurrentTopic!="buy-first","Acknowledged topic is saved and not repeated");
                 var identities=ui.GetComponentsInChildren<Component>(true).Select(c=>c.GetInstanceID()).ToArray();
                 for(int i=0;i<30;i++)Check(ui.driver.TapGameplaySurface(),"Manual taps fund the first product");
                 ui.SetTab("Products");ui.Handle("BuyLevels","0");await Task.Delay(120);
                 Check(ui.Engine.State.products[0]==1&&audio.LastCue=="purchase","Manual first purchase emits one purchase cue");
-                Check(ui.guidance.CurrentTopic!="tap-counter","Opening manual taps already introduced the counter");
                 var n=ui.Engine.State.manualTaps;var pointer=Pointer(ui);ui.tapTarget.OnPointerDown(pointer);ui.tapTarget.OnBeginDrag(pointer);pointer.position+=Vector2.up*40;ui.tapTarget.OnDrag(pointer);ui.tapTarget.OnPointerUp(pointer);ui.tapTarget.OnEndDrag(pointer);
                 Check(ui.Engine.State.manualTaps.CompareTo(n)==0,"Dragging the counter never earns cash");
                 pointer=Pointer(ui);ui.tapTarget.OnPointerDown(pointer);ui.tapTarget.OnPointerUp(pointer);
@@ -171,7 +170,7 @@ namespace RocketRaja.Editor
                     ClassicImportQA.Viewport(390,844);ui.Open("Statistics");await Capture("Run"+(run+1)+"-Progress");ui.SetTab("Home");await Capture("Run"+(run+1)+"-Shop");
                     var before=ui.Engine.State.Copy();int stage=ui.progression.shop.DisplayedStage;ui.Open("Prestige");var quote=ui.Engine.PreviewPrestige();await Capture("Run"+(run+1)+"-Prestige");ui.Handle("Prestige","");
                     Check(ui.Engine.State.products.All(p=>p==0)&&ui.Engine.State.upgrades.Count==0&&ui.Engine.State.activeUntil.All(t=>t==0),"Native prestige clears run products, upgrades and skills");
-                    Check(ui.Engine.State.UniqueCount==before.UniqueCount&&ui.progression.shop.DisplayedStage==stage&&ui.Engine.State.learnedTopics.Contains("buy-first"),"Native prestige retains discoveries, decorations and learned guidance");
+                    Check(ui.Engine.State.UniqueCount==before.UniqueCount&&ui.progression.shop.DisplayedStage==stage,"Native prestige retains discoveries and decorations");
                     Check(ui.Engine.State.fame.CompareTo(before.fame+quote.Fame)==0&&audio.LastCue=="prestige","Native prestige applies quoted Fame once and emits one cue");
                     Check(ui.Engine.State.cash.CompareTo(ui.Engine.LevelQuote(0,1).cost)==0,"Native rebuild cash buys exactly the first product");
                     await Capture("Run"+(run+1)+"-Rebuild");
@@ -185,7 +184,7 @@ namespace RocketRaja.Editor
                     else Check(ui.Engine.State.secondPrestigeGift&&ui.Engine.State.kajuKatli.Value==100,"Native second prestige grants 100 KK once");
                     await ReturnGuest();ui=App.ui;audio=ui.audioFeedback;
                     Check(UnityEngine.Object.FindObjectsByType<RedesignAudio>(FindObjectsSortMode.None).Length==1&&ui.GetComponentsInChildren<AudioSource>(true).Length==2,"Scene return has one audio owner and two saved sources");
-                    Check(ui.Engine.State.completedPrestiges.Value==run+1&&ui.Engine.State.learnedTopics.Contains("buy-first"),"Earned prestige and learned guidance survive profile reload");
+                    Check(ui.Engine.State.completedPrestiges.Value==run+1,"Earned prestige survives profile reload");
                     ui.SetTab("Products");ui.Handle("BuyLevels","0");
                 }
                 ui.Open("Settings");ui.Handle("Setting","music");ui.Handle("Setting","sound");ui.Handle("Setting","motion");await Task.Delay(180);
@@ -198,9 +197,9 @@ namespace RocketRaja.Editor
                 Check(!audio.music.isPlaying&&!audio.effects.isPlaying,"Background pauses music and stops effects");audio.SendMessage("OnApplicationPause",false);await Task.Delay(150);Check(audio.music.isPlaying,"Foreground resumes one music source");
                 ui.Open("Settings");await Capture("Settings");ui.SetTab("Home");
                 ui.driver.Command(e=>e.Save());ui.driver.Command(e=>e.ResolveOffline(e.State.now+OfflineReceipt.MinimumPopupAbsenceSeconds));await Task.Delay(200);
-                Check(ui.CurrentDialog=="Offline"&&ui.guidance.CurrentTopic=="return-play","Settled offline receipt presents contextual return guidance");
-                string receipt=ui.Engine.State.offline.id;ui.Handle("Tip","");await Capture("Return-guidance");ui.Handle("LearnTip","");await Task.Delay(250);ui.Handle("Offline","");await Task.Delay(250);
-                Check(ui.Engine.State.learnedTopics.Contains("return-play")&&!ui.Engine.State.offline.pending&&ui.Engine.State.offline.id==receipt,"Return guidance acknowledgment and Continue retain the single settled receipt");
+                Check(ui.CurrentDialog=="Offline","Settled offline receipt opens its own popup");
+                string receipt=ui.Engine.State.offline.id;ui.Handle("Offline","");await Task.Delay(250);
+                Check(!ui.Engine.State.offline.pending&&ui.Engine.State.offline.id==receipt,"Continue retains the single settled receipt");
                 ui.SetTab("Products");ui.Handle("Quantity","products");ui.Handle("Quantity","products");ui.Handle("Quantity","products");
                 Check(ui.textBindings.Single(b=>b.key=="quantity").text.text=="Buy ×100","Quantity selector displays x100 before the x100 purchase");
                 var hundred=ui.Engine.LevelQuote(0,100);ui.Engine.Advance(Amount.Ratio(hundred.cost,ui.Engine.NormalIncome())+.1);ui.Refresh();int ownedBefore=ui.Engine.State.products[0];ui.Handle("BuyLevels","0");

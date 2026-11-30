@@ -60,7 +60,7 @@ namespace RocketRaja.Editor
             flow.padding = new RectOffset(5, 5, 1, 5);
             flow.spacing = 10;
 
-            AuthorOfflineHeader(view);
+            FitOfflineDialHeader(view);
             BuildOfflineEarnings(content, presenter);
             BuildOfflineActions(view, presenter);
             var frame = view.window.Find("Painted gold and cobalt frame");
@@ -70,13 +70,6 @@ namespace RocketRaja.Editor
             presenter.scrollBody.offsetMin = new Vector2(10, ((RectTransform)presenter.proceed.transform).offsetMax.y + 8);
             presenter.scrollBody.offsetMax = new Vector2(-10, -OfflineHeaderHeight);
 
-            if (ui.guidance)
-            {
-                ui.guidance.rows = ui.guidance.rows.Where(row => row.root && row.route != "Offline").ToArray();
-                var tip = ui.guidance.topics.Single(topic => topic.id == "return-play");
-                tip.body = "Offline earnings are already in your cash balance. The gold dial shows how much of your time away fits in storage. Time beyond the cap earns nothing. Night Sales improves the share of sales you earn while away. Long Opening Hours adds storage time. A completed ad adds one extra reward. Continue returns to your shop.";
-                EditorUtility.SetDirty(ui.guidance);
-            }
             view.root.SetActive(false);
             SaveOfflineDial(scene, view);
         }
@@ -99,25 +92,6 @@ namespace RocketRaja.Editor
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save Main");
         }
 
-        static void AuthorOfflineHeader(ClassicView view)
-        {
-            var header = (RectTransform)view.window.Find("Header");
-            var info = header.GetComponentsInChildren<ClassicControl>(true)
-                .FirstOrDefault(control => control.action == "OfflineInfo");
-            if (!info)
-            {
-                var rect = Fixed("Offline information", header, 12, 8, 48, 48);
-                var button = Button(rect, "OfflineInfo", "", "", "");
-                var hit = (Image)button.targetGraphic;
-                hit.sprite = null;
-                hit.color = Color.clear;
-                var ring = AssetDatabase.LoadAssetAtPath<Sprite>(SyncArt + "ring.png");
-                Picture("", Fill("Info circle", rect, 13), ring).color = Ink;
-                Label("", Fill("Info glyph", rect, 8), "i", 17, true, Ink, TextAlignmentOptions.Center, serif);
-            }
-            FitOfflineDialHeader(view);
-        }
-
         internal static void FitOfflineDialHeader(ClassicView view)
         {
             var header = (RectTransform)view.window.Find("Header");
@@ -130,8 +104,6 @@ namespace RocketRaja.Editor
             title.fontStyle = FontStyles.Bold;
             title.textWrappingMode = TextWrappingModes.NoWrap;
             StatisticsText(title, 24, 17, TextAlignmentOptions.Center, Ink);
-            var info = header.GetComponentsInChildren<ClassicControl>(true).Single(control => control.action == "OfflineInfo");
-            StatisticsBox((RectTransform)info.transform, Vector2.up, Vector2.up, new Vector2(12, -56), new Vector2(60, -8));
             var close = header.Find("Close");
             if (close) Undo.DestroyObjectImmediate(close.gameObject);
         }

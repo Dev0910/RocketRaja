@@ -68,9 +68,7 @@ namespace RocketRaja.Editor
             var content = view.scroll.content;
             texts.RemoveAll(binding => binding.text && binding.text.transform.IsChildOf(content));
             foreach (Transform child in content.Cast<Transform>().ToArray())
-                if (child.name != "Contextual guidance") Undo.DestroyObjectImmediate(child.gameObject);
-            var guidance = content.Find("Contextual guidance");
-            if (guidance) guidance.gameObject.SetActive(false);
+                Undo.DestroyObjectImmediate(child.gameObject);
             var duplicate = view.window.Find("Prestige consequence summary");
             if (duplicate) Undo.DestroyObjectImmediate(duplicate.gameObject);
 
@@ -117,7 +115,6 @@ namespace RocketRaja.Editor
 
             PrestigeConsequence(content, "Resets", "Cash, levels, upgrades, skills & effects", "resets", 64);
             PrestigeConsequence(content, "Keeps", "Talent, Kaju Katli, free draws, discoveries & décor", "keeps", 70);
-            if (guidance) guidance.SetAsLastSibling();
             FitPrestigeButton(view, "Begin again", true, 45, 60);
             FitPrestigeButton(view, "Keep growing", false, 44, 12);
         }
@@ -232,16 +229,7 @@ namespace RocketRaja.Editor
                     .Replace("Talent, Fame and lifetime discoveries", "Talent and lifetime discoveries")
                     .Replace("cards, Fame and settings", "cards, Prestige progress and settings");
             }
-            if (!ui.guidance) return;
-            foreach (var topic in ui.guidance.topics)
-            {
-                topic.brief = topic.brief.Replace("Fame, cards and shop progress stay.", "Cards and shop progress stay.");
-                topic.body = topic.body.Replace("never Fame or completed prestiges", "regardless of completed Prestiges")
-                    .Replace("Fame, Talent, unique purchases and decorations stay.", "Talent, discoveries and decorations stay.")
-                    .Replace("Fame and cards improve this rebuild.", "Prestige bonuses and cards improve this rebuild.")
-                    .Replace("Fame raises income; free draw credits and KK are separate balances.", "Free draws and Kaju Katli are separate balances.");
-            }
-            EditorUtility.SetDirty(ui.guidance);
+
         }
     }
 }

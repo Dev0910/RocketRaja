@@ -106,7 +106,7 @@ namespace RocketRaja.Editor
                 await Task.Delay(200);
                 Check(ui.CurrentDialog != "Offline" && !ui.Engine.State.offline.HasPendingPopup &&
                     store.Load().state.cash > state.cash, "Cold start after ten minutes saves cash without an offline popup");
-                ui.Handle("TutorialSkip", "");
+                ui.driver.Command(engine => engine.SkipTutorial());
                 var session = ui.driver.Session;
                 var beforeShort = ui.Engine.State.cash;
                 Check(session.Suspend(), "Backgrounding saves the departure balance");
@@ -153,8 +153,6 @@ namespace RocketRaja.Editor
                 Check(!view.watch.interactable, "The ad action is disabled without a provider");
                 Check(view.watchLabel.text == "Ad not ready" && ((Image)view.watch.targetGraphic).sprite == ui.disabledButton && view.watchLabel.color == (Color)ClassicControl.DisabledTextColor, "Unavailable ad uses a disabled face and clear label");
                 ui.Handle("OfflineAd", "watch"); Check(!receipt.adRewarded, "Unavailable ad cannot award cash");
-                Click(ui, "OfflineInfo"); Check(ui.CurrentDialog == "Guidance", "Header info opens offline explanation");
-                ui.Close(); await Task.Delay(400); Check(ui.CurrentDialog == "Offline", "Information closes back to the offline popup");
                 var ads = new TestAds(); ui.SetOfflineAdProvider(ads);
                 Check(view.watch.interactable && ((Image)view.watch.targetGraphic).sprite == ui.blueButton && view.watchLabel.text == "Watch ad - 2x reward", "Ready ad uses the requested single-line copy");
                 var continueRect = (RectTransform)view.proceed.transform;

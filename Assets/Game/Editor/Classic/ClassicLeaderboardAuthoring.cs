@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using RocketRaja.Classic;
-using RocketRaja.Core;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -17,32 +16,28 @@ namespace RocketRaja.Editor
         static readonly Color32 RankMuted = new Color32(56, 83, 103, 255);
         static readonly Color32 RankLine = new Color32(205, 168, 101, 255);
         static readonly Color32 RankPaper = new Color32(255, 245, 222, 255);
-        static readonly Color32 RankMint = new Color32(220, 235, 224, 255);
+        static readonly Color32 RankBlue = new Color32(30, 73, 117, 255);
+        static readonly Color32 RankGold = new Color32(248, 220, 155, 255);
+        static readonly Color32 RankPaleBlue = new Color32(224, 235, 238, 255);
 
         [MenuItem("Rocket Raja/Classic/Author Leaderboards")]
         public static void AuthorLeaderboards()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Edit Mode required when authoring Leaderboards.");
             var scene = SceneManager.GetSceneByPath(ScenePath);
-            if (EditorApplication.isPlayingOrWillChangePlaymode || !scene.isLoaded || scene.isDirty)
-                throw new InvalidOperationException("Open saved Main in Edit Mode before authoring Leaderboards.");
+            if (!scene.isLoaded) scene = EditorSceneManager.OpenScene(ScenePath);
+            if (scene.isDirty) throw new InvalidOperationException("Save Main before authoring Leaderboards.");
+
             ui = scene.GetRootGameObjects().Single(root => root.activeSelf && root.GetComponent<ClassicUI>()).GetComponent<ClassicUI>();
-            if (ui.leaderboards && ui.dialogs.Count(view => view.route == ClassicLeaderboards.Route) == 1)
-            {
-                if (ui.dialogs.Single(view => view.route == ClassicLeaderboards.Route).window.Find("Header/Close/Close stroke")) return;
-                RefineRankPresentation(ui.leaderboards);
-                SaveRankScene(scene);
-                return;
-            }
-            if (ui.leaderboards || ui.dialogs.Any(view => view.route == ClassicLeaderboards.Route))
+            var current = ui.dialogs.SingleOrDefault(view => view.route == ClassicLeaderboards.Route);
+            var presenter = ui.leaderboards;
+            if ((current != null) != (presenter != null))
                 throw new InvalidOperationException("Main contains an incomplete leaderboard hierarchy.");
+            if (presenter && presenter.podium) return;
 
             var layout = ui.GetComponent<ClassicLayout>();
             var statistics = ui.dialogs.Single(view => view.route == "Statistics");
-            var lifetime = statistics.scroll.content.Find("Lifetime panel");
-            if (!lifetime)
-                lifetime = statistics.scroll.content.Cast<Transform>().SingleOrDefault(child =>
-                    child.gameObject.activeSelf && child.GetComponentsInChildren<TMP_Text>(true).Any(text => text.text == "Lifetime earnings"));
-            if (!layout || !layout.world || !lifetime) throw new InvalidOperationException("Saved Home and lifetime statistics are required.");
             body = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Body SDF.asset");
             bold = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Bold SDF.asset");
             heading = statistics.window.Find("Header/Title").GetComponent<TMP_Text>().font;
@@ -50,63 +45,123 @@ namespace RocketRaja.Editor
             blue = ui.blueButton;
             ivory = ui.ivoryButton;
             var frame = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "HTMLSync/frame.png");
-            var icon = Sprite("Icon Stats");
-            if (!body || !bold || !heading || !frame || !icon) throw new InvalidOperationException("A shared Classic frame, font, or stats icon is missing.");
+            if (!layout || !layout.world || !body || !bold || !heading || !frame)
+                throw new InvalidOperationException("Saved HUD, the shared Classic frame and fonts are required.");
+            var medals = ImportPodiumPlaques();
 
-            Undo.RecordObjects(new UnityEngine.Object[] { ui, layout }, "Author Leaderboards");
-            var presenter = Undo.AddComponent<ClassicLeaderboards>(ui.gameObject);
-            presenter.ui = ui;
-            ui.leaderboards = presenter;
+            if (current?.window.Find("All-time standings/Rankings") is RectTransform savedRankings)
+            {
+                Undo.RecordObjects(new UnityEngine.Object[] { ui, presenter, current.window }, "Add the leaderboard podium");
+                current.preferredHeight = ClassicLeaderboards.WindowHeight;
+                current.window.sizeDelta = new Vector2(current.window.sizeDelta.x, current.preferredHeight);
+                AuthorPodiumLayout(presenter, savedRankings, medals);
+                SaveLeaderboardScene(scene, presenter);
+                return;
+            }
 
-            var home = New("Home Ranks", layout.world);
-            home.anchorMin = home.anchorMax = home.pivot = Vector2.one;
-            home.anchoredPosition = new Vector2(-8, -58);
-            home.sizeDelta = new Vector2(56, 48);
-            presenter.home = Button(home, "LeaderboardOpen", "Home", "", "", ivory);
-            Picture("", Fixed("Rank chart", home, 16, 4, 24, 24), icon);
-            RankLabel(Fill("Ranks label", home), "Ranks", 10, true, TextAlignmentOptions.Bottom, bottom: 5);
-            home.gameObject.SetActive(false);
-
-            var entry = New("Leaderboard entry", statistics.scroll.content);
-            Height(entry, 49);
-            entry.SetSiblingIndex(lifetime.GetSiblingIndex() + 1);
-            presenter.statistics = RankButton(entry, "LeaderboardOpen", "Statistics", "Leaderboards   ›");
-            entry.gameObject.SetActive(false);
+            Undo.RecordObjects(new UnityEngine.Object[] { ui, layout }, "Author All-Time Leaderboard");
+            if (!presenter)
+            {
+                presenter = Undo.AddComponent<ClassicLeaderboards>(ui.gameObject);
+                presenter.ui = ui;
+                ui.leaderboards = presenter;
+                AuthorRankEntries(presenter, layout, statistics);
+            }
+            Undo.RecordObject(presenter, "Bind the All-Time Leaderboard");
 
             var leaderboard = RankDialog(frame, out var nameContent);
             AuthorRankName(presenter, leaderboard, nameContent);
-            AuthorRankGrid(presenter, leaderboard);
-            ui.dialogs = ui.dialogs.Append(leaderboard).ToArray();
-            RefineRankPresentation(presenter);
+            AuthorRankGrid(presenter, leaderboard, medals);
+            leaderboard.root.SetActive(false);
+            if (current != null)
+            {
+                leaderboard.root.transform.SetSiblingIndex(current.root.transform.GetSiblingIndex());
+                ui.dialogs[Array.IndexOf(ui.dialogs, current)] = leaderboard;
+                Undo.DestroyObjectImmediate(current.root);
+            }
+            else ui.dialogs = ui.dialogs.Append(leaderboard).ToArray();
 
             var controls = leaderboard.window.GetComponentsInChildren<Button>(true)
                 .Concat(new[] { presenter.home, presenter.statistics });
             layout.touchGraphics = layout.touchGraphics.Where(graphic => graphic)
                 .Concat(controls.Select(button => button.targetGraphic)).Distinct().ToArray();
+            EditorUtility.SetDirty(layout);
+            SaveLeaderboardScene(scene, presenter);
+        }
+
+        static void SaveLeaderboardScene(Scene scene, ClassicLeaderboards presenter)
+        {
             EditorUtility.SetDirty(ui);
             EditorUtility.SetDirty(presenter);
-            EditorUtility.SetDirty(layout);
-            SaveRankScene(scene);
-            Debug.Log("Saved the leaderboard dialog, fifty ranking rows and two entry controls in Main.");
-        }
-
-        static void SaveRankScene(Scene scene)
-        {
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save Leaderboards in Main.");
+            Debug.Log("Saved the All-Time Leaderboard podium in Main.");
         }
 
-        static void RefineRankPresentation(ClassicLeaderboards presenter)
+        static void AuthorRankEntries(ClassicLeaderboards presenter, ClassicLayout layout, ClassicView statistics)
         {
-            ((RectTransform)presenter.home.transform).anchoredPosition = new Vector2(-8, -6);
-            var calendar = (RectTransform)ui.dailyLogin.entry.transform;
-            calendar.anchorMin = calendar.anchorMax = calendar.pivot = Vector2.up;
-            calendar.anchoredPosition = new Vector2(58, -6);
+            var lifetime = statistics.scroll.content.Find("Lifetime panel");
+            if (!lifetime)
+                lifetime = statistics.scroll.content.Cast<Transform>().SingleOrDefault(child =>
+                    child.gameObject.activeSelf && child.GetComponentsInChildren<TMP_Text>(true).Any(text => text.text == "Lifetime earnings"));
+            if (!lifetime) throw new InvalidOperationException("Saved lifetime statistics are required.");
 
-            var board = ui.dialogs.Single(view => view.route == ClassicLeaderboards.Route);
-            var header = (RectTransform)board.window.Find("Header");
-            header.Find("Rule").GetComponent<Image>().color = RankLine;
+            var hud = New("HUD Ranks", layout.world);
+            hud.anchorMin = hud.anchorMax = hud.pivot = Vector2.one;
+            hud.anchoredPosition = new Vector2(-8, -6);
+            hud.sizeDelta = new Vector2(56, 48);
+            presenter.home = Button(hud, "LeaderboardOpen", "Home", "", "", ivory);
+            Picture("", Fixed("Rank chart", hud, 16, 4, 24, 24), Sprite("Icon Stats"));
+            RankLabel(Fill("Ranks label", hud), "Ranks", 10, true, TextAlignmentOptions.Bottom).margin = new Vector4(0, 0, 0, 5);
+            hud.gameObject.SetActive(false);
+
+            var entry = New("Leaderboard entry", statistics.scroll.content);
+            Height(entry, 49);
+            entry.SetSiblingIndex(lifetime.GetSiblingIndex() + 1);
+            presenter.statistics = RankButton(entry, "LeaderboardOpen", "Statistics", "Leaderboard   ›");
+            entry.gameObject.SetActive(false);
+        }
+
+        static ClassicView RankDialog(Sprite frame, out RectTransform content)
+        {
+            var view = Dialog(ui.dialogs.First().root.transform.parent, ClassicLeaderboards.Route, "All-Time Leaderboard", out content, footerButtons:0);
+            views.Remove(view);
+            view.preferredHeight = ClassicLeaderboards.WindowHeight;
+            view.window.anchorMin = new Vector2(0, .5f);
+            view.window.anchorMax = new Vector2(1, .5f);
+            view.window.anchoredPosition = Vector2.zero;
+            view.window.sizeDelta = new Vector2(0, view.preferredHeight);
+            view.root.GetComponent<Image>().color = new Color32(16, 27, 53, 184);
+            view.root.transform.Find("Outside dismissal").GetComponent<Button>().interactable = true;
+            var area = (RectTransform)view.window.parent;
+            area.offsetMin = new Vector2(12, 8);
+            area.offsetMax = new Vector2(-12, -8);
+
+            var header = (RectTransform)view.window.Find("Header");
+            header.sizeDelta = new Vector2(0, 74);
+            var rule = (RectTransform)header.Find("Rule");
+            rule.offsetMin = new Vector2(16, 0);
+            rule.offsetMax = new Vector2(-16, 1);
+            rule.GetComponent<Image>().color = RankLine;
+            var title = header.Find("Title").GetComponent<TMP_Text>();
+            title.rectTransform.anchorMin = Vector2.zero;
+            title.rectTransform.anchorMax = Vector2.one;
+            title.rectTransform.offsetMin = new Vector2(18, 28);
+            title.rectTransform.offsetMax = new Vector2(-69, -14);
+            title.alignment = TextAlignmentOptions.MidlineLeft;
+            title.color = RankInk;
+            FitRankLine(title, 17, 24);
+            var subtitle = RankLabel(Bottom("Lifetime earnings", header, 19, 11), "Lifetime earnings", 12, left:18);
+            subtitle.color = RankMuted;
+
             var close = (RectTransform)header.Find("Close");
+            close.anchorMin = close.anchorMax = close.pivot = Vector2.one;
+            close.anchoredPosition = new Vector2(-14, -14);
+            close.sizeDelta = new Vector2(48, 48);
+            var hit = close.GetComponent<Image>();
+            hit.sprite = null;
+            hit.color = Color.clear;
+            close.GetComponent<Button>().targetGraphic = Face(Fill("Blue button face", close, 5), Color.white, blue);
             close.Find("Label").gameObject.SetActive(false);
             foreach (float angle in new[] { -45f, 45f })
             {
@@ -115,249 +170,291 @@ namespace RocketRaja.Editor
                 stroke.localRotation = Quaternion.Euler(0, 0, angle);
                 Face(stroke, Cream);
             }
-            FitRankCopy(board.scroll.content.Find("Join heading").GetComponent<TMP_Text>(), 34);
-            board.preferredHeight = ClassicLeaderboards.WindowHeight;
-            board.scroll.content.GetComponent<VerticalLayoutGroup>().spacing = 7;
-            FitRankCopy(board.scroll.content.Find("Public enrollment notice").GetComponent<TMP_Text>(), 42);
-            FitRankCopy(board.scroll.content.Find("Sync notes").GetComponent<TMP_Text>(), 40);
-            FitRankCopy(presenter.periodCopy, 39);
-            var records = presenter.leadersRow.GetComponent<LayoutElement>();
-            records.preferredHeight = records.minHeight = 37;
-            presenter.leadersLabel.alignment = TextAlignmentOptions.TopLeft;
-            presenter.leadersLabel.margin = new Vector4(0, 3, 0, 0);
-        }
 
-        static void FitRankCopy(TMP_Text text, float height)
-        {
-            var layout = text.GetComponent<LayoutElement>();
-            layout.minHeight = layout.preferredHeight = height;
-            text.overflowMode = TextOverflowModes.Overflow;
-        }
-
-        static ClassicView RankDialog(Sprite frame, out RectTransform content)
-        {
-            var view = Dialog(ui.dialogs.First().root.transform.parent, ClassicLeaderboards.Route, "Leaderboards", out content, footerButtons:0);
-            views.Remove(view);
-            view.preferredHeight = ClassicLeaderboards.WindowHeight;
-            view.root.GetComponent<Image>().color = new Color32(16, 27, 53, 184);
-            view.root.transform.Find("Outside dismissal").GetComponent<Button>().interactable = true;
-            var area = (RectTransform)view.window.parent;
-            area.offsetMin = new Vector2(12, 8);
-            area.offsetMax = new Vector2(-12, -8);
-            var header = (RectTransform)view.window.Find("Header");
-            header.sizeDelta = new Vector2(0, 70);
-            var headerText = header.Find("Title").GetComponent<TMP_Text>();
-            Place(headerText.rectTransform, new Vector2(0, 0), new Vector2(1, 1), new Vector2(16, 4), new Vector2(-68, -4));
-            headerText.alignment = TextAlignmentOptions.MidlineLeft;
-            headerText.fontSize = 25;
-            headerText.color = RankInk;
-            var close = (RectTransform)header.Find("Close");
-            close.anchorMin = close.anchorMax = close.pivot = Vector2.one;
-            close.anchoredPosition = new Vector2(-12, -9);
-            close.sizeDelta = new Vector2(48, 48);
             var border = Face(Fill("Painted gold and cobalt frame", view.window, -2), Color.white, frame);
             border.type = Image.Type.Sliced;
             border.fillCenter = false;
             border.pixelsPerUnitMultiplier = 7.2f;
             ClassicPopupClearanceAuthoring.ApplyBacking(view);
-            border.transform.SetAsLastSibling();
-
-            var group = content.GetComponent<VerticalLayoutGroup>();
-            group.padding = new RectOffset(15, 15, 7, 3);
-            group.spacing = 9;
             return view;
         }
 
         static void AuthorRankName(ClassicLeaderboards panel, ClassicView view, RectTransform body)
         {
             var scroll = (RectTransform)view.scroll.transform;
-            scroll.offsetMin = new Vector2(4, 122);
-            scroll.offsetMax = new Vector2(-4, -78);
-            RankFlowText("Join heading", body, "Your stall in the rankings", 25, 19, true, heading);
+            scroll.offsetMin = new Vector2(9, 118);
+            scroll.offsetMax = new Vector2(-9, -82);
+            RankFlowText("Naming heading", body, "Your stall in the rankings", 27, 20, true, heading);
             RankFlowText("Public enrollment notice", body,
-                "The public rankings show your stall name and earnings.", 38, 13);
-            var card = New("Your stall name", body);
-            Height(card, 64);
-            RankCard(card, RankPaper);
-            RankLabel(Top("Your stall name", card, 21, 8), "Your stall name", 11, false, left:11);
-            RankLabel(Top("Public name", card, 27, 27), "Choose a stall name", 16, true, left:11);
-            RankFlowText("Sync notes", body, "Offline earnings count when synced.\nYour existing earnings count toward All-Time.", 34, 11);
-            panel.nameStatus = RankFlowText("Enrollment status", body, "", 30, 11);
+                "Your stall name and lifetime earnings appear on the public leaderboard.", 47, 13);
+            panel.nameStatus = RankFlowText("Enrollment status", body, "", 42, 12);
 
-            var footer = Bottom("Naming actions", view.window, 103, 15);
-            footer.offsetMin = new Vector2(16, footer.offsetMin.y);
-            footer.offsetMax = new Vector2(-16, footer.offsetMax.y);
+            var footer = Bottom("Naming actions", view.window, 100, 17);
+            footer.offsetMin = new Vector2(18, footer.offsetMin.y);
+            footer.offsetMax = new Vector2(-18, footer.offsetMax.y);
             panel.nameFooter = footer.gameObject;
             panel.nameButton = RankButton(Top("Name your stall", footer, 48), "LeaderboardName", "", "Name your stall");
             var back = RankButton(Bottom("Back", footer, 48), "Close", "", "Back to Home", secondary:true);
             panel.backLabel = back.GetComponentInChildren<TMP_Text>();
-            view.root.SetActive(false);
+            footer.gameObject.SetActive(false);
+            view.scroll.gameObject.SetActive(false);
         }
 
-        static void AuthorRankGrid(ClassicLeaderboards panel, ClassicView view)
+        static void AuthorRankGrid(ClassicLeaderboards panel, ClassicView view, Sprite[] medals)
         {
-            var overview = Fill("Leaderboard periods and standings", view.window);
-            overview.offsetMin = new Vector2(16, 12);
-            overview.offsetMax = new Vector2(-16, -77);
-            RankFlow(overview);
-            panel.periods = overview.gameObject;
-            var tabRow = New("Ranking periods", overview);
-            Height(tabRow, 48);
-            panel.tabs = new Button[3];
-            panel.tabLabels = new TMP_Text[3];
-            string[] copy = { "Weekly", "Monthly", "All-Time" };
-            for (int i = 0; i < panel.tabs.Length; i++)
-            {
-                var tab = Region(copy[i], tabRow, i / 3f, 0, (i + 1) / 3f, 1);
-                tab.offsetMin = Vector2.right * (i == 0 ? 0 : 3);
-                tab.offsetMax = Vector2.left * (i == 2 ? 0 : 3);
-                panel.tabs[i] = RankButton(tab, "LeaderboardPeriod", ((LeaderboardPeriod)i).ToString(), copy[i], i != 0);
-                panel.tabLabels[i] = panel.tabs[i].GetComponentInChildren<TMP_Text>();
-            }
-
-            var status = New("Loading offline and error", overview);
-            Height(status, 133);
+            var overview = Fill("All-time standings", view.window);
+            overview.offsetMin = new Vector2(18, 16);
+            overview.offsetMax = new Vector2(-18, -86);
+            var status = Region("Loading offline and error", overview, 0, .5f, 1, .5f);
+            status.sizeDelta = new Vector2(0, 142);
             RankCard(status, RankPaper);
             panel.outlineStatus = status.gameObject;
-            panel.stateTitle = RankLabel(Top("Status title", status, 26, 7), "Loading rankings…", 18, true, left:11, font:heading);
-            panel.stateCopy = RankLabel(Top("Status detail", status, 43, 33), "", 12, left:11);
-            var retry = Bottom("Retry", status, 48, 8);
-            retry.offsetMin = new Vector2(10, retry.offsetMin.y);
-            retry.offsetMax = new Vector2(-10, retry.offsetMax.y);
+            panel.stateTitle = RankLabel(Top("Status title", status, 27, 24), "Loading rankings…", 19, true, TextAlignmentOptions.Center, font:heading);
+            panel.stateCopy = RankLabel(Top("Status detail", status, 40, 48), "", 12, align:TextAlignmentOptions.Center, left:12, right:12);
+            var retry = Region("Retry", status, .25f, 0, .75f, 0);
+            retry.offsetMin = Vector2.up * 5;
+            retry.offsetMax = Vector2.up * 53;
             panel.retry = RankButton(retry, "LeaderboardRetry", "", "Retry");
 
-            var ranked = New("Rankings", overview);
-            ranked.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
-            RankFlow(ranked);
+            var ranked = Fill("Rankings", overview);
             panel.ranked = ranked.gameObject;
-            panel.periodCopy = RankFlowText("Period and sync", ranked, "Offline earnings count when synced.", 30, 11);
-            var own = New("Pinned personal rank", ranked);
-            Height(own, 49);
-            RankCard(own, RankMint);
-            panel.ownRank = RankLabel(Top("Your rank", own, 20, 3), "Your rank · Unranked", 11, true, left:10);
-            panel.ownName = RankLabel(Region("Your stall", own, 0, .05f, .65f, .52f), "", 14, true, left:10);
-            panel.ownScore = RankLabel(Region("Your earnings", own, .65f, .05f, 1, .52f), "₹0", 14, true,
-                TextAlignmentOptions.MidlineRight, right:10);
-            panel.ownScore.enableAutoSizing = true;
-            panel.ownScore.fontSizeMin = 10;
-            panel.ownScore.fontSizeMax = 14;
+            AuthorPersonalRank(panel, ranked);
 
-            var stale = New("Cached result status", ranked);
-            Height(stale, 48);
+            var tableArea = Fill("Ranking table area", ranked);
+            tableArea.offsetMin = Vector2.up * 45;
+            tableArea.offsetMax = Vector2.down * 67;
+            AuthorRankTable(panel, tableArea);
+
+            var empty = Region("Empty rankings", tableArea, 0, .5f, 1, .5f);
+            empty.sizeDelta = new Vector2(0, 72);
+            empty.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            RankCard(empty, RankPaper);
+            RankLabel(Top("Empty heading", empty, 25, 10), "No ranked stalls yet", 17, true, TextAlignmentOptions.Center, font:heading);
+            RankLabel(Top("Empty details", empty, 24, 34), "Earn and sync to get ranked.", 12, align:TextAlignmentOptions.Center);
+            panel.emptyState = empty.gameObject;
+
+            var footer = Bottom("Score sync", ranked, 42);
+            panel.syncNote = RankLabel(Fill("Sync note", footer), "Offline earnings count when synced.", 11,
+                align:TextAlignmentOptions.Bottom).gameObject;
+            var stale = Fill("Cached result status", footer);
             panel.staleState = stale.gameObject;
             RankLabel(Region("Cached result", stale, 0, 0, .68f, 1), "Showing last synced scores.", 11);
-            panel.staleRetry = RankButton(Region("Retry", stale, .70f, 0, 1, 1), "LeaderboardRetry", "", "Retry");
-            AuthorRankTable(panel, ranked);
+            panel.staleRetry = RankButton(Region("Retry", stale, .70f, 0, 1, 1), "LeaderboardRetry", "", "Retry", secondary:true);
+            AuthorPodiumLayout(panel, ranked, medals);
+            ranked.gameObject.SetActive(false);
+        }
 
-            var empty = New("Empty rankings", ranked);
-            Height(empty, 66);
-            RankCard(empty, RankPaper);
-            RankLabel(Top("Empty heading", empty, 27, 6), "No ranked stalls yet", 16, true, left:10, font:heading);
-            RankLabel(Top("Empty details", empty, 24, 34), "Earn and sync to start climbing.", 12, left:10);
-            panel.emptyState = empty.gameObject;
-            AuthorRankRecords(panel, ranked);
+        static void AuthorPodiumLayout(ClassicLeaderboards panel, RectTransform ranked, Sprite[] medals)
+        {
+            var overview = (RectTransform)ranked.parent;
+            Undo.RecordObject(overview, "Fit the leaderboard content");
+            overview.offsetMax = new Vector2(-18, -80);
+            var personal = (RectTransform)ranked.Find("Pinned personal rank");
+            var tableArea = (RectTransform)ranked.Find("Ranking table area");
+            if (!personal || !tableArea || !panel.tableSize || !panel.list)
+                throw new InvalidOperationException("Saved personal rank and standings are required.");
 
-            overview.gameObject.SetActive(false);
+            var content = Fill("Standings body", ranked);
+            content.offsetMin = Vector2.up * 44;
+            var stack = Undo.AddComponent<VerticalLayoutGroup>(content.gameObject);
+            stack.spacing = 7;
+            stack.childControlWidth = stack.childControlHeight = stack.childForceExpandWidth = true;
+            stack.childForceExpandHeight = false;
+
+            AuthorPodium(panel, content, medals);
+            Undo.SetTransformParent(personal, content, "Place personal rank below the podium");
+            SetRankHeight(personal, 44);
+            FitPersonalRankDetail(personal.Find("Your rank label") as RectTransform, 2, 18);
+            FitPersonalRankDetail(panel.ownRank.rectTransform, 17, 23);
+            FitPersonalRankDetail(personal.Find("Rank divider") as RectTransform, 6, 32);
+
+            Undo.SetTransformParent(tableArea, content, "Place the full table below personal rank");
+            var tableAreaSize = Undo.AddComponent<LayoutElement>(tableArea.gameObject);
+            tableAreaSize.minHeight = ClassicLeaderboards.TableHeaderHeight + ClassicLeaderboards.BoardRowHeight;
+            tableAreaSize.flexibleHeight = 1;
+            var table = panel.tableSize.transform;
+            Undo.RecordObject(panel.tableSize, "Fit the rankings list");
+            panel.tableSize.minHeight = ClassicLeaderboards.TableHeaderHeight;
+            var headings = (RectTransform)table.Find("Ranking columns");
+            Undo.RecordObject(headings, "Fit table headings to the podium layout");
+            headings.sizeDelta = new Vector2(headings.sizeDelta.x, ClassicLeaderboards.TableHeaderHeight - 1);
+            var scroll = (RectTransform)panel.list.transform;
+            Undo.RecordObject(scroll, "Fit the rankings viewport");
+            scroll.offsetMax = new Vector2(scroll.offsetMax.x, -ClassicLeaderboards.TableHeaderHeight);
+            foreach (var row in panel.rows)
+                SetRankHeight((RectTransform)row.root.transform, ClassicLeaderboards.BoardRowHeight);
+        }
+
+        static void SetRankHeight(RectTransform section, float height)
+        {
+            var sizing = section.GetComponent<LayoutElement>();
+            if (!sizing) sizing = Undo.AddComponent<LayoutElement>(section.gameObject);
+            Undo.RecordObjects(new UnityEngine.Object[] { section, sizing }, "Set leaderboard row height");
+            sizing.minHeight = sizing.preferredHeight = height;
+            section.sizeDelta = new Vector2(section.sizeDelta.x, height);
+        }
+
+        static void FitPersonalRankDetail(RectTransform detail, float top, float height)
+        {
+            Undo.RecordObject(detail, "Fit personal rank details");
+            detail.anchoredPosition = new Vector2(detail.anchoredPosition.x, -top);
+            detail.sizeDelta = new Vector2(detail.sizeDelta.x, height);
+        }
+
+        static void AuthorPodium(ClassicLeaderboards panel, RectTransform parent, Sprite[] medals)
+        {
+            var podium = New("Podium", parent);
+            Height(podium, 82);
+            var row = Undo.AddComponent<HorizontalLayoutGroup>(podium.gameObject);
+            row.spacing = 4;
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.childControlWidth = row.childControlHeight = row.childForceExpandHeight = true;
+            row.childForceExpandWidth = false;
+            panel.podium = podium.gameObject;
+            panel.podiumMedals = medals;
+            panel.podiumCards = new ClassicLeaderboardPodiumCard[medals.Length];
+            for (int i = 0; i < medals.Length; i++)
+            {
+                var card = New("Podium slot " + (i + 1), podium);
+                var size = Undo.AddComponent<LayoutElement>(card.gameObject);
+                size.minWidth = 62;
+                size.preferredWidth = 100;
+                var plaque = Picture("", Fill("Painted plaque", card), medals[i], contain:false);
+                var place = RankLabel(Region("Place", card, .32f, .63f, .68f, .99f), "", 18, true, TextAlignmentOptions.Center, font:heading);
+                var stall = RankLabel(Region("Stall", card, .10f, .33f, .90f, .58f), "", 13, true, TextAlignmentOptions.Center, font:heading);
+                var score = RankLabel(Region("Lifetime earnings", card, .10f, .07f, .90f, .30f), "", 14, true, TextAlignmentOptions.Center);
+                score.color = RankGold;
+                FitRankLine(place, 14, 18);
+                FitRankLine(stall, 11, 13);
+                FitRankLine(score, 10, 14);
+                panel.podiumCards[i] = new ClassicLeaderboardPodiumCard
+                {
+                    root = card.gameObject, plaque = plaque, rank = place, stall = stall, score = score
+                };
+            }
+            podium.gameObject.SetActive(false);
+        }
+
+        static Sprite[] ImportPodiumPlaques()
+        {
+            const string path = Local + "Leaderboards/podium-plaques.png";
+            var names = new[] { "gold", "silver", "bronze" };
+            var sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().ToDictionary(sprite => sprite.name);
+            if (names.All(sprites.ContainsKey)) return names.Select(name => sprites[name]).ToArray();
+
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (!importer) throw new InvalidOperationException("The leaderboard podium artwork is missing.");
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.maxTextureSize = 1024;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            if (width != 2172 || height != 724) throw new InvalidOperationException("Unexpected podium sprite-sheet dimensions.");
+#pragma warning disable 0618
+            importer.spritesheet = names.Select((name, i) => new SpriteMetaData
+            {
+                name = name, rect = new Rect(24 + 724 * i, 86, 676, 567)
+            }).ToArray();
+#pragma warning restore 0618
+            importer.SaveAndReimport();
+            sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().ToDictionary(sprite => sprite.name);
+            return names.Select(name => sprites[name]).ToArray();
+        }
+
+        static void AuthorPersonalRank(ClassicLeaderboards panel, RectTransform ranked)
+        {
+            var own = Top("Pinned personal rank", ranked, 57);
+            RankCard(own, RankBlue);
+            Face(Fixed("Rank divider", own, 91, 9, 1, 39), new Color32(159, 179, 189, 255));
+            RankLabel(Fixed("Your rank label", own, 6, 7, 80, 17), "Your rank", 11, true, TextAlignmentOptions.Center).color = RankGold;
+            panel.ownRank = RankLabel(Fixed("Your rank", own, 6, 23, 80, 26), "", 21, true, TextAlignmentOptions.Center, font:heading);
+            panel.ownRank.color = Cream;
+            FitRankLine(panel.ownRank, 12, 21);
+
+            var ownName = Region("Your stall", own, 0, 0, .68f, 1);
+            ownName.offsetMin = new Vector2(102, 0);
+            panel.ownName = RankLabel(ownName, "", 16, true);
+            panel.ownName.color = Cream;
+            FitRankLine(panel.ownName, 13, 16);
+
+            panel.ownScore = RankLabel(Region("Your earnings", own, .68f, 0, 1, 1), "₹0", 17, true,
+                TextAlignmentOptions.MidlineRight, right:10);
+            panel.ownScore.color = RankGold;
+            FitRankLine(panel.ownScore, 11, 17);
         }
 
         static void AuthorRankTable(ClassicLeaderboards panel, RectTransform host)
         {
+            var flow = host.gameObject.AddComponent<VerticalLayoutGroup>();
+            flow.childControlHeight = flow.childControlWidth = flow.childForceExpandWidth = true;
+            flow.childForceExpandHeight = false;
             var table = New("Top 50 standings", host);
-            var size = table.gameObject.AddComponent<LayoutElement>();
-            size.minHeight = 126;
-            size.flexibleHeight = 1;
+            panel.tableSize = table.gameObject.AddComponent<LayoutElement>();
+            panel.tableSize.minHeight = ClassicLeaderboards.TableHeaderHeight;
             RankCard(table, RankPaper);
-            panel.listContainer = table.gameObject;
-            var headings = Top("Ranking columns", table, 28, 2);
+            var headings = Top("Ranking columns", table, ClassicLeaderboards.TableHeaderHeight - 1, 1);
+            headings.offsetMin += Vector2.right;
+            headings.offsetMax -= Vector2.right;
+            Face(headings, RankGold, rounded);
             PlaceColumns(headings, "Rank", "Stall", "Earnings", true);
+
             var listRect = Fill("Ranking list", table);
-            listRect.offsetMin = new Vector2(3, 3);
-            listRect.offsetMax = new Vector2(-3, -30);
+            listRect.offsetMin = Vector2.right * 2;
+            listRect.offsetMax = new Vector2(-2, -ClassicLeaderboards.TableHeaderHeight);
             panel.list = Scroll(listRect, out var entries);
-            var flow = entries.GetComponent<VerticalLayoutGroup>();
-            flow.padding = new RectOffset(0, 5, 0, 0);
-            flow.spacing = 0;
+            var entriesFlow = entries.GetComponent<VerticalLayoutGroup>();
+            entriesFlow.padding = new RectOffset(0, 5, 0, 0);
+            entriesFlow.spacing = 0;
             panel.rows = new ClassicLeaderboardRow[50];
             for (int i = 0; i < panel.rows.Length; i++)
             {
                 var row = New("Rank row " + (i + 1).ToString("00"), entries);
-                Height(row, 32);
-                var line = Bottom("Row rule", row, 1);
-                line.offsetMin += Vector2.right * 7;
-                line.offsetMax -= Vector2.right * 7;
-                Face(line, RankLine);
+                Height(row, ClassicLeaderboards.BoardRowHeight);
+                if (i % 2 != 0) Face(row, new Color32(248, 233, 203, 255));
+                var highlight = Fill("Your stall highlight", row);
+                Face(highlight, RankPaleBlue);
+                var accent = Region("Cobalt accent", highlight, 0, 0, 0, 1);
+                accent.offsetMax = Vector2.right * 3;
+                Face(accent, RankBlue);
+                Face(Bottom("Row rule", row, .65f), RankLine);
                 panel.rows[i] = PlaceColumns(row, "", "", "", false);
+                panel.rows[i].ownHighlight = highlight.gameObject;
+                highlight.gameObject.SetActive(false);
                 row.gameObject.SetActive(false);
             }
         }
 
         static ClassicLeaderboardRow PlaceColumns(RectTransform row, string rank, string name, string amount, bool headings)
         {
-            var a = Fixed("Rank", row, 9, 0, 32, 28);
-            var b = Fill("Stall", row);
-            b.offsetMin = new Vector2(43, 0);
-            b.offsetMax = new Vector2(-98, 0);
-            var c = New("Earnings", row);
-            c.anchorMin = Vector2.right;
-            c.anchorMax = Vector2.one;
-            c.offsetMin = new Vector2(-95, 0);
-            c.offsetMax = new Vector2(-10, 0);
+            var a = Region("Rank", row, 0, 0, 0, 1);
+            a.offsetMin = new Vector2(6, 0);
+            a.offsetMax = new Vector2(49, 0);
+            var b = Region("Stall", row, 0, 0, .67f, 1);
+            b.offsetMin = new Vector2(52, 0);
+            b.offsetMax = new Vector2(-6, 0);
+            var c = Region("Earnings", row, .67f, 0, 1, 1);
+            c.offsetMax = new Vector2(headings ? -14 : -8, 0);
             var result = new ClassicLeaderboardRow
             {
                 root = row.gameObject,
-                rank = RankLabel(a, rank, headings ? 10 : 13, !headings),
-                stall = RankLabel(b, name, headings ? 10 : 13),
-                score = RankLabel(c, amount, headings ? 10 : 13, !headings, TextAlignmentOptions.MidlineRight)
+                rank = RankLabel(a, rank, headings ? 11 : 14, true, TextAlignmentOptions.Center),
+                stall = RankLabel(b, name, headings ? 11 : 14, headings),
+                score = RankLabel(c, amount, headings ? 11 : 14, true, TextAlignmentOptions.MidlineRight)
             };
             result.stall.textWrappingMode = TextWrappingModes.NoWrap;
-            result.score.textWrappingMode = TextWrappingModes.NoWrap;
-            result.score.enableAutoSizing = !headings;
-            result.score.fontSizeMin = 9;
-            result.score.fontSizeMax = 13;
+            if (!headings) FitRankLine(result.score, 10, 14);
             return result;
         }
 
-        static void AuthorRankRecords(ClassicLeaderboards panel, RectTransform root)
+        static void FitRankLine(TMP_Text label, float minimum, float maximum)
         {
-            var records = New("Timed records", root);
-            var flow = RankFlow(records);
-            flow.spacing = 1;
-            panel.records = records.gameObject;
-            var best = New("Personal best", records);
-            Height(best, 18);
-            panel.bestRow = best.gameObject;
-            panel.bestLabel = RankLabel(Region("Personal best label", best, 0, 0, .47f, 1), "Your weekly best", 11);
-            panel.bestScore = RankLabel(Region("Personal best earnings", best, .47f, 0, 1, 1), "", 11, true, TextAlignmentOptions.MidlineRight, right:3);
-
-            var leaders = New("Previous leaders", records);
-            Height(leaders, 23);
-            panel.leadersRow = leaders.gameObject;
-            panel.leadersLabel = RankLabel(Region("Previous period label", leaders, 0, 0, .41f, 1), "Last week’s leader", 11);
-            panel.pastLeaders = Scroll(Region("Previous winners scroll", leaders, .43f, 0, 1, 1), out var entries, showIndicator:false);
-            var layout = entries.GetComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(0,3,0,0);
-            layout.spacing = 0;
-            var text = New("Previous winners", entries);
-            panel.leadersText = RankLabel(text, "", 11, true, TextAlignmentOptions.TopRight);
-            panel.leadersText.overflowMode = TextOverflowModes.Overflow;
-            panel.leadersText.margin = new Vector4(0, 3, 0, 3);
-        }
-
-        static void Place(RectTransform rect, Vector2 min, Vector2 max, Vector2 low, Vector2 high)
-        {
-            rect.anchorMin = min;
-            rect.anchorMax = max;
-            rect.offsetMin = low;
-            rect.offsetMax = high;
-        }
-
-        static VerticalLayoutGroup RankFlow(RectTransform rect)
-        {
-            var group = rect.gameObject.AddComponent<VerticalLayoutGroup>();
-            group.spacing = 7;
-            group.childControlHeight = group.childControlWidth = group.childForceExpandWidth = true;
-            group.childForceExpandHeight = false;
-            return group;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = minimum;
+            label.fontSizeMax = maximum;
         }
 
         static void RankCard(RectTransform rect, Color color)
@@ -375,11 +472,11 @@ namespace RocketRaja.Editor
         }
 
         static TMP_Text RankLabel(RectTransform rect, string copy, float size, bool heavy = false,
-            TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft, float left = 0, float right = 0, float bottom = 0,
+            TextAlignmentOptions align = TextAlignmentOptions.MidlineLeft, float left = 0, float right = 0,
             TMP_FontAsset font = null)
         {
             var label = Label("", rect, copy, size, heavy, size <= 11 ? RankMuted : RankInk, align, font);
-            label.margin = new Vector4(left, 0, right, bottom);
+            label.margin = new Vector4(left, 0, right, 0);
             return label;
         }
 

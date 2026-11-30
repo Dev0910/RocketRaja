@@ -133,21 +133,10 @@ namespace RocketRaja.Editor
                 Check(ui.panels.First(view => view.route == "Home").root.GetComponent<CanvasGroup>().alpha > .98f,
                     "The normal Home panel is visible after the cinematic handoff.");
                 Capture("home-360x540");
-                ui.Open("TutorialHelp");
-                var help = ui.dialogs.Single(view => view.route == "TutorialHelp");
-                var buttons = help.scroll.content.GetComponentsInChildren<ClassicControl>(true);
-                var resume = buttons.Single(control => control.action == "TutorialResume").GetComponent<Button>();
-                var replay = buttons.Single(control => control.action == "TutorialReplay").GetComponent<Button>();
-                var skipTutorial = buttons.Single(control => control.action == "TutorialSkip").GetComponent<Button>();
-                CheckButtonArt(ui, resume, primary: true);
-                CheckButtonArt(ui, replay, primary: false);
-                CheckButtonArt(ui, skipTutorial, primary: false);
-                await Task.Delay(400);
-                Capture("tutorial-help-360x540");
-                Click(resume);
-                await WaitFor(() => ui.CurrentDialog == "" && ui.CurrentTab == "Home");
-                ui.Handle("TutorialObjective", "");
-                Check(ui.CurrentTab == "Player" && ui.Engine.TutorialActive, "The regular goal opens the tutorial's Salesmanship step.");
+                var shortcut = nextGoal.Find("Home goal shortcut").GetComponent<Button>();
+                Click(shortcut);
+                Check(ui.CurrentDialog == "" && ui.CurrentTab == "Player" && ui.Engine.TutorialActive,
+                    "The Home information button leads directly to the Salesmanship step.");
                 ui.SetTab("Home");
                 Check(ui.driver.Command(e =>
                 {
@@ -158,6 +147,9 @@ namespace RocketRaja.Editor
                     return e.Save();
                 }), "Disposable finale fixture reaches the existing sales target.");
                 await WaitFor(() => nextGoal.gameObject.activeInHierarchy && goalText.text == ClassicGrandFinale.LightAction);
+                Click(shortcut);
+                Check(ui.CurrentDialog == "" && ui.CurrentTab == "Home" && !ui.Engine.State.grandFinaleLit,
+                    "The Home information button leaves the Finale action available for an explicit click.");
                 nextGoal.GetComponent<ClassicControl>().Invoke();
                 Check(ui.Engine.State.grandFinaleLit && !ui.Engine.LightGrandFinale() &&
                     ui.festivalFeel.milestone.text.Contains("Rocket Raja"), "The Home goal completes the finale and celebrates the title once.");

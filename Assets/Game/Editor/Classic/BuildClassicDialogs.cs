@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using RocketRaja.Classic;
+using RocketRaja.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -60,7 +61,8 @@ namespace RocketRaja.Editor
         {
             var v=Dialog(host,"CardDetail","",out var card,0,true);Picture("full-outer",Fill("Painted outer border",card),art["full-outer-border"],false);
             ClassicPopupClearanceAuthoring.ApplyBacking(v);
-            var cardName=Label("full-name",Region("Card name",card,.09f,.85f,.90f,.915f),"Phuljhari Showcase",21,true,Ink,TextAlignmentOptions.Left,serif);cardName.enableAutoSizing=true;cardName.fontSizeMin=11;cardName.fontSizeMax=21;
+            var cardName=Label("full-name",Region("Card name",card,.11f,.85f,.89f,.915f),"Phuljhari Showcase",21,true,Ink,TextAlignmentOptions.MidlineGeoAligned,serif);
+            FitFullTalentName(cardName);
             var level=Region("Level badge",card,.62f,.79f,.92f,.845f);Face(level,Ink,rounded);var levelText=Label("full-level",Fill("Level",level,2),"Lvl 1",15,true,Cream,TextAlignmentOptions.Center);levelText.enableAutoSizing=true;levelText.fontSizeMin=7;levelText.fontSizeMax=15;
             Label("full-rarity",Region("Rarity",card,.09f,.79f,.60f,.845f),"· COMMON ·",10,true,Ink,TextAlignmentOptions.Center);
             var illustration=Region("Illustration",card,.095f,.257f,.905f,.784f);Picture("full-art",Fill("Artwork",illustration,18),art["C01"]);Picture("full-inner",Fill("Painted inner border",illustration),art["full-inner-border"],false);
@@ -73,7 +75,9 @@ namespace RocketRaja.Editor
             var progress=New("Progress",body);Height(progress,24);Label("reveal-progress",Fill("Label",progress),"Your card awaits",12,true,Ink,TextAlignmentOptions.Center);
             var stage=New("Flip stage",body);Height(stage,250);var card=Region("Rotating card",stage,.2f,0,.8f,1);ui.revealCard=card;
             ui.revealBack=Fill("Shared back",card).gameObject;Picture("",(RectTransform)ui.revealBack.transform,art["shared-card-back"],false);
-            var front=Fill("Card front",card);ui.revealFront=front.gameObject;Picture("reveal-frame",Fill("Folk frame",front),art["folk-common"],false);Picture("reveal-art",Region("Artwork",front,.15f,.31f,.85f,.82f),art["C01"]);Label("reveal-level",Region("Level",front,.53f,.77f,.88f,.90f),"Lvl 1",11,true,Ink,TextAlignmentOptions.Center);Label("reveal-name",Region("Name",front,.14f,.08f,.86f,.25f),"Phuljhari Showcase",15,true,Ink,TextAlignmentOptions.Center,serif);
+            var front=Fill("Card front",card);ui.revealFront=front.gameObject;Picture("reveal-frame",Fill("Folk frame",front),art["folk-common"],false);Picture("reveal-art",Region("Artwork",front,.15f,.31f,.85f,.82f),art["C01"]);Label("reveal-level",Region("Level",front,.53f,.77f,.88f,.90f),"Lvl 1",11,true,Ink,TextAlignmentOptions.Center);
+            var name = Label("reveal-name", New("Name", front), "Phuljhari Showcase", 15, true, Ink, TextAlignmentOptions.MidlineGeoAligned, serif);
+            FitMiniTalentName(name, CardTier.Common, reveal: true);
             var result=New("Result",body);Height(result,105);ui.revealResult=result.gameObject;Label("reveal-rarity",Region("Rarity",result,0,.72f,1,1),"Common",10,true,Muted,TextAlignmentOptions.Center);Label("reveal-result",Region("Outcome",result,0,.35f,1,.74f),"New card discovered!",23,true,Ink,TextAlignmentOptions.Center,heading);Label("reveal-effect",Region("Benefit",result,0,0,1,.36f),"Product income ×1.4",12,false,Ink,TextAlignmentOptions.Center);ui.revealContinue=Footer(v,0,"ContinueReveal","","reveal-continue","Continue");
         }
         static void BuildCatalogue(Transform host)
@@ -86,7 +90,7 @@ namespace RocketRaja.Editor
         }
         static void BuildUtilityDialogs(Transform host)
         {
-            var help=Dialog(host,"Help","A little guidance",out var body);Info(body,"Start with a spark","","Manually stock Phuljhari in Products. Products earn automatically; tap the counter on Home for extra cash.",135);Info(body,"Grow your way","","Player contains tap training and cash upgrades. Products grows the eight families. Legacy contains Talent. Shop contains Kaju Katli packs.",135);Info(body,"Begin again, stronger","","Prestige resets the run while keeping Talent, Kaju Katli, free draws, discoveries and décor.",120);Footer(help,0,"Close","","","Back",true);
+            var help=Dialog(host,"Help","How to play",out var body);Info(body,"Start with a spark","","Manually stock Phuljhari in Products. Products earn automatically; tap the counter on Home for extra cash.",135);Info(body,"Grow your way","","Player contains tap training and cash upgrades. Products grows the eight families. Legacy contains Talent. Shop contains Kaju Katli packs.",135);Info(body,"Begin again, stronger","","Prestige resets the run while keeping Talent, Kaju Katli, free draws, discoveries and décor.",120);Footer(help,0,"Close","","","Back",true);
             var privacy=Dialog(host,"Privacy","Your privacy",out body);Info(body,"Your progress","","Your game stays on this device. Cloud saves and cross-device sync are currently unavailable.",125);Info(body,"Purchases & information","","Store purchases are currently unavailable. Rewarded ads are optional.",145);Info(body,"Your experience","","Music, sound and reduced motion are available in Settings.",90);AddPrivacyPolicyButton(body);Footer(privacy,0,"Close","","","Back",true);
             var recovery=Dialog(host,"SaveRecovery","Your progress needs attention",out body,0);Info(body,"We could not complete saving","","Keep existing files while retrying. Purchases remain blocked until the session can save safely.",155);foreach(var x in new[]{("Retry","","Try saving again"),("RecoveryExit","","Keep files and leave")}){var r=New(x.Item3,body);Height(r,48);Button(r,x.Item1,x.Item2,"",x.Item3,ivory);}
             var exit=Dialog(host,"RecoveryExit","Your files are safe",out body,1);Info(body,"Existing progress is retained","","Your existing progress is preserved. Retry loading or saving before continuing.",145);Footer(exit,0,"RecoveryExit","","","Keep files and leave");

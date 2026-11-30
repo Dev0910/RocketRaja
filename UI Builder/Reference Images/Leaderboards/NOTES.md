@@ -48,3 +48,9 @@ Remove the existing doubled, wavy or misaligned outlines from Image 1 completely
 
 Keep the original landscape aspect ratio, orientation, crop, four headings above the panels, panel widths and heights, interior layout and existing art direction. Preserve the pale parchment, colored tabs, all interior panel lines, shade and styling of the buttons, all four close controls, all labels and copy, and every value exactly from Image 1. Keep Weekly selected on the rankings panel and Monthly selected on the offline panel. Keep the personal rank #86, its ₹8.46M earnings, the two rank-2 ties at ₹210.4M, visible records and the Retry action. Do not redraw or reposition anything inside the border. The deliverable is the edited landscape board at the same relative scale, with one identical game-popup frame per panel.
 ```
+
+## Festival Podium
+
+On 30 November 2026, the user approved the [Festival Podium reference with the full standings table](Variants/2026-11-30-all-time/04-festival-podium-with-standings-approved.png) and requested the Unity implementation. The approved layout puts the medal cards above the player's pinned rank, followed by the full scrollable All-Time table.
+
+Unity uses the existing popup frame and [one transparent atlas for the three blank plaques](../../../Assets/Game/ClassicUI/Leaderboards/podium-plaques.png). The client fills the rank numbers, stall names, and lifetime earnings from the same server rows used in the table. Tied stalls display the same rank and medal.

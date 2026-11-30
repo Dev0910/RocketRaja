@@ -820,54 +820,6 @@
       "reason": "Exact native entry point must be reconciled before separately authorized Unity implementation",
       "canFail": false
     },
-    "Tip": {
-      "triggerIds": [],
-      "parameterSource": "saved native topic ID",
-      "runtimeStatus": "existing-verified",
-      "ownerPath": "Assets/Game/Runtime/Classic/ClassicGuidance.cs",
-      "ownerType": "RocketRaja.Classic.ClassicGuidance",
-      "entrySymbol": "Open",
-      "guards": [
-        "session can mutate",
-        "topic is available"
-      ],
-      "reentryPolicy": "one guidance reader",
-      "success": "native topic reader or acknowledged tip; HTML uses memory only",
-      "failure": "native save failure retains reader",
-      "sideEffectOwners": [
-        "RedesignRuntimeDriver.Command (native only)"
-      ],
-      "listenerPolicy": "delegated preview click; saved ClassicControl in Unity",
-      "evidence": [
-        "Current read-only source comparison"
-      ],
-      "approvalStatus": "candidate",
-      "canFail": false
-    },
-    "LearnTip": {
-      "triggerIds": [],
-      "parameterSource": "saved native topic ID",
-      "runtimeStatus": "existing-verified",
-      "ownerPath": "Assets/Game/Runtime/Classic/ClassicGuidance.cs",
-      "ownerType": "RocketRaja.Classic.ClassicGuidance",
-      "entrySymbol": "Acknowledge",
-      "guards": [
-        "session can mutate",
-        "topic is available"
-      ],
-      "reentryPolicy": "one guidance reader",
-      "success": "native topic reader or acknowledged tip; HTML uses memory only",
-      "failure": "native save failure retains reader",
-      "sideEffectOwners": [
-        "RedesignRuntimeDriver.Command (native only)"
-      ],
-      "listenerPolicy": "delegated preview click; saved ClassicControl in Unity",
-      "evidence": [
-        "Current read-only source comparison"
-      ],
-      "approvalStatus": "candidate",
-      "canFail": true
-    },
     "ClaimAchievement": {
       "triggerIds": [],
       "parameterSource": "Stable achievement Id from RedesignAchievements.All",
@@ -1919,7 +1871,6 @@
       "Help",
       "Odds",
       "RecoveryExit",
-      "Guidance",
       "Exact",
       "RocketCourier",
       "Leaderboards",
@@ -1995,7 +1946,7 @@
     },
     {
       "htmlIntent": "Match the current saved Unity presentation; Unity remains read-only.",
-      "runtimeEvidence": "ClassicLayout.cs, ClassicGuidance.cs, ClassicProgression.cs, ClassicUI.Bindings.cs, Main.unity and the live Bootstrap Game View.",
+      "runtimeEvidence": "ClassicLayout.cs, ClassicProgression.cs, ClassicUI.Bindings.cs, Main.unity and the live Bootstrap Game View.",
       "disposition": "HTML adopts persistent stall, Canvas scale, native visual assets, native guidance and disabled production shop. Browser values remain disposable fixtures.",
       "approvalStatus": "user-directed",
       "implementationConsequence": "HTML only; no Unity reconstruction or native changes."
@@ -2041,40 +1992,6 @@
     "Offline credit not repeated on close",
     "No UI/drag gameplay taps",
     "Short-screen scrolling and focus trapping",
-    {
-      "id": "native-guidance-reader",
-      "preconditions": [
-        "available unread topic",
-        "session can mutate"
-      ],
-      "trigger": "Tip",
-      "expectedUiState": "Guidance reader with saved native title/body",
-      "expectedSideEffects": [],
-      "forbiddenSideEffects": [
-        "economy mutation",
-        "network requests"
-      ],
-      "relatedActionIds": [
-        "Tip"
-      ]
-    },
-    {
-      "id": "native-guidance-save-failure",
-      "preconditions": [
-        "guidance reader open",
-        "save unavailable"
-      ],
-      "trigger": "LearnTip",
-      "expectedUiState": "reader stays open; topic remains unread",
-      "expectedSideEffects": [],
-      "forbiddenSideEffects": [
-        "mark learned on failure",
-        "dismiss reader on failed save"
-      ],
-      "relatedActionIds": [
-        "LearnTip"
-      ]
-    },
     {
       "id": "outside-popup-dismiss",
       "preconditions": [
@@ -3028,5 +2945,5 @@
       "sourceStatus": "byte-identical"
     }
   }
-}</script><script src="content.js?v=project-sync-20261025" data-handoff-role="preview-only"></script><script src="fixtures.js?v=project-sync-20261025" data-handoff-role="preview-only"></script><script src="audio.js?v=all-six-20261031" data-handoff-role="preview-only"></script><script src="unity-reference.js?v=unity-20261031" data-handoff-role="preview-only"></script><script src="unity-presentation.js?v=unity-20261031" data-handoff-role="preview-only"></script><script src="viewport.js?v=unity-20261031" data-handoff-role="preview-only"></script><script src="motion.js?v=all-six-20261031" data-handoff-role="preview-only"></script><script src="progress-feel.js?v=all-six-20261031" data-handoff-role="preview-only"></script><script src="parity/guide.js?v=offline-rewarded-ad-20261025" data-handoff-role="preview-only"></script>
-<script src="popup-refresh.js?v=unity-parity-20261031" data-handoff-role="preview-only"></script><script src="currency.js?v=selected-token-20261025" data-handoff-role="preview-only"></script><script src="achievements-ledger.js?v=selected-token-20261025" data-handoff-role="preview-only"></script><script src="bazaar-patron.js" data-handoff-role="preview-only"></script><script src="daily-login.js" data-handoff-role="preview-only"></script><script src="rocket-courier.js?v=banking-flyby" data-handoff-role="preview-only"></script><script src="leaderboards.js?v=home-entry-20261128" data-handoff-role="preview-only"></script><script src="classic.js?v=leaderboards-v1" data-handoff-role="preview-only"></script></body></html>
+}</script><script src="content.js?v=project-sync-20261025" data-handoff-role="preview-only"></script><script src="fixtures.js?v=project-sync-20261025" data-handoff-role="preview-only"></script><script src="audio.js?v=all-six-20261031" data-handoff-role="preview-only"></script><script src="unity-reference.js?v=unity-20261031" data-handoff-role="preview-only"></script><script src="unity-presentation.js?v=unity-20261031" data-handoff-role="preview-only"></script><script src="viewport.js?v=unity-20261031" data-handoff-role="preview-only"></script><script src="motion.js?v=all-six-20261031" data-handoff-role="preview-only"></script><script src="progress-feel.js?v=all-six-20261031" data-handoff-role="preview-only"></script>
+<script src="popup-refresh.js?v=unity-parity-20261031" data-handoff-role="preview-only"></script><script src="currency.js?v=selected-token-20261025" data-handoff-role="preview-only"></script><script src="achievements-ledger.js?v=selected-token-20261025" data-handoff-role="preview-only"></script><script src="bazaar-patron.js" data-handoff-role="preview-only"></script><script src="daily-login.js" data-handoff-role="preview-only"></script><script src="rocket-courier.js?v=banking-flyby" data-handoff-role="preview-only"></script><script src="leaderboards.js?v=home-entry-20261128" data-handoff-role="preview-only"></script><script src="classic.js?v=retire-contextual-tips" data-handoff-role="preview-only"></script></body></html>

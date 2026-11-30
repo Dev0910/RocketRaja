@@ -1,4 +1,4 @@
-import { addScore, compareScore, periodKeys, periodsAt, readScore, readStallName, scoreGain, zero } from './scoring.mjs';
+import { compareScore, periodsAt, readScore, readStallName, zero } from './scoring.mjs';
 
 const membershipId = /^[a-f0-9]{32}$/;
 const validBoards = new Set(['weekly', 'monthly', 'allTime']);
@@ -26,15 +26,13 @@ export class LeaderboardService {
     const receivedAt = this.now();
     return this.store.transaction(async tx => {
       const player = await tx.player(uid);
-      if (player && !player.left) {
+      if (player?.membership && !player.left) {
         if (player.membership !== body.membership) throw new LeaderboardError('already-joined', 409);
         return { joined: true };
       }
       if (player?.membership === body.membership) throw inactive();
-      const next = { membership: body.membership, name, score, receivedAt,
-        weekly: { key: '', score: zero, best: zero }, monthly: { key: '', score: zero, best: zero } };
-      tx.setPlayer(uid, next);
-      if (score.mantissa) tx.setEntry('all-time', uid, name, score);
+      tx.setPlayer(uid, { membership: body.membership, name, score, receivedAt,
+        ranked: score.mantissa > 0, rates: player?.rates ?? {} });
       return { joined: true };
     });
   }
@@ -46,20 +44,8 @@ export class LeaderboardService {
     return this.store.transaction(async tx => {
       const player = await tx.player(uid);
       if (!active(player, body.membership)) throw inactive();
-      const delta = scoreGain(submitted, player.score);
-      if (!delta.mantissa) return { synced: true };
-      const acceptedAt = Math.max(receivedAt, player.receivedAt);
-      const periods = periodsAt(acceptedAt);
-      const next = { ...player, receivedAt: acceptedAt, score: submitted };
-      tx.setEntry('all-time', uid, player.name, submitted);
-      for (const board of ['weekly', 'monthly']) {
-        const key = periods[board].current;
-        const previous = player[board];
-        const total = addScore(previous.key === key ? previous.score : zero, delta);
-        next[board] = { key, score: total, best: compareScore(total, previous.best) > 0 ? total : previous.best };
-        tx.setEntry(key, uid, player.name, total);
-      }
-      tx.setPlayer(uid, next);
+      if (compareScore(submitted, player.score) <= 0) return { synced: true };
+      tx.setPlayer(uid, { ...player, receivedAt: Math.max(receivedAt, player.receivedAt), score: submitted, ranked: true });
       return { synced: true };
     });
   }
@@ -71,30 +57,31 @@ export class LeaderboardService {
     return this.store.read(async store => {
       const player = await store.player(uid);
       if (!active(player, body.membership)) throw inactive();
-      const [entries, own, previous] = await Promise.all([
-        store.top(period.current, 50),
-        store.entry(period.current, uid),
-        period.previous ? store.top(period.previous, 1) : [],
+      const details = { board: body.board, serverNow: timestamp, endsAt: period.endsAt,
+        bestWeekly: player.weekly?.best ?? zero, bestMonthly: player.monthly?.best ?? zero,
+        previousLeaders: [] };
+      const unranked = { name: player.name, score: zero };
+      // Older Android builds still request these tabs. Keep their response
+      // shape and return an empty board without querying the retired data.
+      if (body.board !== 'allTime') return { ...details, rows: [], own: publicRow(unranked, 0, true) };
+      const own = player.ranked ? player : unranked;
+      const [entries, higher] = await Promise.all([
+        store.top(50),
+        player.ranked ? store.countHigher(player.score) : 0,
       ]);
-      const rank = own ? 1 + await store.countHigher(period.current, own.score) : 0;
-      const leaders = previous.length ? await store.leaders(period.previous, previous[0].score, 50) : [];
-      return { board: body.board, serverNow: timestamp, endsAt: period.endsAt,
+      return { ...details,
         rows: rankedRows(entries, uid),
-        own: publicRow(own ?? { name: player.name, score: zero }, rank, true),
-        bestWeekly: player.weekly.best, bestMonthly: player.monthly.best,
-        previousLeaders: leaders.map(entry => publicRow(entry, 1, entry.uid === uid)) };
+        own: publicRow(own, player.ranked ? higher + 1 : 0, true) };
     });
   }
 
   leave(uid, body) {
     if (!validMembership(body.membership)) throw invalid();
-    const receivedAt = this.now();
     return this.store.transaction(async tx => {
       const player = await tx.player(uid);
-      if (!player || player.left && player.membership === body.membership) return { left: true };
+      if (!player?.membership || player.left && player.membership === body.membership) return { left: true };
       if (!active(player, body.membership)) throw inactive();
-      for (const key of periodKeys(periodsAt(Math.max(receivedAt, player.receivedAt)))) tx.deleteEntry(key, uid);
-      tx.setPlayer(uid, { left: true, membership: player.membership });
+      tx.setPlayer(uid, { left: true, membership: player.membership, rates: player.rates ?? {} });
       return { left: true };
     });
   }

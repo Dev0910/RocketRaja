@@ -119,7 +119,7 @@ namespace RocketRaja.Editor
                 var saved = PrefabUtility.SaveAsPrefabAssetAndConnect(root.gameObject, PrefabPath, InteractionMode.AutomatedAction);
                 if (!saved) throw new InvalidOperationException("Could not save native prefab");
                 ReviseCatalogue();
-                AddDetailsAndBatch(); BindCatalogueRouter(); AddLevelScreens(); AddTalentAndPrestige(); AddShop(); AddReturnAndSkills(); AddHome(); AddRetainedDialogs(); AddAudio(); AddProductAppearances(); AddShopLayers(); AddFeedbackDismissal(); AddGuidance();
+                AddDetailsAndBatch(); BindCatalogueRouter(); AddLevelScreens(); AddTalentAndPrestige(); AddShop(); AddReturnAndSkills(); AddHome(); AddRetainedDialogs(); AddAudio(); AddProductAppearances(); AddShopLayers(); AddFeedbackDismissal();
                 new GameObject("Redesign Event System", typeof(EventSystem), typeof(StandaloneInputModule));
                 if (!EditorSceneManager.SaveScene(scene, PreviewPath)) throw new InvalidOperationException("Could not save native preview scene");
                 Debug.Log("REDESIGN_NATIVE_AUTHOR_OK " + PrefabPath);

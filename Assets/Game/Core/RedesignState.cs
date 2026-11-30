@@ -48,7 +48,9 @@ namespace RocketRaja.Core
         public bool developmentFixture;
         public Natural revision, commandRevision, fame, completedPrestiges, kajuKatli, freeCredits, manualTaps;
         public Natural[] cardLevels;
-        public List<string> everPurchased, upgrades, learnedTopics;
+        public List<string> everPurchased, upgrades;
+        // Retained for compatibility with saves and cloud checkpoints from builds with contextual tips.
+        public List<string> learnedTopics;
         // Optional for compatibility with existing saves; lifetime rewards survive prestige.
         public List<string> claimedAchievements;
         public List<string> bazaarPatronAchievementClaims;

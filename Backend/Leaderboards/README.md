@@ -15,9 +15,11 @@ Send JSON to the following routes relative to the configured HTTPS endpoint. Eve
 
 `membership` is a locally persisted 32-character lowercase hexadecimal GUID, generated once per enrollment and reused for all retries. Use a new one after a confirmed leave. Keep at most one enrollment or sync operation in flight. An uncertain leave can retry with the same membership and should pause score uploads until acknowledged.
 
-`score` is the last durably saved `lifetimeEarnings` amount as `{ mantissa, exponent }`. Submit after local save and offline settlement on join, on foreground resume, and every five minutes while connected. The server imports the first total into All-Time and attributes later gains to the IST periods open at receipt. The public stall name is captured at enrollment. Render it as plain text. This service accepts client-reported totals for casual rankings.
+`score` is the last durably saved `lifetimeEarnings` amount as `{ mantissa, exponent }`. Submit after local save and offline settlement on join, on foreground resume, and every five minutes while connected. The server imports the first total into All-Time and accepts later increases. The public stall name is captured at enrollment. Render it as plain text. This service accepts client-reported totals for casual rankings.
 
-`board` is `weekly`, `monthly`, or `allTime`. Each row contains `rank`, `name`, `score`, and `own`. Rank 0 means unranked. Timestamps use Unix milliseconds and `endsAt` is 0 for All-Time. Errors return an HTTP status and an `error` code. Retry timeouts, rate limits, and service errors with backoff. An inactive membership returns 409 and needs a fresh enrollment decision.
+`board` is `allTime`. Older builds can still request `weekly` or `monthly` and receive an empty board with the existing response shape. Each row contains `rank`, `name`, `score`, and `own`. Rank 0 means unranked. Timestamps use Unix milliseconds and `endsAt` is 0 for All-Time. Errors return an HTTP status and an `error` code. Retry timeouts, rate limits, and service errors with backoff. An inactive membership returns 409 and needs a fresh enrollment decision.
+
+`leaderboardPlayers` stores membership, lifetime scores, and per-action rate counters in one server-only document per Firebase identity. The leaderboard query indexes rows with `ranked: true`, which is set for active memberships with a positive score. When upgrading an existing staged dataset, verify that these scores match the old All-Time entries before populating the `ranked` field and retiring the old collections.
 
 ## Verification and activation
 

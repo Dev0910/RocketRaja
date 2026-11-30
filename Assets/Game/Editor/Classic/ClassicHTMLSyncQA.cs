@@ -44,7 +44,6 @@ namespace RocketRaja.Editor
             if(ui.textBindings.Any(b=>!b.text)||ui.imageBindings.Any(b=>!b.image))issues.Add("Missing binding target");
             if(!ui.textBindings.Any(b=>b.key=="skills-subtitle")||!ui.textBindings.Any(b=>b.key=="skill-context"))issues.Add("Missing skill unlock guidance bindings");
             if(ui.GetComponentsInChildren<Transform>(true).Any(t=>t.GetComponents<Component>().Any(c=>!c)))issues.Add("Missing component script");
-            if(ui.guidance.rows.Any(r=>!r.root||!r.title||!r.brief))issues.Add("Stale guidance reference");
             if(ui.skillClocks.Length!=7||ui.skillClocks.Any(c=>!c.ring||!c.ring.sprite||!c.track||!c.disc||c.ring.fillMethod!=Image.FillMethod.Radial360))issues.Add("Missing radial clock");
             var skillCircle=BuildClassicUI.LoadSkillCircle();
             if(!skillCircle||ui.skillClocks.Any(c=>!c.disc||c.disc.sprite!=skillCircle))issues.Add("Skills should use the sharp circle sprite");
@@ -499,7 +498,7 @@ namespace RocketRaja.Editor
             Require(EditorApplication.isPlaying,"Play disposable scene first");var ui=UI;Require(ui.driver.IsDisposableGuest,"QA must be isolated");ui.Bind();var s=ui.Engine.State;var levels=(int[])s.products.Clone();var topics=s.learnedTopics.ToArray();bool skipped=s.tutorial.skipped,reduced=s.reducedMotion,tutorial=ui.tutorial&&ui.tutorial.enabled;var cash=s.cash;
             try
             {
-                if(ui.tutorial)ui.tutorial.enabled=false;s.tutorial.skipped=true;s.reducedMotion=true;foreach(var topic in RedesignGuidance.Topics)if(!s.learnedTopics.Contains(topic))s.learnedTopics.Add(topic);
+                if(ui.tutorial)ui.tutorial.enabled=false;s.tutorial.skipped=true;s.reducedMotion=true;
                 var goal=(RectTransform)ui.panels.Single(v=>v.route=="Home").root.transform.Find("Next display");var goalText=ui.textBindings.Single(b=>b.key=="home-goal").text;
                 Action<string,int> check=(expected,target)=>{
                     ui.SetTab("Home");ui.Refresh();Canvas.ForceUpdateCanvases();goalText.ForceMeshUpdate(true,true);

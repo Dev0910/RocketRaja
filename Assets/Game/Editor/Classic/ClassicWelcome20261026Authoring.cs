@@ -105,7 +105,6 @@ namespace RocketRaja.Editor
             WelcomeRect((RectTransform)ui.tapTarget.transform, 0, -.07f, 1, .24f);
             shop.SetAsLastSibling();
             var next = (RectTransform)ui.transform.Find("SafeArea/Panels/Home/Next display"); next.anchoredPosition = new Vector2(next.anchoredPosition.x, -28);
-            foreach (var guide in ui.guidance.rows.Where(r => r.route == "Home")) { var r = (RectTransform)guide.root.transform; r.anchoredPosition = new Vector2(r.anchoredPosition.x, -28); }
             EditorUtility.SetDirty(ui); Canvas.ForceUpdateCanvases();
             EditorSceneManager.MarkSceneDirty(boot); EditorSceneManager.MarkSceneDirty(main);
             EditorSceneManager.SaveScene(boot); EditorSceneManager.SaveScene(main); AssetDatabase.SaveAssets();

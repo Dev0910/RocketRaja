@@ -42,7 +42,7 @@ namespace RocketRaja.Editor
             SessionState.SetBool(Running, true);
             EditorSceneManager.playModeStartScene = null;
             EditorSceneManager.OpenScene("Assets/Scenes/Bootstrap.unity");
-            if (!Application.isBatchMode) ClassicImportQA.Viewport(390, 844);
+            ClassicImportQA.Viewport(390, 844);
             EditorApplication.EnterPlaymode();
         }
 
@@ -109,12 +109,20 @@ namespace RocketRaja.Editor
                 await Until(() => ReferenceEquals(typeof(ClassicRocketCourier).GetField("observedSession", Private)
                     .GetValue(courier), ui.driver.Session));
                 typeof(ClassicRocketCourier).GetMethod("OnApplicationFocus", Private).Invoke(courier, new object[] { true });
+                if (ui.CurrentDialog == ClassicGrandFinale.IntroRoute || ui.Engine.GrandFinaleIntroPending)
+                {
+                    await Until(() => ui.CurrentDialog == ClassicGrandFinale.IntroRoute);
+                    ui.Close();
+                }
                 await Until(() => ui.CurrentDialog == "");
                 Check((bool)typeof(ClassicRocketCourier).GetProperty("Eligible", Private).GetValue(courier),
                     "The courier is eligible after binding its shop session.");
+                float firstWait = (float)typeof(ClassicRocketCourier).GetField("wait", Private).GetValue(courier);
+                Check(firstWait > 0 && firstWait <= 12, "The first flight is scheduled within 12 seconds.");
 
                 Visit(courier, free: false);
-                await Until(() => courier.invitation.anchoredPosition.x > 105 && courier.sparks.Any(spark => spark.enabled));
+                await Until(() => courier.invitation.anchoredPosition.x > courier.sky.rect.width * .3f &&
+                    courier.sparks.Any(spark => spark.enabled));
                 Check(courier.portrait.localRotation != Quaternion.identity && courier.portrait.localScale.x > 1 &&
                     courier.sparks.All(spark => !spark.raycastTarget), "The rider banks over Home and the spark trail has no hit targets.");
                 Capture("flight-390x844");
@@ -165,6 +173,15 @@ namespace RocketRaja.Editor
                 Check(ui.Engine.State.cash.CompareTo(originalCash + quote.Cash) == 0 && ui.Engine.State.kajuKatli.Value == 20 &&
                     ui.Engine.State.rocketCourierGrants == 2 && ui.Engine.State.rewardedAdsCompleted == 1 && ads.Requests == 2,
                     "The free cash claim grants the frozen quote without watching or counting another ad.");
+                await Until(() => ui.CurrentDialog == "");
+                Visit(courier, free: false);
+                ui.SetTab("Products");
+                await Task.Delay(150);
+                Check(courier.sky.gameObject.activeSelf, "The flight stays visible over the stall during a tab change.");
+                ui.Open("Settings");
+                await Until(() => !courier.sky.gameObject.activeSelf);
+                float retryWait = (float)typeof(ClassicRocketCourier).GetField("wait", Private).GetValue(courier);
+                Check(retryWait <= 8, "A modal interrupts the flight and schedules a short retry.");
                 SessionState.SetInt(Running + ".result", 0);
             }
             catch (Exception error)

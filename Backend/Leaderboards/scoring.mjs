@@ -6,7 +6,7 @@ export const zero = Object.freeze({ mantissa: 0, exponent: 0 });
 function normalize(mantissa, exponent) {
   if (mantissa === 0) return zero;
   const shift = Math.floor(Math.log10(mantissa));
-  // Match the economy's approximate precision so equivalent gains share a rank.
+  // Match the economy's approximate precision so equivalent scores share a rank.
   mantissa = Number((mantissa / 10 ** shift).toPrecision(15));
   exponent += shift;
   if (mantissa >= 10) return { mantissa: mantissa / 10, exponent: exponent + 1 };
@@ -31,21 +31,6 @@ export function compareScore(left, right) {
   return Math.sign(left.exponent - right.exponent || left.mantissa - right.mantissa);
 }
 
-export function scoreGain(current, previous) {
-  if (compareScore(current, previous) <= 0) return zero;
-  if (!previous.mantissa || current.exponent - previous.exponent > 17) return current;
-  return normalize(current.mantissa - previous.mantissa * 10 ** (previous.exponent - current.exponent),
-    current.exponent);
-}
-
-export function addScore(left, right) {
-  if (!right.mantissa) return left;
-  if (!left.mantissa) return right;
-  if (right.exponent > left.exponent) [left, right] = [right, left];
-  if (left.exponent - right.exponent > 17) return left;
-  return normalize(left.mantissa + right.mantissa * 10 ** (right.exponent - left.exponent), left.exponent);
-}
-
 export function periodsAt(timestamp) {
   const india = new Date(timestamp + indiaOffset);
   const dayStart = Math.floor(india.getTime() / day) * day;
@@ -60,11 +45,6 @@ export function periodsAt(timestamp) {
       endsAt: nextMonth - indiaOffset },
     allTime: { current: 'all-time', previous: null, endsAt: 0 },
   };
-}
-
-export function periodKeys(periods) {
-  return ['all-time', periods.weekly.current, periods.weekly.previous,
-    periods.monthly.current, periods.monthly.previous];
 }
 
 export function readStallName(input) {

@@ -10,9 +10,9 @@ namespace RocketRaja.Classic
     public sealed class ClassicRocketCourier : MonoBehaviour
     {
         public const string Route = "RocketCourier";
-        public const float FlightSeconds = 7.6f;
+        public const float FlightSeconds = 12f;
         public const int FreeVisitPercent = 10;
-        const float StationarySeconds = 16f;
+        const float FirstVisitSeconds = 12f, InterruptedRetrySeconds = 8f, StationarySeconds = 20f;
         const float SparkLifetime = .68f, SparkInterval = .042f;
         public const int SparkCount = 17;
 
@@ -33,9 +33,10 @@ namespace RocketRaja.Classic
         string message;
 
         internal bool IsFlying => flying;
-        bool Eligible => ui.driver.Initialized && focused && !paused && !ui.driver.NativeAdPresentation &&
-            ui.CurrentTab == "Home" && ui.CurrentDialog == "" && ui.driver.Session.GameplayInputEnabled &&
-            grantQuote == null && ui.Engine.CanOfferRocketCourier && !ui.Engine.State.offline.HasPendingPopup &&
+        bool CanSchedule => ui.driver.Initialized && focused && !paused && !ui.driver.NativeAdPresentation &&
+            ui.CurrentDialog == "" && grantQuote == null && ui.Engine.CanOfferRocketCourier &&
+            !ui.Engine.State.offline.HasPendingPopup;
+        bool Eligible => CanSchedule && ui.driver.Session.GameplayInputEnabled &&
             (!ui.bazaarPatron || !ui.bazaarPatron.HasActiveVisit);
         bool AdReady => !ui.driver.NativeAdPresentation && ui.RewardedAdProvider.Ready;
 
@@ -48,19 +49,19 @@ namespace RocketRaja.Classic
                 grantQuote = null;
                 grantSession = null;
                 Interrupt();
-                wait = UnityEngine.Random.Range(240f, 360f);
+                wait = FirstVisitSeconds;
             }
 
             if (grantQuote != null) Settle();
+            if (!flying && CanSchedule) wait = Mathf.Max(0, wait - Time.unscaledDeltaTime);
             if (!Eligible)
             {
-                if (flying) EndFlight();
+                if (flying) EndFlight(interrupted: true);
                 return;
             }
 
             if (!flying)
             {
-                wait -= Time.unscaledDeltaTime;
                 if (wait > 0) return;
                 BeginFlight(UnityEngine.Random.Range(0, 100) < FreeVisitPercent);
             }
@@ -78,11 +79,11 @@ namespace RocketRaja.Classic
             sky.gameObject.SetActive(true);
         }
 
-        void EndFlight()
+        void EndFlight(bool interrupted = false)
         {
             flying = false;
             if (sky) sky.gameObject.SetActive(false);
-            wait = UnityEngine.Random.Range(480f, 720f);
+            wait = interrupted ? InterruptedRetrySeconds : UnityEngine.Random.Range(480f, 720f);
         }
 
         internal bool PrepareOffer()
@@ -195,13 +196,13 @@ namespace RocketRaja.Classic
             }
         }
 
-        internal void Interrupt()
+        internal void Interrupt(bool keepFlight = false)
         {
             requestVersion++;
             offer = null;
             watching = false;
             message = null;
-            if (flying) EndFlight();
+            if (flying && !keepFlight) EndFlight(interrupted: true);
         }
 
         readonly struct FlightArea
@@ -291,8 +292,8 @@ namespace RocketRaja.Classic
             }
         }
 
-        void OnApplicationFocus(bool value) { focused = value; if (!value && flying) EndFlight(); }
-        void OnApplicationPause(bool value) { paused = value; if (value && flying) EndFlight(); }
+        void OnApplicationFocus(bool value) { focused = value; if (!value && flying) EndFlight(interrupted: true); }
+        void OnApplicationPause(bool value) { paused = value; if (value && flying) EndFlight(interrupted: true); }
         void OnDisable() => Interrupt();
     }
 }

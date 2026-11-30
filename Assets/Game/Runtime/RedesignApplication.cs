@@ -76,7 +76,6 @@ namespace RocketRaja
         {
             if (retained.Back()) return true;
             if (router.CurrentRoute == "upgrades" && router.upgrades.search.isFocused) { router.upgrades.search.DeactivateInputField(); return true; }
-            if (router.CloseGuidanceReader()) return true;
             if (router.CurrentRoute != "home") return false;
             GameView.BackgroundTask(); return true;
         }

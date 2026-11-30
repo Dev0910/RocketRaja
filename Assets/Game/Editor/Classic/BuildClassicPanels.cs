@@ -159,7 +159,10 @@ namespace RocketRaja.Editor
                 {
                     int i=indices[j];var r=Region(data.Cards[i].name,grid,(j%4)*.25f,1f-(j/4+1f)/rows,(j%4+1)*.25f,1f-(j/4f-(j%4)/4f)/rows);r.offsetMin=new Vector2(2,3);r.offsetMax=new Vector2(-2,-3);
                     var frame=Picture("",Fill("Folk frame",r),art[new[]{"folk-common","folk-rare","folk-legendary"}[tier]],false);frame.raycastTarget=true;var button=r.gameObject.AddComponent<Button>();button.targetGraphic=frame;button.transition=Selectable.Transition.None;button.navigation=new Navigation{mode=Navigation.Mode.None};var control=r.gameObject.AddComponent<ClassicControl>();control.owner=ui;control.action="Card";control.parameter=i.ToString();
-                    var image=Picture("",Region("Artwork",r,.13f,.46f,.87f,.92f),art[data.Cards[i].id]);var badge=Region("Level badge",r,.28f,.34f,.72f,.46f);Face(badge,Ink,rounded);var level=Label("",Fill("Level",badge),"Lvl 1",9,true,Cream,TextAlignmentOptions.Center);level.characterWidthAdjustment=10;var name=Label("",Region("Name",r,.12f,.08f,.88f,.30f),data.Cards[i].name,10.5f,true,Ink,TextAlignmentOptions.Center,serif);name.enableAutoSizing=true;name.fontSizeMin=6.48f;name.fontSizeMax=10.5f;name.characterWidthAdjustment=15;var cg=r.gameObject.AddComponent<CanvasGroup>();
+                    var image=Picture("",Region("Artwork",r,.13f,.46f,.87f,.92f),art[data.Cards[i].id]);var badge=Region("Level badge",r,.28f,.34f,.72f,.46f);Face(badge,Ink,rounded);var level=Label("",Fill("Level",badge),"Lvl 1",9,true,Cream,TextAlignmentOptions.Center);level.characterWidthAdjustment=10;
+                    var name = Label("", New("Name", r), data.Cards[i].name, 10, true, Ink, TextAlignmentOptions.MidlineGeoAligned, serif);
+                    FitMiniTalentName(name, data.Cards[i].tier, reveal: false);
+                    var cg = r.gameObject.AddComponent<CanvasGroup>();
                     ui.cards[i]=new ClassicCardRow{button=button,frame=frame,art=image,level=level,name=name,group=cg};
                 }
             }

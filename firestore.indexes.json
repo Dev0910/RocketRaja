@@ -1,11 +1,12 @@
 {
   "indexes": [
     {
-      "collectionGroup": "leaderboardEntries",
+      "collectionGroup": "leaderboardPlayers",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "exponent", "order": "DESCENDING" },
-        { "fieldPath": "mantissa", "order": "DESCENDING" }
+        { "fieldPath": "ranked", "order": "ASCENDING" },
+        { "fieldPath": "score.exponent", "order": "DESCENDING" },
+        { "fieldPath": "score.mantissa", "order": "DESCENDING" }
       ]
     }
   ],

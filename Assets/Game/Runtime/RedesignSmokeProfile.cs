@@ -32,7 +32,6 @@ namespace RocketRaja
             Root = Path.Combine(Application.temporaryCachePath, "RedesignSmoke-" + Guid.NewGuid().ToString("N"));
             var state = RedesignState.Fresh(RedesignRuntimeDriver.Utc); state.cash = Amount.Pow10(100); state.products = Enumerable.Repeat(300, 8).ToArray();
             state.eligibleEarnings = state.target; state.reducedMotion = true; state.music = state.sound = false; state.storeName = "Smoke Fixture"; state.storeNamePromptHandled = true;
-            state.learnedTopics.AddRange(RedesignGuidance.Topics);
             new RedesignSaveStore(Path.Combine(Root, "rocket-raja-v2.save"), RedesignRuntimeContent.Load(), JsonUtility.ToJson, JsonUtility.FromJson<RedesignState>, JsonUtility.FromJson<SaveVersionHeader>).Save(state);
             return Root;
         }

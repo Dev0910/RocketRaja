@@ -6,7 +6,7 @@ html body #app.app{
 }
 
 /* Shared painted controls: the sliced border paints inward without consuming layout space. */
-html body #app.app :is(.action,.settings-link,.close,.settings,.native-guide){
+html body #app.app :is(.action,.settings-link,.close,.settings){
  border-width:0!important;border-radius:0!important;outline:none;
 }
 html body #app.app .action{font:800 12px/1.2 'Native UI',sans-serif;padding:8px;min-height:48px}
@@ -24,13 +24,11 @@ html body #app.app .home-next{
  display:block;padding:0;color:#164b80;border:0;background:transparent;
  border-image:url('assets/buttons/folk-ivory.png') 105 92 fill / 6.5625px 5.75px stretch;
 }
-.home-next-action{position:absolute;inset:0 48px 0 0;width:calc(100% - 48px);border:0;background:transparent;color:inherit;padding:0;text-align:left}
+.home-next-action{position:absolute;inset:0;width:100%;border:0;background:transparent;color:inherit;padding:0;text-align:left}
 .home-next-action>.game-icon{position:absolute;left:8.5px;top:10%;width:35.7px;height:80%}
 .home-next-copy{position:absolute;left:51px;top:0;right:4px;height:100%}
 .home-next-copy small{position:absolute;left:0;top:5%;height:35%;font:800 8px/1.1 'Native UI';color:#556f80;letter-spacing:0;display:flex;align-items:center}
 .home-next-copy strong{position:absolute;left:0;top:39%;height:49%;font:800 11.9px/1.15 'Native UI';display:flex;align-items:center}
-.home-next-help{position:absolute;right:0;top:0;width:48px;height:48px;display:grid;place-items:center;border:0;background:none;color:#164b80;padding:0}
-.home-next-help>span{width:23px;height:23px;display:grid;place-items:center;border:2px solid currentColor;border-radius:50%;font:800 15px/1 'Native UI'}
 html body #app.app .classic-income{display:block;padding:0;position:absolute}
 html body #app.app .income-breakdown,html body #app.app .total-income{display:contents;border:0;padding:0}
 html body #app.app .classic-income :is(.automatic-income,.tap-income){display:contents}
@@ -58,7 +56,6 @@ html body #app.app .panel-head{position:relative;height:49px;min-height:49px;pad
 html body #app.app .panel-head::before,html body #app.app .panel-head::after{display:none}
 html body #app.app .panel-head h1{position:absolute;left:3.5%;top:0;width:56.5%;height:48px;display:flex;align-items:center;padding:0;margin:0;font:700 24px/1 'Native Heading';border:0}
 html body #app.app .panel-head{background-image:linear-gradient(#164b80,#164b80);background-repeat:no-repeat;background-size:100% 2px;background-position:0 46px}
-html body #app.app .panel-head .panel-info{position:absolute;right:60px;top:0;width:48px;height:48px}
 html body #app.app .panel-head .collapse{position:absolute;right:8px;top:0;width:48px;height:48px;padding:6px;border:0;background:none;box-shadow:none}
 html body #app.app .panel-head .collapse svg{width:36px;height:36px;background:url('parity/assets/unity/collapse-chevron.png') center/contain no-repeat}
 html body #app.app .panel-head .collapse svg>use{display:none}
@@ -110,7 +107,6 @@ html body #app.app .unity-dialog .close{
  border-radius:0!important;box-shadow:none!important;display:grid;place-items:center;
 }
 html body #app.app .close>span{font:800 23.45px/1 'Native UI';display:grid;place-items:center;width:100%;height:100%}
-html body #app.app .unity-dialog .popup-info{position:absolute;left:12px;top:20px;z-index:6}
 html body #app.app .unity-dialog .modal-body{
  position:absolute;left:var(--body-left);top:var(--body-top);right:var(--body-right);bottom:var(--body-bottom);
  display:flex;flex-direction:column;gap:7px;padding:7px 9px 12px;min-height:0;height:auto;
@@ -123,7 +119,6 @@ html body #app.app .unity-dialog .modal-footer{
 }
 html body #app.app .unity-dialog .modal-footer:empty{display:none}
 html body #app.app .unity-dialog .modal-footer>.action{height:48px;min-height:48px;margin:0;width:100%;flex:none}
-html body #app.app .unity-dialog .modal-body>.native-guide{height:56px;min-height:56px;position:relative;inset:auto;margin:0}
 html body #app.app .unity-dialog .info-card{
  box-sizing:border-box;display:block;position:relative;min-height:var(--note-height,70px);height:var(--note-height,auto);
  padding:32px 12px 12px;margin:0;flex:none;border:0;border-radius:0;box-shadow:none;background:transparent;
@@ -185,8 +180,6 @@ html body #app.app [data-screen=ProductDetail] .modal-card{background:#fff3d8 ur
 html body #app.app [data-screen=ProductDetail] .close{inset:10.5px 10.5px auto auto;width:48px;height:48px;border-image:none!important}
 html body #app.app [data-screen=ProductDetail] .close::before{content:'';display:block!important;position:absolute;inset:6px;border:0;border-image:url('assets/buttons/folk-blue.png') 105 92 fill / 6.5625px 5.75px stretch;pointer-events:none}
 html body #app.app [data-screen=ProductDetail] .close>span{position:relative;z-index:1}
-html body #app.app [data-screen=ProductDetail] .popup-info{left:10.5px;top:10.5px;width:48px;height:48px;min-width:48px;min-height:48px}
-html body #app.app [data-screen=ProductDetail] .popup-info>span{width:17.25px;height:17.25px;min-width:0;min-height:0;border-width:1.5px;font-size:12px}
 html body #app.app [data-screen=ProductDetail] .modal-body{display:block;padding:11px 9px 18px}
 html body #app.app .product-overview-identity{display:grid;grid-template-columns:82.5px minmax(0,1fr);gap:13.5px;height:82.5px;margin:0 0 12px}
 html body #app.app .product-overview-art{position:static;width:82.5px;height:82.5px;padding:12px;border:0;border-radius:0;box-shadow:none;background:url('parity/assets/unity/product-portrait.png') center/contain no-repeat}

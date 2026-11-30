@@ -58,26 +58,6 @@ namespace RocketRaja.Editor
             }
             if (ui.achievementTabLabel) ui.achievementTabLabel.text = "Achievements";
 
-            string[] compact = { "Player", "Products", "Legacy", "Shop", "ProductDetail", "DrawReveal" };
-            foreach (var guide in ui.guidance.rows.Where(r => compact.Contains(r.route))) guide.root.SetActive(false);
-            ui.guidance.rows = ui.guidance.rows.Where(r => !compact.Contains(r.route)).ToArray();
-            foreach (var guide in ui.guidance.rows)
-            {
-                var c = guide.root.GetComponentsInChildren<ClassicControl>(true).FirstOrDefault();
-                if (c)
-                {
-                    // The row remains its existing large hit area; only the trailing glyph changes.
-                    var read = guide.root.transform.Find("Read");
-                    if (read) RevisionInfoGlyph((RectTransform)read);
-                }
-            }
-            foreach (var route in new[] { "Player", "Products" })
-            {
-                var panel = ui.panels.Single(v => v.route == route);
-                var info = New("Information", panel.root.transform.Find("Header"));
-                info.anchorMin = info.anchorMax = new Vector2(1, .5f); info.pivot = new Vector2(1, .5f); info.sizeDelta = new Vector2(48, 48); info.anchoredPosition = new Vector2(-60, 0);
-                RevisionInfoButton(info, "Info", route == "Player" ? "buy-all" : "product-levels");
-            }
             var legacy = ui.panels.Single(v => v.route == "Legacy");
             var odds = legacy.root.GetComponentsInChildren<ClassicControl>(true).First(c => c.parameter == "Odds");
             RevisionInfoGlyph((RectTransform)odds.transform);
@@ -86,17 +66,6 @@ namespace RocketRaja.Editor
             balance.fontSize = balance.fontSizeMax = 18; balance.fontSizeMin = 13; balance.enableAutoSizing = true;
 
             foreach (var view in ui.dialogs) RevisionPopup(view);
-            var product = ui.dialogs.Single(v => v.route == "ProductDetail");
-            var header = (RectTransform)product.window.Find("Header");
-            header.Find("Title").GetComponent<TMP_Text>().color = Ink;
-            var productInfo = Fixed("Information", header, 12, 20, 48, 48);
-            RevisionInfoButton(productInfo, "Info", "product-levels");
-            // The AFK implementation already has the same compact information entry.
-            if (ui.offlineView)
-            {
-                var oldInfo = ui.offlineView.transform.Find("Header/Offline information");
-                if (oldInfo) RevisionInfoGlyph((RectTransform)oldInfo);
-            }
             RevisionSwitches();
             RevisionCurrency();
             ui.textBindings = texts.ToArray(); ui.imageBindings = images.ToArray();
@@ -105,7 +74,7 @@ namespace RocketRaja.Editor
             var marker = New("Reviewed revision 20261025", ui.transform); marker.gameObject.SetActive(false);
             Canvas.ForceUpdateCanvases(); layout.Apply();
             foreach (var view in ui.dialogs) view.root.SetActive(false);
-            EditorUtility.SetDirty(ui); EditorUtility.SetDirty(ui.guidance); EditorUtility.SetDirty(layout);
+            EditorUtility.SetDirty(ui); EditorUtility.SetDirty(layout);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
             return "Saved Classic revision: 12 upgrade icons / 30 row templates, currency token and TMP slots, compact info controls, popup frames, square gear, product gutters, Achievements label and three settings switches. " + RefineOctober25Revision();
         }
@@ -159,12 +128,6 @@ namespace RocketRaja.Editor
             EditorSceneManager.MarkSceneDirty(scene);if(!EditorSceneManager.SaveScene(scene))throw new InvalidOperationException("Could not save Main scene");
             return "Saved larger upgrade effect and status text";
         }
-        static void RevisionInfoButton(RectTransform root, string action, string topic)
-        {
-            var button = Button(root, action, topic, "", "", blue);
-            button.GetComponent<ClassicControl>().htmlStyle = 3;
-            RevisionInfoGlyph(root);
-        }
         static void RevisionInfoGlyph(RectTransform root)
         {
             var oldGlyph = root.GetComponent<TMP_Text>(); if (oldGlyph) oldGlyph.text = "";
@@ -211,16 +174,10 @@ namespace RocketRaja.Editor
                 }
                 formatter.labels = relevant; EditorUtility.SetDirty(formatter);
             }
-            foreach (var guide in native.guidance.rows)
-            {
-                var read = guide.root.transform.Find("Read");
-                var text = read ? read.GetComponent<TMP_Text>() : null;
-                if (text) text.text = "";
-            }
             var help = native.dialogs.Single(v => v.route == "Help");
             help.scroll.content.Find("Start with a spark/Body").GetComponent<TMP_Text>().text = "Start with ₹0 and tap the counter for ₹1 per tap. Save ₹30, then stock Phuljhari in Products. Tap training starts at ₹10. Products earn automatically; tap the counter on any main tab for extra cash.";
             EditorUtility.SetDirty(native); EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
-            return "Refined guide glyphs and current fresh-economy Help copy";
+            return "Refined the draw-odds glyph and current fresh-economy Help copy";
         }
         static void RevisionPopup(ClassicView view)
         {
@@ -316,9 +273,7 @@ namespace RocketRaja.Editor
         {
             var keys = new[] { "legacy-kk", "shop-kk", "draw-one", "draw-five", "purchase-amount" };
             var dynamic = new HashSet<TMP_Text>(native.textBindings.Where(b => keys.Contains(b.key)).Select(b => b.text));
-            dynamic.Add(native.guidance.body);
             if (native.achievementWallet) dynamic.Add(native.achievementWallet);
-            foreach (var row in native.guidance.rows) { dynamic.Add(row.title); dynamic.Add(row.brief); }
             var name = native.textBindings.Single(b => b.key == "shop-name").text;
             return native.GetComponentsInChildren<RedesignSavedText>(true).Where(t =>
             {

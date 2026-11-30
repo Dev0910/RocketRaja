@@ -122,7 +122,6 @@ static partial class Program
         PreferenceChecks(catalog);
         AppearanceChecks(catalog);
         ShopVisualChecks(catalog);
-        GuidanceChecks(catalog);
         PremiumAccountChecks(catalog).GetAwaiter().GetResult();
         AccountCoordinatorChecks(catalog).GetAwaiter().GetResult();
         PremiumHttpChecks(catalog).GetAwaiter().GetResult();

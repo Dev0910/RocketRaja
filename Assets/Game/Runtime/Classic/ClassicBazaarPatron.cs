@@ -12,7 +12,7 @@ namespace RocketRaja.Classic
     {
         public const string Route = "BazaarPatron";
         public const float ArrivalSeconds = .88f, IdleSeconds = 4.8f;
-        const float VisitSeconds = 20;
+        const float FirstVisitSeconds = 27f, InterruptedRetrySeconds = 8f, VisitSeconds = 30f;
         const int FreeVisitPercent = 10;
 
         public ClassicUI ui;
@@ -42,11 +42,10 @@ namespace RocketRaja.Classic
             paidLabelOffset = watchLabel.rectTransform.offsetMin;
         }
 
-        bool OnHome => focused && !paused && ui.driver.Initialized && !ui.driver.NativeAdPresentation &&
-            ui.CurrentTab == "Home" && ui.CurrentDialog == "" && ui.driver.Session.GameplayInputEnabled;
-
-        bool Eligible => OnHome && ui.Engine.CanStartBazaarPatron && !ui.Engine.State.offline.HasPendingPopup &&
-            !ui.Engine.State.reveal.pending && (freeVisit || ui.RewardedAdProvider.Ready) && pendingSession == null &&
+        bool CanSchedule => focused && !paused && ui.driver.Initialized && !ui.driver.NativeAdPresentation &&
+            ui.CurrentDialog == "" && ui.Engine.CanStartBazaarPatron && !ui.Engine.State.offline.HasPendingPopup &&
+            !ui.Engine.State.reveal.pending && pendingSession == null;
+        bool Eligible => CanSchedule && ui.driver.Session.GameplayInputEnabled &&
             (!ui.rocketCourier || !ui.rocketCourier.IsFlying);
 
         internal bool HasActiveVisit => visitEnds > Time.realtimeSinceStartupAsDouble;
@@ -67,12 +66,16 @@ namespace RocketRaja.Classic
             RefreshCountdown();
 
             double now = Time.realtimeSinceStartupAsDouble;
-            if (visitEnds > 0 && now >= visitEnds && ui.CurrentDialog != Route) CloseVisit();
             bool eligible = Eligible;
-            if (eligible && visitEnds == 0)
+            if (visitEnds > 0 && ui.CurrentDialog != Route)
             {
-                wait -= Time.unscaledDeltaTime;
-                if (wait <= 0) visitEnds = now + VisitSeconds;
+                if (now >= visitEnds) CloseVisit();
+                else if (!eligible) SuspendVisit();
+            }
+            if (visitEnds == 0)
+            {
+                if (CanSchedule) wait = Mathf.Max(0, wait - Time.unscaledDeltaTime);
+                if (eligible && wait <= 0) visitEnds = now + VisitSeconds;
             }
 
             bool visible = eligible && visitEnds > now;
@@ -231,7 +234,7 @@ namespace RocketRaja.Classic
         {
             CancelAdRequest();
             visitEnds = 0;
-            wait = first ? UnityEngine.Random.Range(120f, 240f) : UnityEngine.Random.Range(360f, 600f);
+            wait = first ? FirstVisitSeconds : UnityEngine.Random.Range(360f, 600f);
             freeVisit = UnityEngine.Random.Range(0, 100) < FreeVisitPercent;
             if (invitation) invitation.gameObject.SetActive(false);
         }
@@ -243,8 +246,15 @@ namespace RocketRaja.Classic
             message = null;
         }
 
-        void OnApplicationFocus(bool value) { focused = value; if (!value && invitation) invitation.gameObject.SetActive(false); }
-        void OnApplicationPause(bool value) { paused = value; if (value && invitation) invitation.gameObject.SetActive(false); }
+        void SuspendVisit()
+        {
+            if (visitEnds == 0 || ui.CurrentDialog == Route) return;
+            CloseVisit();
+            wait = InterruptedRetrySeconds;
+        }
+
+        void OnApplicationFocus(bool value) { focused = value; if (!value) SuspendVisit(); }
+        void OnApplicationPause(bool value) { paused = value; if (value) SuspendVisit(); }
         void OnDisable() => CloseVisit();
     }
 }

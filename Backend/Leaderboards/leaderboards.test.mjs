@@ -6,12 +6,8 @@ import { createLeaderboardHandler } from './http-handler.mjs';
 
 function memoryStore() {
   const players = new Map();
-  const boards = new Map();
-  const entries = period => {
-    if (!boards.has(period)) boards.set(period, new Map());
-    return boards.get(period);
-  };
-  const top = period => [...entries(period).values()].sort((a, b) => compareScore(b.score, a.score));
+  const ranked = () => [...players.entries()].filter(([, player]) => player.ranked)
+    .map(([uid, { name, score }]) => ({ uid, name, score }));
   let tail = Promise.resolve();
   return {
     read(operation) { return operation(this); },
@@ -19,17 +15,13 @@ function memoryStore() {
       const task = tail.then(() => operation({
         player: uid => players.get(uid),
         setPlayer: (uid, player) => players.set(uid, player),
-        setEntry: (period, uid, name, score) => entries(period).set(uid, { uid, name, score }),
-        deleteEntry: (period, uid) => entries(period).delete(uid),
       }));
       tail = task.catch(() => {});
       return task;
     },
     player: uid => players.get(uid),
-    entry: (period, uid) => entries(period).get(uid),
-    top: (period, limit) => top(period).slice(0, limit),
-    leaders: (period, score, limit) => top(period).filter(e => compareScore(e.score, score) === 0).slice(0, limit),
-    countHigher: (period, score) => top(period).filter(e => compareScore(e.score, score) > 0).length,
+    top: limit => ranked().sort((a, b) => compareScore(b.score, a.score)).slice(0, limit),
+    countHigher: score => ranked().filter(e => compareScore(e.score, score) > 0).length,
   };
 }
 
@@ -63,8 +55,9 @@ test('server clock rolls over at midnight IST, across weeks, months, and years',
 });
 
 test('join imports only All-Time and transactions ignore retries, restores, and spent cash', async () => {
+  const time = Date.parse('2026-11-28T12:00Z');
   const store = memoryStore();
-  const service = new LeaderboardService(store, () => Date.parse('2026-11-28T12:00Z'));
+  const service = new LeaderboardService(store, () => time);
   await service.join('stall', join(earned(1, 3)));
   assert.equal((await service.read('stall', read('weekly'))).own.rank, 0);
   assert.equal((await service.read('stall', read('monthly'))).own.rank, 0);
@@ -74,25 +67,28 @@ test('join imports only All-Time and transactions ignore retries, restores, and 
   await Promise.all([service.sync('stall', change), service.sync('stall', change)]);
   await service.sync('stall', { membership, score: earned(1, 3) });
   assert.deepEqual((await service.read('stall', read('allTime'))).own.score, earned(2, 3));
-  for (const board of ['weekly', 'monthly']) assert.deepEqual((await service.read('stall', read(board))).own.score, earned(1, 3));
+  assert.equal(store.top(50).length, 1);
+  assert.deepEqual(store.player('stall').score, earned(2, 3));
 });
 
-test('synced gains enter only the open period and previous leaders and bests survive rollover', async () => {
-  let time = Date.parse('2026-11-29T18:29:59Z');
-  const service = new LeaderboardService(memoryStore(), () => time);
+test('legacy requests keep their response shape and skip retired entries', async () => {
+  const time = Date.parse('2026-11-30T18:29:59Z');
+  const store = memoryStore();
+  const service = new LeaderboardService(store, () => time);
   await service.join('stall', join(earned(1, 3)));
+  const periods = periodsAt(time);
+  await store.transaction(async tx => {
+    const player = tx.player('stall');
+    tx.setPlayer('stall', { ...player, monthly: { best: earned(5) } });
+  });
   await service.sync('stall', { membership, score: earned(2, 3) });
-  time = Date.parse('2026-11-29T18:30:00Z');
-  await service.sync('stall', { membership, score: earned(2.5, 3) });
-  const week = await service.read('stall', read('weekly'));
-  assert.deepEqual(week.own.score, earned(5, 2));
-  assert.deepEqual(week.previousLeaders[0].score, earned(1, 3));
-  assert.deepEqual(week.bestWeekly, earned(1, 3));
-  assert.deepEqual((await service.read('stall', read('monthly'))).own.score, earned(1.5, 3));
-  time = Date.parse('2026-11-30T18:30:00Z');
-  await service.sync('stall', { membership, score: earned(3, 3) });
-  assert.deepEqual((await service.read('stall', read('monthly'))).own.score, earned(5, 2));
-  assert.deepEqual((await service.read('stall', read('weekly'))).own.score, earned(1, 3));
+  store.top = store.countHigher = () => assert.fail('Retired board accessed Firestore rankings');
+  for (const board of ['weekly', 'monthly']) {
+    const result = await service.read('stall', read(board));
+    assert.deepEqual(result, { board, serverNow: time, endsAt: periods[board].endsAt,
+      rows: [], own: { own: true, rank: 0, name: 'Festival Lane', score: zero },
+      bestWeekly: zero, bestMonthly: earned(5), previousLeaders: [] });
+  }
 });
 
 test('ties share placement and self appears outside the first 50 without public IDs', async () => {
@@ -105,20 +101,21 @@ test('ties share placement and self appears outside the first 50 without public 
   assert.equal(board.own.rank, 53);
 });
 
-test('equal gains from different lifetime totals share a rank', async () => {
+test('synced stalls with equal lifetime totals share a rank', async () => {
   const service = new LeaderboardService(memoryStore(), () => Date.parse('2026-11-28T12:00Z'));
   await service.join('established', join(earned(1, 3)));
   await service.join('new', join(zero, 'Spark Market'));
   await service.sync('established', { membership, score: earned(1.2, 3) });
-  await service.sync('new', { membership, score: earned(2, 2) });
-  const board = await service.read('new', read('weekly'));
+  await service.sync('new', { membership, score: earned(1.2, 3) });
+  const board = await service.read('new', read('allTime'));
   assert.deepEqual(board.rows.map(row => row.rank), [1, 1]);
-  assert.deepEqual(board.own.score, earned(2, 2));
+  assert.deepEqual(board.own.score, earned(1.2, 3));
 });
 
 test('leave removes displayed records and rejects stale requests after opting in again', async () => {
   let time = Date.parse('2026-11-29T18:20Z');
-  const service = new LeaderboardService(memoryStore(), () => time);
+  const store = memoryStore();
+  const service = new LeaderboardService(store, () => time);
   await service.join('stall', join(earned(1, 3)));
   await service.join('reader', join(earned(2, 3), 'Other Market'));
   await service.sync('stall', { membership, score: earned(2, 3) });
@@ -127,13 +124,13 @@ test('leave removes displayed records and rejects stale requests after opting in
   await service.leave('stall', { membership });
   await service.leave('stall', { membership });
   await assert.rejects(service.read('stall', read('weekly')), /membership-inactive/);
-  const other = await service.read('reader', read('weekly'));
-  assert.deepEqual(other.rows, []);
-  assert.deepEqual(other.previousLeaders, []);
+  const other = await service.read('reader', read('allTime'));
+  assert.deepEqual(other.rows.map(row => row.name), ['Other Market']);
+  assert.equal(store.player('stall').ranked, undefined);
   await assert.rejects(service.join('stall', join()), /membership-inactive/);
   await service.join('stall', { ...join(earned(3, 3)), membership: rejoined });
   await assert.rejects(service.sync('stall', { membership, score: earned(4, 3) }), /membership-inactive/);
-  assert.equal((await service.read('stall', { board: 'weekly', membership: rejoined })).own.rank, 0);
+  assert.equal((await service.read('stall', { board: 'allTime', membership: rejoined })).own.rank, 1);
 });
 
 test('HTTP uses authenticated UID and rejects invalid tokens, app IDs, fields, and rate limits', async () => {

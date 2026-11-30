@@ -66,11 +66,14 @@ namespace RocketRaja.Editor
             for(int i=0;RedesignAchievements.ReadyCount(e.State)==0&&i<600;i++)Check(e.Tap(),"Earn a real achievement");
             Check(e.NextTutorialOffer()==TutorialNote.Achievement&&e.OfferTutorial(TutorialNote.Achievement),"Real first achievement readiness, independent of prestige");Dismiss();
             string id=RedesignAchievements.All.First(a=>RedesignAchievements.StageReady(e.State,a)).Id;var reward=RedesignAchievements.All.First(a=>a.Id==id).Reward;var kk=e.State.kajuKatli;
-            Check(e.ClaimAchievement(id)&&e.State.kajuKatli.Value==kk.Value+reward&&e.State.tutorial.note==TutorialNote.AchievementResult,"Existing achievement command grants once with tutorial receipt");
-            Check(!e.ClaimAchievement(id),"Duplicate claim cannot grant again");Dismiss();
+            Check(e.ClaimAchievement(id)&&e.State.kajuKatli.Value==kk.Value+reward&&!e.TutorialActive&&e.PostTutorialNamingPending,
+                "Achievement claim completes onboarding and enables naming with the saved reward");
+            Check(!e.ClaimAchievement(id),"Duplicate claim cannot grant again");
+            Check(e.DeferStoreName(), "Finish the naming decision before optional milestone tips");
             accelerated=true;int steps=0;while(!e.PreviewPrestige().Eligible){if(++steps>6000)throw new Exception("Journey stalled");ClassicJourneyValidation.Step(e,(p,q)=>e.BuyLevels(p,q),()=>e.CommitBuyAll(e.QuoteBuyAll()));}
             accelerated=false;e=new RedesignEngine(data,JsonUtility.FromJson<RedesignState>(memory),Save);Check(e.Save(),"Accelerated earned journey checkpoint saved through normal disk codec");
-            Check(e.NextTutorialOffer()==TutorialNote.Prestige&&e.OfferTutorial(TutorialNote.Prestige),"Earned first prestige offers review only");
+            Check(e.NextTutorialOffer()==TutorialNote.Prestige&&e.OfferTutorial(TutorialNote.Prestige)&&!e.TutorialActive,
+                "Earned first Prestige offers a separate review tip after onboarding");
             var cash=e.State.cash;Dismiss();Check(e.State.completedPrestiges.IsZero&&e.State.cash.CompareTo(cash)==0,"Deferring prestige changes no run state");
             Check(e.Prestige(e.PreviewPrestige())&&e.State.tutorial.Has(TutorialProgress.UpgradeDone)&&e.State.freeCredits.Value==3,"Explicit prestige preserves tutorial and grants authoritative credits");
             Check(e.NextTutorialOffer()==TutorialNote.Talent&&e.OfferTutorial(TutorialNote.Talent),"Free Talent introduction after completed prestige");Dismiss();
@@ -79,7 +82,7 @@ namespace RocketRaja.Editor
             e=new RedesignEngine(data,store.Load().state,Save);Check(e.State.reveal.pending,"Pending card result survives reload");
             Check(e.DismissReveal(result.operationId)&&e.State.tutorial.note==TutorialNote.CardBenefit,"Only acknowledged reveal introduces card benefit");
             Check(e.State.tutorial.cardId==result.cardId&&e.State.tutorial.cardBefore.CompareTo(result.before)==0&&e.State.tutorial.cardAfter.CompareTo(result.after)==0,"Actual random card and duplicate levels retained");
-            var cards=e.State.cardLevels.ToArray();Dismiss();Check(!e.TutorialActive&&e.State.freeCredits.Value==credits.Value-1&&e.State.cardLevels.SequenceEqual(cards),"Card explanation completes without a second charge or grant");
+            var cards=e.State.cardLevels.ToArray();Dismiss();Check(!e.TutorialActive&&e.State.tutorial.Has(TutorialProgress.CardExplained)&&e.State.freeCredits.Value==credits.Value-1&&e.State.cardLevels.SequenceEqual(cards),"The separate card explanation completes without a second charge or grant");
             cash=e.State.cash;Check(e.ReplayTutorial()&&e.State.cash.CompareTo(cash)==0&&e.State.tutorial.Has(TutorialProgress.UpgradeDone),"Explicit replay respects existing earned milestones");
             Check(e.State.tutorial.note==TutorialNote.Welcome&&!e.BeginTutorialEarning(),"Replay welcome is not dismissed by historical taps");
             Check(e.Tap()&&e.BeginTutorialEarning(),"Only a new counter tap collapses replay welcome");

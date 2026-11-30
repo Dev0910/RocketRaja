@@ -18,26 +18,45 @@ namespace RocketRaja.Classic
         public TMP_Text title, copy, objective;
         public GameObject objectiveRoot;
         public Button training, achievement, prestige, freePull;
-        public TMP_Text helpStatus;
+        public AudioSource voiceSource;
+        public AudioClip[] noteVoices;
+        public AudioClip namingVoice;
         public RectTransform Target { get; private set; }
         public bool Active => ui && ui.driver.Initialized && ui.Engine.TutorialActive;
         float observeAt;
+        RedesignLifecycle voiceSession;
+        int spokenSerial;
+        bool namingSpoken, background;
         readonly Vector3[] corners=new Vector3[4];
         void Awake() { dismiss.onClick.AddListener(Dismiss); Hide(); }
         void OnDestroy() { if(dismiss)dismiss.onClick.RemoveListener(Dismiss); }
         void OnDisable() { Hide(); }
-        void Hide()
+        void OnApplicationPause(bool paused)
+        {
+            background = paused;
+            if (paused) StopVoice();
+        }
+        void Hide(bool stopVoice = true)
         {
             if(bubble)bubble.gameObject.SetActive(false);
             if(hand)hand.gameObject.SetActive(false);
             if(ui && ui.motion)ui.motion.SetKeeperDialogue(null);
             Target=null;
+            if (stopVoice) StopVoice();
         }
-        bool Available => Active && ui.driver.Session.CanMutate && !ui.driver.NativeAdPresentation &&
-            (ui.application==null || ui.application.Ready) && ui.CurrentDialog=="" && !ui.Engine.State.reveal.pending && !ui.Engine.State.offline.HasPendingPopup;
+        bool Ready => ui && ui.driver.Initialized && ui.driver.Session.CanMutate && !ui.driver.NativeAdPresentation &&
+            (ui.application == null || ui.application.Ready);
+        bool Available => Ready && ui.Engine.State.tutorial?.GuidanceEnabled == true &&
+            ui.CurrentDialog == "" && !ui.Engine.State.reveal.pending && !ui.Engine.State.offline.HasPendingPopup &&
+            !ui.Engine.PostTutorialNamingPending;
         void LateUpdate()
         {
-            if(helpStatus && ui.Engine!=null)helpStatus.text=Active?"Guidance follows your real progress. You choose every purchase, claim and prestige. Skipping keeps all progress.":"Replay guidance at your current progress. Replaying never resets your stall or grants rewards.";
+            if (Ready && ui.IsPostTutorialNamingOpen)
+            {
+                Hide(stopVoice: false);
+                UpdateVoice(null, naming: true);
+                return;
+            }
             if(!Available){Hide();return;}
             if(Time.unscaledTime>=observeAt) {
                 observeAt=Time.unscaledTime+.1f;
@@ -46,22 +65,66 @@ namespace RocketRaja.Classic
                 var next=ui.Engine.NextTutorialOffer();
                 if(next!=TutorialNote.None && !ui.driver.Command(e=>e.OfferTutorial(next))){Hide();return;}
                 var state=ui.Engine.State.tutorial;
-                if(state.note!=TutorialNote.None && state.presented<state.serial) {
+                var note = state.VisibleNote;
+                if(note!=TutorialNote.None && state.presented<state.serial) {
                     int serial=state.serial;
                     if(!ui.driver.Command(e=>e.PresentTutorial(serial))){Hide();return;}
-                    Route(state.note);
+                    Route(note);
                 }
                 RefreshCopy();
             }
             if(!Available){Hide();return;}
             var t=ui.Engine.State.tutorial;
-            bool show=t.note!=TutorialNote.None && ui.CurrentTab==TabFor(t.note);
+            bool show=t.VisibleNote!=TutorialNote.None && ui.CurrentTab==TabFor(t.VisibleNote);
             bubble.gameObject.SetActive(show);
             ui.motion.SetKeeperDialogue(show ? t.serial : (int?)null);
+            UpdateVoice(show && t.presented == t.serial ? t : null);
             // The approved coach appears without a separate modal transition.
             bubbleGroup.alpha=1;
             UpdatePointer();
             if(show && (Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.Space)||Input.GetKeyDown(KeyCode.Escape)))Dismiss();
+        }
+        void UpdateVoice(ShopkeeperTutorialState note, bool naming = false)
+        {
+            if (!voiceSource) return;
+            if (voiceSession != ui.driver.Session)
+            {
+                StopVoice();
+                voiceSession = ui.driver.Session;
+                spokenSerial = 0;
+                namingSpoken = false;
+            }
+            if (background || !ui.Engine.State.sound || (note == null && !naming))
+            {
+                StopVoice();
+                return;
+            }
+            if (naming)
+            {
+                if (namingSpoken) return;
+                namingSpoken = true;
+                PlayVoice(namingVoice);
+                return;
+            }
+            if (note.serial == spokenSerial) return;
+            spokenSerial = note.serial;
+            int index = (int)note.VisibleNote;
+            PlayVoice(noteVoices != null && index < noteVoices.Length ? noteVoices[index] : null);
+        }
+
+        void PlayVoice(AudioClip clip)
+        {
+            StopVoice();
+            if (!clip) return;
+            voiceSource.clip = clip;
+            voiceSource.Play();
+        }
+
+        void StopVoice()
+        {
+            if (!voiceSource || !voiceSource.clip) return;
+            voiceSource.Stop();
+            voiceSource.clip = null;
         }
         void Dismiss()
         {
@@ -71,30 +134,31 @@ namespace RocketRaja.Classic
         static string Cash(Amount amount)=>"₹"+amount;
         TutorialNote Goal()
         {
+            if (!Active) return TutorialNote.None;
             var t=ui.Engine.State.tutorial;
             if(!t.Has(TutorialProgress.TrainingDone))return TutorialNote.Training;
             if(!t.Has(TutorialProgress.ProductDone))return TutorialNote.Product;
             if(!t.Has(TutorialProgress.UpgradeDone))return TutorialNote.Upgrade;
-            if(t.Has(TutorialProgress.TalentOffered)&&!t.Has(TutorialProgress.TalentDone))return TutorialNote.Talent;
-            if(t.Has(TutorialProgress.PrestigeOffered)&&ui.Engine.State.completedPrestiges.IsZero)return TutorialNote.Prestige;
             if(t.Has(TutorialProgress.AchievementOffered)&&!t.Has(TutorialProgress.AchievementDone))return TutorialNote.Achievement;
             return TutorialNote.None;
         }
         public void GoToGoal()
         {
-            if(!Available)return;
+            if(!Active || !Available)return;
             var goal=Goal();
-            if(goal==TutorialNote.None){ui.SetTab(ui.Engine.State.tutorial.Has(TutorialProgress.TalentDone)?"Legacy":"Player");return;}
+            if(goal==TutorialNote.None){ui.SetTab("Player");return;}
+            if(goal==TutorialNote.Achievement)
+            {
+                ui.SetTab("Player");
+                ui.Open("Achievements");
+                // The ledger sorts claimable rewards first.
+                var scroll = ui.dialogs.Single(view => view.route == "Achievements").scroll;
+                Canvas.ForceUpdateCanvases();
+                scroll.StopMovement();
+                scroll.verticalNormalizedPosition = 1;
+                return;
+            }
             Route(goal);
-        }
-        public void RepeatTip()
-        {
-            if(!Available)return;
-            var note=ui.Engine.State.tutorial.note;
-            if(note!=TutorialNote.None){Route(note);return;}
-            note=Goal();
-            if(note==TutorialNote.None){ui.Open("TutorialHelp");return;}
-            ui.driver.Command(e=>e.RepeatTutorialTip(note));
         }
         static string TabFor(TutorialNote note) => note==TutorialNote.Product?"Products":note==TutorialNote.Talent?"Legacy":
             note==TutorialNote.Training||note==TutorialNote.Upgrade||note==TutorialNote.Achievement||note==TutorialNote.Prestige?"Player":"Home";
@@ -102,15 +166,7 @@ namespace RocketRaja.Classic
         {
             string tab=TabFor(note);
             ui.SetTab(tab);
-            var target=FindTarget(note);
-            var panel=ui.panels.Single(v=>v.route==tab);
-            if(target && panel.scroll) {
-                Canvas.ForceUpdateCanvases();var scroll=panel.scroll;
-                var bounds=RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.content,target);
-                float overflow=scroll.content.rect.height-scroll.viewport.rect.height;
-                if(overflow>0)scroll.verticalNormalizedPosition=1-Mathf.Clamp01((scroll.content.rect.yMax-bounds.center.y-scroll.viewport.rect.height*.5f)/overflow);
-                scroll.StopMovement();
-            }
+            ClassicUI.RevealInScroll(ui.panels.Single(view => view.route == tab).scroll, FindTarget(note));
         }
         RectTransform FindTarget(TutorialNote note)
         {
@@ -128,18 +184,16 @@ namespace RocketRaja.Classic
         void RefreshCopy()
         {
             var e=ui.Engine;var s=e.State;var t=s.tutorial;var goal=Goal();
-            if(ui.CurrentTab=="Home")objectiveRoot.SetActive(true);
-            if(ui.grandFinale && e.CanLightGrandFinale)objective.text=ClassicGrandFinale.LightAction;
-            else switch(goal) {
+            if (Active && ui.CurrentTab == "Home") objectiveRoot.SetActive(true);
+            if (Active && ui.grandFinale && e.CanLightGrandFinale)objective.text=ClassicGrandFinale.LightAction;
+            else if (Active) switch(goal) {
                 case TutorialNote.Training:objective.text="Train Salesmanship · "+Cash(s.cash)+" / "+Cash(e.LevelQuote(-1,1).cost);break;
                 case TutorialNote.Product:objective.text="Stock Phuljhari · "+Cash(s.cash)+" / "+Cash(e.LevelQuote(0,1).cost);break;
                 case TutorialNote.Upgrade:objective.text="First Phuljhari upgrade · "+Cash(e.UpgradeCost(RedesignEngine.TutorialUpgrade));break;
                 case TutorialNote.Achievement:objective.text="Your first achievement · view rewards";break;
-                case TutorialNote.Prestige:objective.text="Your first prestige · review what stays";break;
-                case TutorialNote.Talent:objective.text="Your free Talent pull · "+s.freeCredits+" credits";break;
-                default:objective.text=t.Has(TutorialProgress.TalentDone)?"Your Talent stays through every prestige":"Grow your stall · check Player for your next goal";break;
+                default:objective.text="Grow your stall · check Player for your next goal";break;
             }
-            switch(t.note) {
+            switch(t.VisibleNote) {
                 case TutorialNote.Welcome:title.text="Let’s open your stall!";copy.text="Tap the counter to earn rupees. We’ll put your first earnings back into the shop.";break;
                 case TutorialNote.Training:title.text=e.LevelQuote(-1,1).affordable?"You’ve earned "+Cash(e.LevelQuote(-1,1).cost)+"!":"Train your sales pitch";
                     copy.text="Train Salesmanship below for "+Cash(e.LevelQuote(-1,1).cost)+". Each tap will earn "+Cash(e.PreviewLevels(-1,1).tapAfter)+" instead of "+Cash(e.TapPayout())+".";break;
@@ -160,7 +214,7 @@ namespace RocketRaja.Classic
         void UpdatePointer()
         {
             var t=ui.Engine.State.tutorial;var goal=Goal();
-            var note=t.note;
+            var note=t.VisibleNote;
             if(note==TutorialNote.TrainingResult||note==TutorialNote.ProductResult||note==TutorialNote.UpgradeResult||note==TutorialNote.AchievementResult||note==TutorialNote.CardBenefit){hand.gameObject.SetActive(false);Target=null;return;}
             if(note==TutorialNote.None)note=goal;
             if(note==TutorialNote.Training && !ui.Engine.LevelQuote(-1,1).affordable || note==TutorialNote.Product && !ui.Engine.LevelQuote(0,1).affordable)note=ui.CurrentTab=="Home"?TutorialNote.Welcome:TutorialNote.None;

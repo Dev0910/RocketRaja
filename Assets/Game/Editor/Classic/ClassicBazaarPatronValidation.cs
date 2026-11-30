@@ -36,6 +36,7 @@ namespace RocketRaja.Editor
             SessionState.SetString(Running + ".previousProfile", SessionState.GetString(Profile, ""));
             SessionState.SetString(Profile, Path.Combine(Path.GetTempPath(), "Bazaar-Save-" + Guid.NewGuid().ToString("N")));
             SessionState.SetBool(Running, true);
+            SessionState.SetInt(Running + ".result", 1);
             EditorSceneManager.playModeStartScene = null;
             EditorSceneManager.OpenScene("Assets/Scenes/Bootstrap.unity");
             ClassicImportQA.Viewport(390, 844);
@@ -51,6 +52,11 @@ namespace RocketRaja.Editor
             {
                 SessionState.SetBool(Running, false);
                 SessionState.SetString(Profile, SessionState.GetString(Running + ".previousProfile", ""));
+                if (Application.isBatchMode)
+                {
+                    EditorApplication.Exit(SessionState.GetInt(Running + ".result", 1));
+                    return;
+                }
                 EditorApplication.delayCall += () => EditorSceneManager.OpenScene("Assets/Scenes/Main.unity", OpenSceneMode.Additive);
             }
         }
@@ -131,6 +137,12 @@ namespace RocketRaja.Editor
                 var provider = new FixtureAds();
                 ui.SetOfflineAdProvider(provider);
                 ui.tutorial.enabled = false;
+                if (ui.CurrentDialog == ClassicGrandFinale.IntroRoute || ui.Engine.GrandFinaleIntroPending)
+                {
+                    await Until(() => ui.CurrentDialog == ClassicGrandFinale.IntroRoute);
+                    ui.Close();
+                    await Until(() => ui.CurrentDialog == "");
+                }
                 ui.driver.Command(e => e.SkipTutorial());
                 Check(ui.driver.Command(e =>
                 {
@@ -139,13 +151,16 @@ namespace RocketRaja.Editor
                     return e.Save();
                 }), "Seed an eligible stocked Home on the isolated save.");
                 ui.SetTab("Home");
+                typeof(ClassicBazaarPatron).GetMethod("OnApplicationFocus", PrivateInstance).Invoke(patron, new object[] { true });
                 await Task.Delay(400);
-                float wait = (float)typeof(ClassicBazaarPatron).GetField("wait", PrivateInstance).GetValue(patron);
-                Check(wait >= 119 && wait <= 240 && !patron.invitation.gameObject.activeSelf,
-                    "The first visit is scheduled in the 2–4 minute window.");
-
-                provider.Ready = true;
+                var waitField = typeof(ClassicBazaarPatron).GetField("wait", PrivateInstance);
+                float wait = (float)waitField.GetValue(patron);
+                Check(wait >= 25 && wait <= 27 && !patron.invitation.gameObject.activeSelf,
+                    "The first visit is scheduled within 27 seconds even with no ad ready.");
+                ui.SetTab("Player");
                 await Visit(patron);
+                Check(ui.CurrentTab == "Player" && patron.invitation.gameObject.activeInHierarchy,
+                    "A due visit appears over the stall while browsing Player.");
                 Check(patron.invitation.anchoredPosition.x < 0 && patron.chipGroup.alpha < 1,
                     "The first visible pose starts left of the stall with the chip hidden.");
                 if (SessionState.GetBool(Running + ".captureMotion", false)) await RecordVisit();
@@ -164,6 +179,10 @@ namespace RocketRaja.Editor
                     "Opening the offer neither taps the counter nor starts an ad.");
                 await Task.Delay(400);
                 ClassicImportQA.Capture(Output + "/offer-390x844.png");
+                Check(!patron.watch.interactable && patron.status.text.Contains("Ad unavailable"),
+                    "A paid visit stays visible with its reward disabled during no-fill.");
+                provider.Ready = true;
+                await Until(() => patron.watch.interactable);
 
                 ui.Handle("PatronWatch", "");
                 ui.Handle("PatronWatch", "");
@@ -183,6 +202,7 @@ namespace RocketRaja.Editor
                 Check(!ui.Engine.BazaarPatronActive && ui.Engine.State.bazaarPatronGrants == 0,
                     "A late callback after Back cannot start a boost.");
 
+                ui.SetTab("Home");
                 ClassicImportQA.Viewport(360, 540);
                 ui.Handle("Setting", "motion");
                 await Task.Delay(350);
@@ -307,6 +327,7 @@ namespace RocketRaja.Editor
             {
                 Application.logMessageReceived -= Log;
                 File.WriteAllLines(Output + "/native-checks.txt", Checks.Concat(new[] { result }));
+                SessionState.SetInt(Running + ".result", result == "PASS" ? 0 : 1);
                 EditorApplication.ExitPlaymode();
             }
         }

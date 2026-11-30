@@ -1,5 +1,5 @@
 /* 31 October 2026: same PNG faces and sliced borders as the saved Unity buttons. */
-html body #app.app :is(.action,.close,.settings,.settings-link,.native-guide,.ledger-claim),
+html body #app.app :is(.action,.close,.settings,.settings-link,.ledger-claim),
 html body.tutorial-preview .tutorial-dialog .modal-actions button {
  --imported-face:url('assets/buttons/folk-blue.png');
  border:0 solid transparent!important;
@@ -7,7 +7,7 @@ html body.tutorial-preview .tutorial-dialog .modal-actions button {
  border-radius:0!important;background:transparent!important;box-shadow:none!important;
  color:#fff4db!important;filter:none;text-shadow:none;
 }
-html body #app.app :is(.action.secondary,.settings-link,.native-guide),
+html body #app.app :is(.action.secondary,.settings-link),
 html body.tutorial-preview .tutorial-dialog #modal-cancel {
  --imported-face:url('assets/buttons/folk-ivory.png');color:#164b80!important;
 }
@@ -16,7 +16,7 @@ html body #app.app :is(.action,.settings-link,.ledger-claim):disabled,
 html body.tutorial-preview .tutorial-dialog .modal-actions button:disabled {
  --imported-face:url('assets/buttons/folk-sand.png');color:#514b3c!important;opacity:1;
 }
-html body #app.app :is(.action,.close,.settings,.settings-link,.native-guide):enabled:hover {filter:brightness(1.06)}
+html body #app.app :is(.action,.close,.settings,.settings-link):enabled:hover {filter:brightness(1.06)}
 html body #app.app .close {display:grid;place-items:center;padding:7px!important}
 html body #app.app .close svg {width:20px;height:20px;min-width:20px;min-height:20px}
 html body .app .modal-layer[inert] {pointer-events:none}

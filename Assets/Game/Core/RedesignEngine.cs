@@ -489,6 +489,5 @@ namespace RocketRaja.Core
                 payment = payment, before = before, after = state.cardLevels[card], pending = true };
         }
         public bool DismissReveal(string operationId) => State.reveal.pending && State.reveal.operationId == operationId && Commit(s => { s.reveal.pending = false; return true; });
-        public bool LearnTopic(string id) => !string.IsNullOrWhiteSpace(id) && id.Length <= 80 && State.learnedTopics.Count < 256 && !State.learnedTopics.Contains(id) && Commit(s => { s.learnedTopics.Add(id); return true; }, false);
     }
 }

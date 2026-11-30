@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using RocketRaja.Classic;
+using RocketRaja.Core;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,6 +14,7 @@ namespace RocketRaja.Editor
     public static partial class BuildClassicUI
     {
         const string TutorialArt="Assets/Game/ClassicUI/Tutorial/";
+        const string TutorialVoice = TutorialArt + "Voice/";
         [MenuItem("Rocket Raja/Classic/Author approved shopkeeper tutorial")]
         public static string AuthorTutorial()
         {
@@ -66,39 +68,55 @@ namespace RocketRaja.Editor
             t.objective=ui.textBindings.Single(b=>b.key=="home-goal").text;
             t.objectiveRoot.GetComponent<ClassicControl>().action="TutorialObjective";
             t.objectiveRoot.GetComponent<Image>().raycastTarget=true;
-            // Reuse the approved production popup shell for tutorial help.
-            var source=ui.dialogs.Single(v=>v.route=="Guidance");
-            var helpRoot=UnityEngine.Object.Instantiate(source.root,source.root.transform.parent,false);
-            Undo.RegisterCreatedObjectUndo(helpRoot,"Author tutorial help");helpRoot.name="TutorialHelp";
-            var window=helpRoot.GetComponentsInChildren<RectTransform>(true).Single(r=>r.name=="Window");
-            var scroll=helpRoot.GetComponentInChildren<ScrollRect>(true);
-            foreach(Transform child in scroll.content.Cast<Transform>().ToArray())UnityEngine.Object.DestroyImmediate(child.gameObject);
-            helpRoot.GetComponentsInChildren<TMP_Text>(true).First(l=>l.transform.parent.name=="Header").text="Tutorial guidance";
-            var info=New("Tutorial status",scroll.content);Height(info,100);
-            t.helpStatus=Label("",Fill("Copy",info,10),"Replay guidance at your current progress. Skipping keeps all progress.",12);
-            foreach(var entry in new[]{("TutorialResume","Continue guidance"),("TutorialReplay","Replay guidance"),("TutorialSkip","Skip tutorial")}) {
-                var r=New(entry.Item2,scroll.content);Height(r,48);var b=Button(r,entry.Item1,"","",entry.Item2,ivory);
-                SkinTutorialButton(b, primary: entry.Item1 == "TutorialResume");
-            }
-            foreach(var c in helpRoot.GetComponentsInChildren<ClassicControl>(true)) {c.owner=ui;if(c.action=="LearnTip"){c.action="Close";var label=c.GetComponentInChildren<TMP_Text>();if(label)label.text="Back";}}
-            var help=new ClassicView{route="TutorialHelp",root=helpRoot,window=window,group=helpRoot.GetComponent<CanvasGroup>(),scroll=scroll,preferredHeight=430};
-            ui.dialogs=ui.dialogs.Concat(new[]{help}).ToArray();
-            bubble.gameObject.SetActive(false);t.hand.gameObject.SetActive(false);helpRoot.SetActive(false);
+            AuthorHomeGoalShortcut(t);
+            BindTutorialVoice(t);
+            bubble.gameObject.SetActive(false);t.hand.gameObject.SetActive(false);
             EditorUtility.SetDirty(ui);EditorUtility.SetDirty(t);
             ui.GetComponent<ClassicLayout>().Apply();Canvas.ForceUpdateCanvases();
             foreach(var text in bubble.GetComponentsInChildren<RedesignSavedText>(true))text.ForceMeshUpdate(true,true);
             EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
-            return "Saved approved tutorial in Main; all dialogue, hand, help controls and material slots preauthored.";
+            return "Saved shopkeeper dialogue, pointing hand and Home goal shortcut in Main.";
         }
-        static void SkinTutorialButton(Button button, bool primary)
+
+        [MenuItem("Rocket Raja/Classic/Bind shopkeeper voice clips")]
+        public static void AuthorTutorialVoice()
         {
-            var face = (Image)button.targetGraphic;
-            face.sprite = primary ? ui.popupPrimary : ui.popupSecondary;
-            face.type = Image.Type.Sliced;
-            face.pixelsPerUnitMultiplier = 4;
-            face.color = Color.white;
-            button.GetComponent<ClassicControl>().htmlStyle = primary ? 1 : 2;
-            button.GetComponentInChildren<TMP_Text>(true).color = primary ? Cream : Ink;
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Edit Mode required.");
+            var scene = SceneManager.GetSceneByPath(ScenePath);
+            if (!scene.isLoaded) scene = EditorSceneManager.OpenScene(ScenePath);
+            if (scene.isDirty) throw new InvalidOperationException("Save Main before binding the shopkeeper voice.");
+            var tutorial = scene.GetRootGameObjects().Single(root => root.name == RootName).GetComponent<ClassicTutorial>();
+            if (!tutorial) throw new InvalidOperationException("The shopkeeper tutorial must already exist in Main.");
+            BindTutorialVoice(tutorial);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save tutorial voice bindings.");
+            Debug.Log("Saved tutorial voice bindings in Main.");
+        }
+
+        static void BindTutorialVoice(ClassicTutorial tutorial)
+        {
+            AudioClip Load(string name)
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(TutorialVoice + name + ".wav");
+                if (!clip) throw new InvalidOperationException("Missing tutorial voice clip: " + name);
+                return clip;
+            }
+
+            var notes = Enum.GetValues(typeof(TutorialNote)).Cast<TutorialNote>().ToArray();
+            var voices = new AudioClip[notes.Max(note => (int)note) + 1];
+            foreach (var note in notes)
+                if (note != TutorialNote.None) voices[(int)note] = Load(note.ToString());
+            var naming = Load("NameShop");
+
+            Undo.RecordObject(tutorial, "Bind shopkeeper voice");
+            if (!tutorial.voiceSource) tutorial.voiceSource = Undo.AddComponent<AudioSource>(tutorial.gameObject);
+            Undo.RecordObject(tutorial.voiceSource, "Configure shopkeeper voice playback");
+            tutorial.voiceSource.playOnAwake = false;
+            tutorial.voiceSource.loop = false;
+            tutorial.voiceSource.spatialBlend = 0;
+            tutorial.voiceSource.volume = .96f;
+            tutorial.noteVoices = voices;
+            tutorial.namingVoice = naming;
+            EditorSceneManager.MarkSceneDirty(tutorial.gameObject.scene);
         }
         static TMP_FontAsset TutorialFont()
         {
@@ -110,27 +128,56 @@ namespace RocketRaja.Editor
             foreach(var texture in font.atlasTextures)AssetDatabase.AddObjectToAsset(texture,font);
             font.atlasPopulationMode=AtlasPopulationMode.Static;EditorUtility.SetDirty(font);AssetDatabase.SaveAssetIfDirty(font);return font;
         }
-        public static string RefineTutorialHelp()
+        [MenuItem("Rocket Raja/Classic/Replace tutorial popup with Home goal shortcut")]
+        public static void ReplaceTutorialPopup()
         {
-            if(EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Edit Mode required");
-            var scene=SceneManager.GetSceneByPath(ScenePath);
-            ui=scene.GetRootGameObjects().Single(g=>g.name==RootName).GetComponent<ClassicUI>();
-            var t=ui.tutorial;var parent=t.objectiveRoot.transform;
-            var headerFont=TutorialFont();t.title.font=headerFont;t.title.fontStyle=FontStyles.Normal;
-            foreach(var slot in ((RedesignSavedText)t.title).savedMaterialSlots){slot.fontAsset=headerFont;slot.sharedMaterial=headerFont.material;EditorUtility.SetDirty(slot);}
-            t.title.ForceMeshUpdate(true,true);EditorUtility.SetDirty(t.title);
-            EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
-            if(parent.Find("Replay tutorial tip"))return "Tutorial tip already authored";
-            Undo.RegisterFullObjectHierarchyUndo(t.objectiveRoot,"Author tutorial replay tip");
-            var source=ui.panels.Single(v=>v.route=="Player").root.transform.Find("Header/Information");
-            var button=UnityEngine.Object.Instantiate(source.gameObject,parent,false);Undo.RegisterCreatedObjectUndo(button,"Author tutorial tip");button.name="Replay tutorial tip";
-            var rect=(RectTransform)button.transform;rect.anchorMin=rect.anchorMax=new Vector2(1,.5f);rect.pivot=new Vector2(1,.5f);rect.sizeDelta=new Vector2(48,48);rect.anchoredPosition=Vector2.zero;
-            var control=button.GetComponent<ClassicControl>();control.owner=ui;control.action="TutorialTip";control.parameter="";
-            var label=button.GetComponentInChildren<TMP_Text>(true);label.text="?";label.fontSize=label.fontSizeMax=15;
-            var goal=t.objective.rectTransform;goal.offsetMax=new Vector2(-50,goal.offsetMax.y);
-            t.objective.enableAutoSizing=true;t.objective.fontSizeMin=9;t.objective.fontSizeMax=12;
-            EditorUtility.SetDirty(t.objective);EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
-            return "Saved Home objective replay-tip control using production information ring";
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Edit Mode required.");
+            var scene = SceneManager.GetSceneByPath(ScenePath);
+            if (!scene.isLoaded) scene = EditorSceneManager.OpenScene(ScenePath);
+            if (scene.isDirty) throw new InvalidOperationException("Save Main before updating its Home goal.");
+            ui = scene.GetRootGameObjects().Single(root => root.name == RootName).GetComponent<ClassicUI>();
+            var popup = ui.dialogs.SingleOrDefault(view => view.route == "TutorialHelp");
+            if (popup != null)
+            {
+                Undo.RecordObject(ui, "Remove tutorial popup route");
+                ui.dialogs = ui.dialogs.Where(view => view != popup).ToArray();
+                Undo.DestroyObjectImmediate(popup.root);
+            }
+            AuthorHomeGoalShortcut(ui.tutorial);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save the Home goal shortcut.");
+            Debug.Log("Saved the direct Home goal shortcut and removed the Tutorial guidance popup.");
+        }
+
+        static void AuthorHomeGoalShortcut(ClassicTutorial tutorial)
+        {
+            var parent = tutorial.objectiveRoot.transform;
+            var rect = (RectTransform)(parent.Find("Home goal shortcut") ?? parent.Find("Replay tutorial tip"));
+            if (!rect)
+            {
+                var source = ui.panels.Single(view => view.route == "Legacy").root.transform.Find("Header/Information");
+                rect = (RectTransform)UnityEngine.Object.Instantiate(source.gameObject, parent, false).transform;
+                Undo.RegisterCreatedObjectUndo(rect.gameObject, "Author Home goal shortcut");
+            }
+            var control = rect.GetComponent<ClassicControl>();
+            var label = rect.GetComponentInChildren<TMP_Text>(true);
+            Undo.RecordObjects(new UnityEngine.Object[] { rect.gameObject, rect, control, label, tutorial.objective, tutorial.objective.rectTransform },
+                "Route Home information button to its goal");
+            rect.name = "Home goal shortcut";
+            rect.anchorMin = rect.anchorMax = new Vector2(1, .5f);
+            rect.pivot = new Vector2(1, .5f);
+            rect.sizeDelta = new Vector2(48, 48);
+            rect.anchoredPosition = Vector2.zero;
+            control.owner = ui;
+            control.action = "HomeGoalShortcut";
+            control.parameter = "";
+            label.text = "i";
+            label.fontSize = label.fontSizeMax = 15;
+            var goal = tutorial.objective.rectTransform;
+            goal.offsetMax = new Vector2(-50, goal.offsetMax.y);
+            tutorial.objective.enableAutoSizing = true;
+            tutorial.objective.fontSizeMin = 9;
+            tutorial.objective.fontSizeMax = 12;
         }
     }
 }

@@ -1,5 +1,5 @@
 """Read existing Unity artwork and export browser copies. Unity is read-only."""
-import json,re,shutil,math
+import re,shutil,math
 from pathlib import Path
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[4]
@@ -33,7 +33,4 @@ im=Image.open(ROOT/'Assets/Game/RedesignUI/Art/Shop Decorations.png').convert('R
 for name in ['garland','lantern','apron','bunting','crest']:
     s=(ROOT/f'Assets/Game/RedesignUI/Art/Decoration {name}.asset').read_text();m=re.search(r'm_Rect:\s*serializedVersion: \d+\s*x: ([\d.]+)\s*y: ([\d.]+)\s*width: ([\d.]+)\s*height: ([\d.]+)',s)
     x,y,w,h=map(float,m.groups());p=OUT/f'assets/decorations/{name}.png';p.parent.mkdir(parents=True,exist_ok=True);im.crop((round(x),round(im.height-y-h),round(x+w),round(im.height-y))).save(p)
-nodes=json.loads((ROOT/'Temp/HtmlUnityParity/Main-nodes.json').read_text(encoding='utf-8'))
-guide=next(c for n in nodes for c in n['components'] if c.get('m_EditorClassIdentifier','').endswith('ClassicGuidance'))
-(OUT/'guide.js').write_text('// Read from the saved Unity scene; presentation data only.\nwindow.nativeGuideTopics='+json.dumps(guide['topics'],ensure_ascii=False)+';\n',encoding='utf-8')
-print('Read-only export: exact native icons, surfaces, 24 progressed product images, 5 decorations, guide copy and card font.')
+print('Read-only export: exact native icons, surfaces, 24 progressed product images, 5 decorations and card font.')

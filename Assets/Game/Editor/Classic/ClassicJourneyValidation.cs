@@ -44,7 +44,7 @@ namespace RocketRaja.Editor
                 for(int i=0;i<30;i++)Check(e.Tap(),"Earn opening cash with a manual tap");
                 Check(!e.ProductAvailable(1)&&!e.BuyLevels(1,1)&&e.BuyLevels(0,1)&&e.ProductAvailable(1),"Manual first purchase and sequential product unlock");
                 Check(e.State.cash.CompareTo(Amount.Zero)==0&&e.State.eligibleEarnings.CompareTo(Amount.Zero)==0,"Opening grant is spent, never counted as earnings");
-                Check(e.LearnTopic("buy-first")&&e.ToggleSetting("motion")&&e.SetStoreName("Journey stall"),"Guidance, accessibility and name saved through commands");
+                Check(e.ToggleSetting("motion")&&e.SetStoreName("Journey stall"),"Accessibility and name saved through commands");
                 for(int run=0;run<2;run++)
                 {
                     int steps=0;double began=e.State.now;
@@ -59,7 +59,7 @@ namespace RocketRaja.Editor
                     log.Add("Run "+(run+1)+": "+steps+" decisions, "+(e.State.now-began).ToString("F2")+" simulated seconds, "+unique+" lifetime discoveries, +"+quote.Fame+" Fame, +"+quote.Credits+" credits");
                     Check(e.Prestige(quote),"Reviewed prestige commits run "+(run+1));
                     Check(e.State.products.All(n=>n==0)&&e.State.upgrades.Count==0&&e.State.tapLevel==0&&e.State.activeUntil.All(n=>n==0)&&e.State.readyAt.All(n=>n==0)&&e.State.eligibleEarnings.CompareTo(Amount.Zero)==0,"Prestige clears run fields and skill timers");
-                    Check(e.State.UniqueCount==unique&&e.State.learnedTopics.Contains("buy-first")&&e.State.reducedMotion&&e.State.storeName=="Journey stall"&&e.State.cardLevels.SequenceEqual(before.cardLevels)&&e.State.decorationStage==before.decorationStage,"Prestige retains lifetime discoveries, learned topics, preferences, cards and decorations");
+                    Check(e.State.UniqueCount==unique&&e.State.reducedMotion&&e.State.storeName=="Journey stall"&&e.State.cardLevels.SequenceEqual(before.cardLevels)&&e.State.decorationStage==before.decorationStage,"Prestige retains lifetime discoveries, preferences, cards and decorations");
                     Check(e.State.fame.CompareTo(before.fame+quote.Fame)==0&&e.State.freeCredits.CompareTo(before.freeCredits+quote.Credits)==0,"Fame and credits equal authoritative reviewed rewards");
                     Check(e.State.cash.CompareTo(e.LevelQuote(0,1).cost)==0&&e.State.products.All(n=>n==0),"Next opening cash exactly funds one manual Phuljhari");
                     if(run==0)

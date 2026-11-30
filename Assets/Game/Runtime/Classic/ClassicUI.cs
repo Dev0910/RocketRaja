@@ -44,7 +44,6 @@ namespace RocketRaja.Classic
         public bool isolatedPreview=true;
         public ClassicApplication application;
         public TMP_Text recoveryMessage;
-        public ClassicGuidance guidance;
         public ClassicTutorial tutorial;
         public ClassicProgression progression;
         public RedesignAudio audioFeedback;
@@ -161,7 +160,7 @@ namespace RocketRaja.Classic
         public void SetTab(string tab)
         {
             if (!driver.Initialized || !driver.Session.CanMutate) return;
-            if(!panels.Any(v=>v.route==tab))return;CloseAll();CurrentTab=tab;
+            if(!panels.Any(v=>v.route==tab))return;CloseAll(keepCourierFlight: true);CurrentTab=tab;
             foreach(var v in panels){motion.ResetView(v.root.transform);v.root.SetActive(v.route==tab);}
             for(int i=0;i<navigation.Length;i++)
             {
@@ -176,10 +175,14 @@ namespace RocketRaja.Classic
             for(int i=0;i<navigation.Length;i++)if(panels[i+1].route==tab)motion.Pulse((RectTransform)navigation[i].transform.Find("Icon"));
         }
         bool postTutorialNaming;
+        internal bool IsPostTutorialNamingOpen => postTutorialNaming && !closing && CurrentDialog == "Naming" &&
+            Engine.PostTutorialNamingPending;
 
-        internal bool TryOpenPostTutorialNaming()
+        internal bool TryOpenPostTutorialNaming(bool afterAchievement = false)
         {
-            if (CurrentDialog != "" || !Engine.PostTutorialNamingPending) return false;
+            if (!Engine.PostTutorialNamingPending || Engine.State.reveal.pending || Engine.State.offline.HasPendingPopup)
+                return false;
+            if (CurrentDialog != "" && !(afterAchievement && CurrentDialog == "Achievements")) return false;
             OpenView("Naming", true);
             return CurrentDialog == "Naming";
         }
@@ -234,7 +237,6 @@ namespace RocketRaja.Classic
             if(next.scroll)motion.Content((RectTransform)next.scroll.transform);
             if(route=="CardDetail")motion.Enter(images["full-art"].rectTransform,0,0,.45f,.96f,.3f);
             if(route=="DrawReveal")StartReveal();
-            if(guidance)guidance.Refresh();
         }
         void UpdateDialogLayers()
         {
@@ -244,7 +246,7 @@ namespace RocketRaja.Classic
                 stack[i].group.interactable=stack[i].group.blocksRaycasts=i==stack.Count-1;
             motion.dialogOpen=stack.Count>0;driver.Session.GameplayInputEnabled=stack.Count==0;
         }
-        void CloseAll(){CancelOfflineAd();if(bazaarPatron&&stack.Exists(v=>v.route==ClassicBazaarPatron.Route))bazaarPatron.CloseVisit();if(dailyLogin&&stack.Exists(v=>v.route==ClassicDailyLogin.Route))dailyLogin.Interrupt();if(rocketCourier)rocketCourier.Interrupt();if(grandFinale)grandFinale.StopIntro();closing=false;motion.SettleFlip();foreach(var v in stack){motion.ResetView(v.root.transform);v.root.SetActive(false);v.group.alpha=1;}stack.Clear();dialogFocus.Clear();motion.dialogOpen=false;}
+        void CloseAll(bool keepCourierFlight = false){CancelOfflineAd();if(bazaarPatron&&stack.Exists(v=>v.route==ClassicBazaarPatron.Route))bazaarPatron.CloseVisit();if(dailyLogin&&stack.Exists(v=>v.route==ClassicDailyLogin.Route))dailyLogin.Interrupt();if(rocketCourier)rocketCourier.Interrupt(keepCourierFlight);if(grandFinale)grandFinale.StopIntro();closing=false;motion.SettleFlip();foreach(var v in stack){motion.ResetView(v.root.transform);v.root.SetActive(false);v.group.alpha=1;}stack.Clear();dialogFocus.Clear();motion.dialogOpen=false;}
         static bool IsAccountRoute(string route) => route == "Account" || route == "Welcome" || route == "AccountCompare" || route == "Handoff" || route == "SignOut" || route == "Promote" || route == "RecoveryConfirm";
         public void InvalidateQuotes() { lastRevision = ""; batch = null; prestige = null; five = null; one = null; Refresh(); }
         public void ShowRecovery(string message)
@@ -266,8 +268,7 @@ namespace RocketRaja.Classic
             if (!driver.Initialized || !driver.Session.CanMutate) return;
             if(closing||stack.Count==0)return;
             if(CurrentDialog=="SaveRecovery"||CurrentDialog=="RecoveryExit")return;
-            if (CurrentDialog == "Naming" && postTutorialNaming && Engine.PostTutorialNamingPending &&
-                !Command(e => e.DeferStoreName())) return;
+            if (IsPostTutorialNamingOpen && !Command(e => e.DeferStoreName())) return;
             if(CurrentDialog=="Offline"&&Engine.State.offline.pending&&!Command(e=>e.DismissOffline()))return;
             if(CurrentDialog=="Offline")CancelOfflineAd();
             if(CurrentDialog==ClassicBazaarPatron.Route&&bazaarPatron)bazaarPatron.CloseVisit();
@@ -308,10 +309,7 @@ namespace RocketRaja.Classic
             switch(action)
             {
                 case "TutorialObjective":OpenHomeGoal();break;
-                case "TutorialResume":CloseAll();SetTab("Home");if(tutorial)tutorial.RepeatTip();break;
-                case "TutorialTip":if(tutorial && tutorial.Active)tutorial.RepeatTip();else Open("TutorialHelp");break;
-                case "TutorialSkip":if(!Engine.TutorialActive || Command(e=>e.SkipTutorial())){CloseAll();SetTab("Home");}break;
-                case "TutorialReplay":if(Command(e=>e.ReplayTutorial())){CloseAll();SetTab("Home");}break;
+                case "HomeGoalShortcut":OpenHomeGoal(shortcut: true);break;
                 case "DeveloperReset":
                     if(CurrentDialog=="DeveloperReset" && driver.ResetDevelopmentGame())
                     {
@@ -319,8 +317,6 @@ namespace RocketRaja.Classic
                         InvalidateQuotes();CloseAll();SetTab("Home");
                     }
                     break;
-                case "Tip":if(guidance)guidance.Open();break;
-                case "LearnTip":if(guidance)guidance.Acknowledge();break;
                 case "AdPrivacyOptions":offlineAds.PrivacyOptions();break;
                 case "OpenPrivacyPolicy":
                     Application.OpenURL("https://devpatel0910.github.io/rocket-raja-privacy/");
@@ -335,7 +331,18 @@ namespace RocketRaja.Classic
                 case "Quantity":if(arg=="tap")tapQuantity=Quantities[(Array.IndexOf(Quantities,tapQuantity)+1)%4];else quantity=Quantities[(Array.IndexOf(Quantities,quantity)+1)%4];Refresh();break;
                 case "BuyLevels":BuyLevels(int.Parse(arg));break;
                 case "BuyUpgrade":if(Command(e=>e.BuyUpgrade(arg))){Notice("Upgrade purchased");var target=CurrentDialog=="Upgrades"?dialogs.First(d=>d.route=="Upgrades").window:texts["upgrade-count"].rectTransform;motion.Success(target);if(festivalFeel)festivalFeel.Ring(target.position);}break;
-                case "ClaimAchievement":{var source=achievementRows.FirstOrDefault(r=>r.id==arg);var origin=source!=null?source.claim.transform.position:transform.position;if(Command(e=>e.ClaimAchievement(arg))){if(achievementSummary)motion.Success(achievementSummary.rectTransform);if(festivalFeel)festivalFeel.Reward(origin);}break;}
+                case "ClaimAchievement":
+                {
+                    var source = achievementRows.FirstOrDefault(r => r.id == arg);
+                    var origin = source != null ? source.claim.transform.position : transform.position;
+                    if (Command(e => e.ClaimAchievement(arg)))
+                    {
+                        if (achievementSummary) motion.Success(achievementSummary.rectTransform);
+                        if (festivalFeel) festivalFeel.Reward(origin);
+                        TryOpenPostTutorialNaming(afterAchievement: true);
+                    }
+                    break;
+                }
                 case "BuyAll":batch=Engine.QuoteBuyAll();if(batch.Ids.Count>0&&Command(e=>e.CommitBuyAll(batch))){Notice(batch.Ids.Count+" upgrades purchased");motion.Success(texts["upgrade-count"].rectTransform,0,22);}break;
                 case "ReviewBatch":batch=Engine.QuoteBuyAll(new UpgradeScope{search=search});Open("BuyAll");break;
                 case "RefreshBatch":batch=Engine.QuoteBuyAll(new UpgradeScope{search=search});break;
@@ -353,7 +360,6 @@ namespace RocketRaja.Classic
                 case "PatronReview":Open(ClassicBazaarPatron.Route);break;
                 case "DailyLoginOpen":Open(ClassicDailyLogin.Route);break;
                 case "LeaderboardOpen":if(leaderboards)leaderboards.Open(arg);break;
-                case "LeaderboardPeriod":if(leaderboards)leaderboards.Choose(arg);break;
                 case "LeaderboardName":if(leaderboards)leaderboards.OpenNaming();break;
                 case "LeaderboardRetry":if(leaderboards)leaderboards.Retry();break;
                 case "DailyLoginSelect":if(dailyLogin&&int.TryParse(arg,out int day))dailyLogin.Select(day);break;
@@ -364,8 +370,6 @@ namespace RocketRaja.Classic
                 case "CourierKaju":if(rocketCourier)rocketCourier.Select(RocketCourierReward.KajuKatli);break;
                 case "CourierClaim":if(rocketCourier)rocketCourier.AcceptOffer();break;
                 case "FinalePlayback":if(grandFinale)grandFinale.TogglePlayback();break;
-                case "OfflineInfo":if(guidance)guidance.OpenTopic("return-play");break;
-                case "Info":if(guidance)guidance.OpenTopic(arg,CurrentDialog=="ProductDetail"&&arg=="product-levels"?ProductSynergyDetails():null);break;
                 case "Page":page=Math.Max(0,page+(arg=="next"?1:-1));RefreshCatalogue();break;
                 case "Filter":if(arg=="view")view=view=="Available"?"Upcoming":view=="Upcoming"?"Owned":view=="Owned"?"Full":"Available";else category=category=="All"?"Products":category=="Products"?"Tapping":category=="Tapping"?"Skills":category=="Skills"?"Shop":"All";page=0;RefreshCatalogue();break;
                 case "Purchase": OpenKajuPack(arg); break;

@@ -24,7 +24,11 @@ namespace RocketRaja.Editor
             var ui=scene.GetRootGameObjects().Single(g=>g.name==BuildClassicUI.RootName).GetComponent<ClassicUI>();var t=ui.tutorial;
             var checks=new List<string>();void Check(bool ok,string name){if(!ok)throw new InvalidOperationException("FAIL "+name);checks.Add("PASS "+name);}
             Check(t&&t.ui==ui&&t.safeArea&&t.bubble&&t.hand&&t.title&&t.copy&&t.dismiss&&t.training&&t.achievement&&t.prestige&&t.freePull,"All tutorial references survive scene reload");
-            Check(!t.bubble.gameObject.activeSelf&&!t.hand.gameObject.activeSelf&&!ui.dialogs.Single(v=>v.route=="TutorialHelp").root.activeSelf,"Transient tutorial layers are saved inactive");
+            Check(!t.bubble.gameObject.activeSelf&&!t.hand.gameObject.activeSelf,"Transient tutorial layers are saved inactive");
+            var shortcut=t.objectiveRoot.transform.Find("Home goal shortcut");
+            Check(ui.dialogs.All(v=>v.route!="TutorialHelp")&&shortcut&&
+                shortcut.GetComponent<ClassicControl>().action=="HomeGoalShortcut"&&
+                shortcut.GetComponentInChildren<TMP_Text>(true).text=="i","Home information is a direct shortcut and Tutorial guidance is absent");
             Check(scene.GetRootGameObjects().Single(g=>g.name=="ClassicProductionCanvas__LegacyDisabled_20261019").activeSelf==false,"Complete existing legacy presentation remains inactive");
             Check(ui.panels.Single(v=>v.route=="Home").root.activeSelf&&ui.panels.Where(v=>v.route!="Home").All(v=>!v.root.activeSelf),"Saved default panel is Home");
             Check(ui.GetComponentsInChildren<ClassicControl>(true).Where(c=>c.action.StartsWith("Tutorial",StringComparison.Ordinal)).All(c=>c.GetComponent<Button>().navigation.mode==Navigation.Mode.None),"Tutorial buttons retain authored navigation policy");

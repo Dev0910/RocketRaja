@@ -93,12 +93,11 @@ namespace RocketRaja.Editor
             ConfigureFixedOverview(ui,view);
             ClassicPopupClearanceAuthoring.ApplyBacking(view);
             ui.GetComponent<ClassicLayout>().infoRows=ui.GetComponent<ClassicLayout>().infoRows.Where(r=>r.layout&&!r.layout.transform.IsChildOf(old.transform)).ToArray();
-            ui.guidance.rows=ui.guidance.rows.Where(r=>r.route!="ProductDetail").ToArray();
             // Shared touch padding expands these reference-sized controls to at least 48 logical units.
             var layout=ui.GetComponent<ClassicLayout>();layout.touchGraphics=layout.touchGraphics.Concat(new[]{close.GetComponent<Graphic>(),info.GetComponent<Graphic>()}).Where(g=>g).Distinct().ToArray();
             replacement.SetActive(true);Canvas.ForceUpdateCanvases();LayoutRebuilder.ForceRebuildLayoutImmediate(content);layout.Apply();Canvas.ForceUpdateCanvases();
             replacement.SetActive(false);view.group.alpha=1;view.group.interactable=true;view.group.blocksRaycasts=true;
-            EditorUtility.SetDirty(ui);EditorUtility.SetDirty(layout);EditorUtility.SetDirty(ui.guidance);
+            EditorUtility.SetDirty(ui);EditorUtility.SetDirty(layout);
             EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);
             return "Saved reviewed ProductDetail with complete inactive legacy root, live bindings, native cards and unchanged production canvas";
         }

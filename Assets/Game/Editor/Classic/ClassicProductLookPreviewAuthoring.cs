@@ -92,11 +92,6 @@ namespace RocketRaja.Editor
             if (frame) frame.SetAsLastSibling();
             ClassicPopupClearanceAuthoring.ApplyBacking(view);
 
-            if (ui.guidance)
-            {
-                ui.guidance.rows = ui.guidance.rows.Where(binding => binding.root && binding.route != view.route).ToArray();
-                EditorUtility.SetDirty(ui.guidance);
-            }
             ui.textBindings = texts.ToArray();
             ui.imageBindings = images.ToArray();
             var layout = ui.GetComponent<ClassicLayout>();
@@ -129,19 +124,7 @@ namespace RocketRaja.Editor
             title.overflowMode = TextOverflowModes.Ellipsis;
             texts.Add(new ClassicTextBinding { key = "product-title", text = title });
 
-            var info = header.GetComponentsInChildren<ClassicControl>(true).FirstOrDefault(control => control.action == "Info");
-            if (!info)
-            {
-                var rect = Fixed("Information", header, 10, 8, 48, 48);
-                var button = Button(rect, "Info", "product-levels", "", "", blue);
-                var hit = (Image)button.targetGraphic;
-                hit.sprite = null;
-                hit.color = Color.clear;
-                Picture("", Fill("Info circle", rect, 13), AssetDatabase.LoadAssetAtPath<Sprite>(SyncArt + "ring.png")).color = Ink;
-                ProductLookText("", Fill("i", rect, 8), "i", 17, 14, Ink, TextAlignmentOptions.Center, serif);
-                info = button.GetComponent<ClassicControl>();
-            }
-            StatisticsBox((RectTransform)info.transform, Vector2.up, Vector2.up, new Vector2(10, -56), new Vector2(58, -8));
+
         }
 
         static void ProductLookSlot(RectTransform slot, string artKey, string levelKey, string caption, Sprite art, Sprite badgeArt)

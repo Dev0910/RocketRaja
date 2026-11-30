@@ -91,16 +91,6 @@ namespace RocketRaja.Editor
                     var guide = panel.root.transform.Find("Contextual guidance"); Check(!guide || !guide.gameObject.activeSelf, route + " has no large guidance banner");
                     if (route == "Player") Check(ui.achievementTabLabel.text == "Achievements", "Achievement shortcut never shows a count");
                 }
-                foreach (var route in new[] { "Player", "Products", "ProductDetail:0" })
-                {
-                    ui.SetTab("Home"); if (route.Contains(":")) ui.Open(route); else ui.SetTab(route);
-                    string topic = route == "Player" ? "buy-all" : "product-levels";
-                    var info = ui.GetComponentsInChildren<ClassicControl>().Single(c => c.action == "Info" && c.parameter == topic);
-                    Check(((RectTransform)info.transform).rect.size == new Vector2(48, 48), route + " information target is 48 units");
-                    ui.Handle("Info", topic); Check(ui.CurrentDialog == "Guidance" && ui.guidance.CurrentTopic == topic, route + " information opens the existing topic");
-                    ui.guidance.Acknowledge(); await Task.Delay(100); ui.Handle("Info", topic);
-                    Check(ui.CurrentDialog == "Guidance", route + " information remains available after learning"); ui.Close();
-                }
                 foreach (var rows in new[] { ui.nextUpgrades, ui.catalogueRows })
                 {
                     ui.SetTab("Player"); if (rows == ui.catalogueRows) ui.Open("Upgrades"); Canvas.ForceUpdateCanvases();
@@ -145,7 +135,7 @@ namespace RocketRaja.Editor
                 Check(switches.Single(t => t.key == "motion").thumb.anchoredPosition.x == 58, "Reduced motion settles switch immediately");
                 Check(!store.Load().state.music && store.Load().state.reducedMotion, "Settings values survive save reload"); await Capture("05-settings-switches");
                 ui.SetTab("Legacy"); ui.Handle("Draw", "1"); await Capture("06-draw-reveal");
-                Check(ui.CurrentDialog == "DrawReveal" && !ui.guidance.rows.Any(r => r.route == "DrawReveal"), "Draw reveal has no duplicate-card banner"); ui.Close();
+                Check(ui.CurrentDialog == "DrawReveal" && !ui.dialogs.Any(v => v.route == "Guidance"), "Draw reveal has no duplicate-card banner"); ui.Close();
                 foreach (var size2 in new[] { new Vector2Int(360, 540), new Vector2Int(360, 640), new Vector2Int(450, 916) })
                 {
                     ClassicImportQA.Viewport(size2.x, size2.y);

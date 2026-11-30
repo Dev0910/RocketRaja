@@ -23,7 +23,6 @@ namespace RocketRaja
         public RedesignSkillScreen skillDetails;
         public RedesignOfflineScreen offline;
         public RedesignHomeScreen home;
-        public RedesignGuidanceView guidance;
         public TMP_Text title, summary, toast;
         public GameObject toastRoot;
         public Button toastDismiss;
@@ -66,7 +65,6 @@ namespace RocketRaja
             shop.Bind(context, driver.IsDisposableGuest, driver.RetrySaving);
             skillDetails.Bind(context); offline.Bind(context);
             home.Bind(context, driver.TapGameplaySurface);
-            if (guidance) guidance.Bind(context);
             history.Clear(); Show(session.Engine.State.reveal.pending ? "drawreveal" : showHome ? "home" : "upgrades", "");
         }
         void OpenHome() => Navigate("home", "");
@@ -78,7 +76,6 @@ namespace RocketRaja
             if (session == null) return;
             if (destination == "back" && BackRequested?.Invoke() == true) return;
             if (overlayOpen) return;
-            if (destination == "back" && CloseGuidanceReader()) return;
             if (destination == "back") { if (history.Count > 0) { var previous = history.Pop(); Show(previous.Key, previous.Value); } else Show("home", ""); return; }
             if (destination == "productupgrades" || destination == "tappingupgrades" || destination == "skillupgrades")
             {
@@ -100,7 +97,7 @@ namespace RocketRaja
         {
             if (overlayOpen) return;
             history.Push(new KeyValuePair<string, string>(route, parameter));
-            route = "buyall"; parameter = ""; SetVisible(); batch.Open(quote); if (guidance) guidance.Refresh(route, parameter, true); UpdateHeader();
+            route = "buyall"; parameter = ""; SetVisible(); batch.Open(quote); UpdateHeader();
         }
         void Show(string destination, string argument)
         {
@@ -118,7 +115,6 @@ namespace RocketRaja
             else if (route == "skilldetails") skillDetails.Open(int.Parse(argument));
             else if (route == "offline") offline.Open();
             else if (route == "home") home.Open();
-            if (guidance) guidance.Refresh(route, parameter, true);
             UpdateHeader();
         }
         void SetVisible()
@@ -131,8 +127,7 @@ namespace RocketRaja
             home.gameObject.SetActive(route == "home");
             session.GameplayInputEnabled = route == "home" && !overlayOpen;
         }
-        public void SetOverlay(bool open) { overlayOpen = open; if (session != null) session.GameplayInputEnabled = route == "home" && !open; if (guidance) guidance.Refresh(route, parameter); }
-        public bool CloseGuidanceReader() { if (!guidance || !guidance.ReaderOpen) return false; guidance.CloseReader(); return true; }
+        public void SetOverlay(bool open) { overlayOpen = open; if (session != null) session.GameplayInputEnabled = route == "home" && !open; }
         void Update()
         {
             if (session == null) return;
@@ -144,7 +139,6 @@ namespace RocketRaja
         void UpdateHeader()
         {
             if (session == null) return;
-            if (guidance) guidance.Refresh(route, parameter);
             title.text = route == "upgradedetails" ? "Upgrade details" : route == "buyall" ? "Review Buy All" : route == "productdetails" ? "Product details" : route == "taptraining" ? "Tap training" : route == "talent" ? "Talent" : route == "carddetails" ? "Card details" : route == "drawreveal" ? "Your Talent card" : route == "prestige" ? "Prestige" : "Upgrades";
             summary.text = "₹" + session.Engine.State.cash + " cash · Normal sales ₹" + session.Engine.NormalIncome() + "/s";
             if (route == "kajushop") title.text = "Kaju Katli shop";
@@ -152,7 +146,7 @@ namespace RocketRaja
             else if (route == "offline") title.text = "Welcome back";
             else if (route == "home") title.text = "Rocket Raja";
         }
-        public void Notice(string text) { if (guidance) guidance.CloseReader(); toast.text = text; toastRoot.SetActive(true); toastUntil = Time.unscaledTime + Mathf.Clamp(4 + text.Length * .04f, 5, 12); }
+        public void Notice(string text) { toast.text = text; toastRoot.SetActive(true); toastUntil = Time.unscaledTime + Mathf.Clamp(4 + text.Length * .04f, 5, 12); }
         public void DismissNotice() => toastRoot.SetActive(false);
     }
 }

@@ -67,6 +67,7 @@ namespace RocketRaja.Editor
         {
             ApplyBacking(view);
             if (view.route == "SaveRecovery" || view.route == "RecoveryExit") return;
+            if (view.route == ClassicLeaderboards.Route && view.window.Find("All-time standings")) return;
             if (view.route == "ProductDetail" && view.scroll.content.Find("Look comparison")) return;
             if (view.route == "Prestige" && view.scroll.content.Find("Stall journey"))
             {
@@ -145,9 +146,9 @@ namespace RocketRaja.Editor
             var surface = view.window.GetComponent<Image>();
             Undo.RecordObject(surface, "Fit paper inside the painted frame");
 
-            if (view.route == ClassicDailyLogin.Route)
+            if (view.route == ClassicDailyLogin.Route || view.route == ClassicLeaderboards.Route)
             {
-                FitDailyLoginPaper(view.window, surface, sprite);
+                FitInsetPaper(view.window, surface, sprite);
                 return;
             }
 
@@ -191,7 +192,7 @@ namespace RocketRaja.Editor
             }
         }
 
-        static void FitDailyLoginPaper(RectTransform window, Image surface, Sprite sprite)
+        static void FitInsetPaper(RectTransform window, Image surface, Sprite sprite)
         {
             const string Name = "Inset parchment";
             var existing = window.Find(Name);
@@ -199,14 +200,14 @@ namespace RocketRaja.Editor
             if (!paper)
             {
                 var backing = new GameObject(Name, typeof(RectTransform), typeof(Image));
-                Undo.RegisterCreatedObjectUndo(backing, "Inset Daily Login parchment");
+                Undo.RegisterCreatedObjectUndo(backing, "Inset popup parchment");
                 backing.transform.SetParent(window, false);
                 backing.transform.SetAsFirstSibling();
                 paper = backing.GetComponent<Image>();
                 paper.color = surface.color;
             }
 
-            Undo.RecordObjects(new UnityEngine.Object[] { paper, paper.rectTransform }, "Fit Daily Login parchment");
+            Undo.RecordObjects(new UnityEngine.Object[] { paper, paper.rectTransform }, "Fit popup parchment");
             // The painted border begins inside the sliced sprite's transparent gutter.
             var inset = Vector2.one * 4;
             Box(paper.rectTransform, Vector2.zero, Vector2.one, inset, -inset);

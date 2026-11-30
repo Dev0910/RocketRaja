@@ -88,7 +88,7 @@ namespace RocketRaja.Editor
                 var roots = scene.GetRootGameObjects();
                 var active = roots.Where(g=>g.activeSelf).ToArray();
                 var ui = active.Select(g=>g.GetComponent<ClassicUI>()).SingleOrDefault(c=>c);
-                if(!ui || !ui.application || !ui.guidance || !ui.progression || !ui.audioFeedback || ui.isolatedPreview || active.Sum(g=>g.GetComponentsInChildren<RedesignRuntimeDriver>().Length)!=1 ||
+                if(!ui || !ui.application || !ui.progression || !ui.audioFeedback || ui.isolatedPreview || active.Sum(g=>g.GetComponentsInChildren<RedesignRuntimeDriver>().Length)!=1 ||
                     roots.Any(g=>g.GetComponentsInChildren<GameController>(true).Length>0 || g.GetComponentsInChildren<RedesignApplication>(true).Length>0 || g.GetComponentsInChildren<ClassicPreviewSession>(true).Length>0))
                     throw new BuildFailedException("Main must contain one saved Classic production session without legacy or preview sessions.");
             }

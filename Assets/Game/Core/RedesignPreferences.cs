@@ -5,7 +5,7 @@ namespace RocketRaja.Core
         public bool PostTutorialNamingPending =>
             !State.storeNamePromptHandled && string.IsNullOrEmpty(State.storeName) &&
             State.tutorial is { version: 1 } tutorial &&
-            (tutorial.skipped || tutorial.Has(TutorialProgress.CardExplained));
+            (tutorial.skipped || tutorial.OnboardingComplete);
 
         public bool DeferStoreName() => PostTutorialNamingPending &&
             Commit(s => { s.storeNamePromptHandled = true; return true; }, false);
