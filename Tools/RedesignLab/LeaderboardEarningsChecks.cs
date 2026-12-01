@@ -8,7 +8,7 @@ static partial class Program
         state.cash = 1000000;
         state.eligibleEarnings = state.lifetimeEarnings = 1000;
         RedesignState saved = null;
-        var engine = new RedesignEngine(catalog, state, next => saved = Clone(next));
+        var engine = new RedesignEngine(catalog, state, next => saved = Clone(next), new SequenceRandom(0));
 
         Check(engine.BuyLevels(0, 1) && engine.BuyUpgrade(RedesignEngine.TutorialUpgrade) &&
             saved.lifetimeEarnings.CompareTo(state.lifetimeEarnings) == 0, "Purchases preserve the saved earnings score");
@@ -16,8 +16,8 @@ static partial class Program
         var beforeTap = engine.State.lifetimeEarnings;
         Check(engine.Tap() && engine.Save() && saved.lifetimeEarnings > beforeTap, "Saved earnings include taps");
         var beforeReward = engine.State.lifetimeEarnings;
-        var courier = engine.QuoteRocketCourier(true);
-        Check(courier != null && engine.GrantRocketCourier(courier, RocketCourierReward.Cash, adCompleted: false) &&
+        var courier = engine.QuoteRocketCourier();
+        Check(courier != null && engine.GrantRocketCourier(courier, adCompleted: false) &&
             saved.lifetimeEarnings.CompareTo(beforeReward + courier.Cash) == 0, "Saved earnings include direct cash rewards");
 
         var beforeOffline = saved.lifetimeEarnings;

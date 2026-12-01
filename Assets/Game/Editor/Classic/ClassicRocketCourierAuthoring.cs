@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using RocketRaja.Classic;
-using RocketRaja.Core;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,6 +12,8 @@ namespace RocketRaja.Editor
 {
     public static partial class BuildClassicUI
     {
+        const string CourierArtPath = Local + "Rocket Courier/";
+
         [MenuItem("Rocket Raja/Classic/Author Rocket Courier")]
         public static void AuthorRocketCourier()
         {
@@ -25,17 +26,10 @@ namespace RocketRaja.Editor
 
             ui = scene.GetRootGameObjects().Single(root => root.name == RootName).GetComponent<ClassicUI>();
             int routeCount = ui.dialogs.Count(view => view.route == ClassicRocketCourier.Route);
-            if (ui.rocketCourier && routeCount == 1)
-            {
-                var existing = ui.dialogs.Single(view => view.route == ClassicRocketCourier.Route);
-                if (existing.window.Find("Header/Close/Close stroke")) return;
-                RefineCourierOffer(existing);
-                EditorSceneManager.MarkSceneDirty(scene);
-                if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save the Courier layout.");
-                return;
-            }
-            if (ui.rocketCourier || routeCount != 0)
+            if (routeCount > 1 || (routeCount == 1) != (ui.rocketCourier != null))
                 throw new InvalidOperationException("Main has an incomplete Rocket Courier hierarchy.");
+            var existing = ui.dialogs.SingleOrDefault(view => view.route == ClassicRocketCourier.Route);
+            if (existing != null && existing.window.Find("Header/Midnight sky")) return;
 
             var layout = ui.GetComponent<ClassicLayout>();
             body = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(Local + "Fonts/Body SDF.asset");
@@ -44,31 +38,45 @@ namespace RocketRaja.Editor
             blue = ui.blueButton;
             ivory = ui.ivoryButton;
             rounded = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-            var boy = ImportCourierArt();
-            var video = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Art/rewarded-ad-video.png");
+            var boy = CourierSprite("boy-and-rocket");
             var token = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Revision20261025/kaju-katli.png");
-            var ring = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "HTMLSync/ring.png");
-            if (!layout || !layout.world || !body || !bold || !heading || !boy || !video || !token || !ring)
+            var cash = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Daily Login/cash-note.png");
+            if (!layout || !layout.world || !body || !bold || !heading || !token || !cash)
                 throw new InvalidOperationException("Rocket Courier needs the Classic layout, fonts and reward artwork.");
 
             Undo.RegisterCompleteObjectUndo(ui, "Author Rocket Courier");
             Undo.RegisterCompleteObjectUndo(layout, "Author Rocket Courier");
-            var courier = Undo.AddComponent<ClassicRocketCourier>(ui.gameObject);
-            courier.ui = ui;
-            ui.rocketCourier = courier;
-            var invite = AuthorCourierFlight(courier, layout.world, boy);
-            var view = AuthorCourierDialog(courier, boy, token, video, ring);
-            ui.dialogs = ui.dialogs.Append(view).ToArray();
+            var courier = ui.rocketCourier;
+            var view = existing;
+            if (!courier)
+            {
+                courier = Undo.AddComponent<ClassicRocketCourier>(ui.gameObject);
+                courier.ui = ui;
+                ui.rocketCourier = courier;
+                var invite = AuthorCourierFlight(courier, layout.world, boy);
+                layout.touchGraphics = layout.touchGraphics.Append(invite.targetGraphic).ToArray();
+                view = Dialog(ui.dialogs.First().root.transform.parent, ClassicRocketCourier.Route,
+                    "Rocket Courier", out _, footerButtons: 0);
+                views.Remove(view);
+                ui.dialogs = ui.dialogs.Append(view).ToArray();
+            }
+            Undo.RegisterCompleteObjectUndo(courier, "Author Rocket Courier");
+            courier.cashArt = cash;
+            courier.kajuArt = token;
+            AuthorCourierDialog(view, courier, boy);
             layout.touchGraphics = layout.touchGraphics.Where(graphic => graphic)
                 .Concat(view.window.GetComponentsInChildren<Button>(true).Select(button => button.targetGraphic))
-                .Append(invite.targetGraphic).Distinct().ToArray();
+                .Distinct().ToArray();
             EditorUtility.SetDirty(ui);
             EditorUtility.SetDirty(layout);
             EditorUtility.SetDirty(courier);
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save Rocket Courier in Main.");
-            Debug.Log("Saved Rocket Courier flight, spark pool and reward picker in Main.");
+            Debug.Log("Saved the Midnight Delivery popup in Main.");
         }
+
+        static Sprite CourierSprite(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(CourierArtPath + name + ".png")
+            ?? throw new InvalidOperationException("Missing Rocket Courier artwork: " + name);
 
         static Button AuthorCourierFlight(ClassicRocketCourier courier, RectTransform world, Sprite boy)
         {
@@ -112,157 +120,130 @@ namespace RocketRaja.Editor
             return button;
         }
 
-        static ClassicView AuthorCourierDialog(ClassicRocketCourier courier, Sprite boy, Sprite token, Sprite video, Sprite ring)
+        static void AuthorCourierDialog(ClassicView view, ClassicRocketCourier courier, Sprite boy)
         {
-            var view = Dialog(ui.dialogs.First().root.transform.parent, ClassicRocketCourier.Route,
-                "Rocket Courier", out var content, footerButtons: 0);
-            views.Remove(view);
-            view.root.GetComponent<Image>().color = new Color32(24, 23, 37, 170);
+            var shell = CourierSprite("midnight-shell");
+            var skyArt = CourierSprite("midnight-sky");
+            var closeArt = CourierSprite("midnight-close");
+            var claimArt = CourierSprite("midnight-claim");
+            var video = CourierSprite("midnight-video");
+            var header = (RectTransform)view.window.Find("Header");
+            var content = view.scroll.content;
+            foreach (var previous in new[] { view.window.Find("Parchment inset"), header.Find("Rider and rocket"),
+                content.Find("Delivery hero"), content.Find("Reward choices"), content.Find("Parcel reward"),
+                content.Find("Claim status"), view.window.Find("Offer actions"), view.window.Find("Claim parcel") })
+                if (previous) Undo.DestroyObjectImmediate(previous.gameObject);
+            if (header.TryGetComponent<Image>(out var oldHeaderFace)) Undo.DestroyObjectImmediate(oldHeaderFace);
+
+            view.preferredHeight = 356;
+            view.window.anchorMin = new Vector2(0, .5f);
+            view.window.anchorMax = new Vector2(1, .5f);
+            view.window.sizeDelta = new Vector2(0, view.preferredHeight);
+            view.window.anchoredPosition = Vector2.zero;
+            view.root.GetComponent<Image>().color = new Color32(17, 24, 43, 161);
             view.root.transform.Find("Outside dismissal").GetComponent<Button>().interactable = true;
             var area = (RectTransform)view.window.parent;
             area.offsetMin = new Vector2(18, 12);
             area.offsetMax = new Vector2(-18, -12);
             var frame = view.window.GetComponent<Image>();
-            frame.color = PatronGold;
-            frame.pixelsPerUnitMultiplier = .42f;
-            var paper = Face(Fill("Parchment inset", view.window, 2), PatronPaper, rounded);
-            paper.pixelsPerUnitMultiplier = .47f;
-            paper.transform.SetAsFirstSibling();
+            frame.sprite = shell;
+            frame.type = Image.Type.Sliced;
+            frame.color = Color.white;
+            frame.pixelsPerUnitMultiplier = 1;
 
-            var header = (RectTransform)view.window.Find("Header");
-            header.sizeDelta = new Vector2(-4, 54);
-            header.anchoredPosition = Vector2.down * 2;
-            Face(header, PatronTeal, rounded).pixelsPerUnitMultiplier = .45f;
+            header.sizeDelta = new Vector2(0, 185);
+            header.anchoredPosition = Vector2.zero;
             header.Find("Rule").gameObject.SetActive(false);
             var title = header.Find("Title").GetComponent<TMP_Text>();
-            Put(title.rectTransform, .14f, .08f, .86f, .96f);
+            Put(title.rectTransform, .16f, .72f, .84f, .96f);
             title.color = Cream;
-            title.fontSize = 23;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 19;
+            title.fontSizeMax = 27;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
             title.alignment = TextAlignmentOptions.Center;
-            var close = (RectTransform)header.Find("Close");
-            close.anchorMin = close.anchorMax = close.pivot = Vector2.one;
-            close.anchoredPosition = new Vector2(-2, -3);
-            close.sizeDelta = new Vector2(48, 48);
-            var closeFace = (Image)close.GetComponent<Button>().targetGraphic;
-            closeFace.sprite = null;
-            closeFace.type = Image.Type.Simple;
-            closeFace.color = Color.clear;
-            var closeRing = Picture("", Fill("Close ring", close, 9), ring);
-            closeRing.color = PatronChip;
-            closeRing.transform.SetAsFirstSibling();
-            close.Find("Label").GetComponent<TMP_Text>().color = Ink;
+            var skyRect = Top("Midnight sky", header, 129, 57);
+            skyRect.offsetMin = new Vector2(20, skyRect.offsetMin.y);
+            skyRect.offsetMax = new Vector2(-20, skyRect.offsetMax.y);
+            Picture("", skyRect, skyArt);
+            Picture("", Region("Rider and rocket", header, .18f, .005f, .82f, .67f), boy);
+            var rule = Bottom("Gold divider", header, 1);
+            rule.offsetMin = new Vector2(24, rule.offsetMin.y);
+            rule.offsetMax = new Vector2(-24, rule.offsetMax.y);
+            Face(rule, new Color32(237, 191, 122, 132));
+            AuthorCourierClose(header, closeArt);
 
             var bodyRect = (RectTransform)view.scroll.transform;
-            bodyRect.offsetMin = new Vector2(15, 72);
-            bodyRect.offsetMax = new Vector2(-15, -62);
+            bodyRect.offsetMin = new Vector2(15, 65);
+            bodyRect.offsetMax = new Vector2(-15, -187);
             var scrollBar = view.scroll.verticalScrollbar;
             view.scroll.verticalScrollbar = null;
             if (scrollBar) Undo.DestroyObjectImmediate(scrollBar.gameObject);
             var flow = content.GetComponent<VerticalLayoutGroup>();
-            flow.padding = new RectOffset(0, 0, 0, 2);
-            flow.spacing = 6;
+            flow.padding = new RectOffset();
+            flow.spacing = 2;
 
-            var hero = New("Delivery hero", content);
-            Height(hero, 91);
-            Picture("", Region("Rider and rocket", hero, 0, 0, .45f, 1), boy);
-            Label("", Region("Delivery title", hero, .48f, .47f, 1, .95f), "A delivery for your stall",
-                16, true, Ink, TextAlignmentOptions.MidlineLeft, heading);
-            courier.disclosure = Label("", Region("Claim instructions", hero, .48f, .05f, 1, .5f),
-                "Pick one reward and watch an ad.", 12, true, Ink, TextAlignmentOptions.MidlineLeft);
-
-            var choices = New("Reward choices", content);
-            Height(choices, 66);
-            var cash = Region("Cash reward", choices, 0, 0, .485f, 1);
-            var kaju = Region("Kaju Katli reward", choices, .515f, 0, 1, 1);
-            courier.cashChoice = AuthorCourierChoice(cash, "CourierCash", out courier.cashMarker);
-            courier.kajuChoice = AuthorCourierChoice(kaju, "CourierKaju", out courier.kajuMarker);
-            courier.cash = PatronLabel(Region("Cash amount", cash, .06f, .44f, .94f, .89f), "₹0", 20, 12,
-                Ink, TextAlignmentOptions.Center, heading);
-            PatronLabel(Region("Cash caption", cash, .02f, .13f, .98f, .45f), "30 min of normal sales", 11, 9,
-                Ink, TextAlignmentOptions.Center);
-            Picture("", Region("Kaju Katli icon", kaju, .18f, .47f, .40f, .86f), token);
-            PatronLabel(Region("Kaju Katli amount", kaju, .41f, .44f, .84f, .89f),
-                RedesignEngine.RocketCourierKajuKatli.ToString(), 20, 12, Ink, TextAlignmentOptions.Center, heading);
-            PatronLabel(Region("Kaju Katli caption", kaju, .08f, .13f, .92f, .45f), "Kaju Katli", 11, 9,
-                Ink, TextAlignmentOptions.Center);
+            var reward = New("Parcel reward", content);
+            Height(reward, 78);
+            var identity = Top("Reward identity", reward, 54, 3);
+            var row = identity.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.childControlWidth = true;
+            row.childControlHeight = false;
+            row.childForceExpandWidth = row.childForceExpandHeight = false;
+            row.spacing = 10;
+            var rewardArt = New("Reward artwork", identity);
+            rewardArt.sizeDelta = new Vector2(34, 34);
+            var iconLayout = rewardArt.gameObject.AddComponent<LayoutElement>();
+            iconLayout.minWidth = iconLayout.preferredWidth = rewardArt.sizeDelta.x;
+            courier.rewardIcon = Picture("", rewardArt, courier.cashArt);
+            var amount = New("Reward amount", identity);
+            amount.sizeDelta = new Vector2(0, identity.sizeDelta.y);
+            courier.rewardAmount = PatronLabel(amount, "₹0", 43, 23, Cream, TextAlignmentOptions.Center, heading);
+            courier.rewardCaption = PatronLabel(Bottom("Reward caption", reward, 24),
+                "Cash · 30 min of normal sales", 14, 11, Cream, TextAlignmentOptions.Center);
 
             var status = New("Claim status", content);
-            Height(status, 28);
-            courier.status = Label("", status, "", 12, true, new Color32(113, 61, 36, 255),
-                TextAlignmentOptions.MidlineLeft);
+            Height(status, 22);
+            courier.status = Label("", status, "", 12, true, new Color32(255, 211, 144, 255), TextAlignmentOptions.Center);
+            courier.status.enableAutoSizing = true;
+            courier.status.fontSizeMin = 10;
+            courier.status.fontSizeMax = 12;
             status.gameObject.SetActive(false);
 
-            var footer = Bottom("Offer actions", view.window, 48, 13);
-            footer.offsetMin = new Vector2(15, footer.offsetMin.y);
-            footer.offsetMax = new Vector2(-15, footer.offsetMax.y);
-            var decline = Region("Not now", footer, 0, 0, .46f, 1);
-            PatronButtonFace(Button(decline, "Close", "", "", "Not now", rounded, 15), new Color32(246, 221, 169, 255));
-            decline.Find("Label").GetComponent<TMP_Text>().color = Ink;
-            var claim = Region("Claim parcel", footer, .495f, 0, 1, 1);
-            courier.claim = Button(claim, "CourierClaim", "", "", "Watch ad", rounded, 15);
-            PatronButtonFace(courier.claim, new Color32(25, 68, 122, 255));
+            var claim = Bottom("Claim parcel", view.window, 48, 13);
+            claim.offsetMin = new Vector2(15, claim.offsetMin.y);
+            claim.offsetMax = new Vector2(-15, claim.offsetMax.y);
+            courier.claim = Button(claim, "CourierClaim", "", "", "Watch ad to claim", claimArt, 16);
+            ((Image)courier.claim.targetGraphic).pixelsPerUnitMultiplier = 1;
             courier.claimLabel = claim.Find("Label").GetComponent<TMP_Text>();
+            courier.claimLabel.color = new Color32(24, 40, 61, 255);
             var icon = Picture("", New("Play icon", claim), video);
-            ApplyPatronVideoIcon(icon, video);
+            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(.5f, .5f);
+            icon.rectTransform.sizeDelta = new Vector2(25, 19);
+            icon.rectTransform.anchoredPosition = new Vector2(-81, 0);
             courier.adIcon = icon.gameObject;
-            RefineCourierOffer(view);
             view.root.SetActive(false);
-            return view;
         }
 
-        static void RefineCourierOffer(ClassicView view)
+        static void AuthorCourierClose(RectTransform header, Sprite closeArt)
         {
-            view.preferredHeight = 327;
-            var hero = view.scroll.content.Find("Delivery hero");
-            var heroHeight = hero.GetComponent<LayoutElement>();
-            heroHeight.minHeight = heroHeight.preferredHeight = 85;
-            var title = hero.Find("Delivery title").GetComponent<TMP_Text>();
-            title.text = "A delivery for\nyour stall";
-            title.enableAutoSizing = true;
-            title.fontSizeMax = 16;
-            title.fontSizeMin = 14;
-            Put(title.rectTransform, .48f, .45f, 1, 1);
-            Put(hero.Find("Claim instructions").GetComponent<RectTransform>(), .48f, .01f, 1, .47f);
-
-            var close = view.window.Find("Header/Close");
-            close.Find("Label").gameObject.SetActive(false);
-            var disc = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
-            var inset = Picture("", Fill("Close ivory face", close, 11), disc);
-            inset.color = PatronPaper;
-            foreach (float angle in new[] { -45f, 45f })
+            var close = (RectTransform)header.Find("Close");
+            close.anchorMin = close.anchorMax = close.pivot = Vector2.one;
+            close.anchoredPosition = new Vector2(-3, -2);
+            close.sizeDelta = new Vector2(48, 48);
+            for (int i = close.childCount - 1; i >= 0; i--)
             {
-                var stroke = New("Close stroke", close);
-                stroke.sizeDelta = new Vector2(11, 2);
-                stroke.localRotation = Quaternion.Euler(0, 0, angle);
-                Face(stroke, Ink);
+                var child = close.GetChild(i);
+                if (child.name == "Label") child.gameObject.SetActive(false);
+                else Undo.DestroyObjectImmediate(child.gameObject);
             }
-        }
-
-        static Button AuthorCourierChoice(RectTransform rect, string action, out Image marker)
-        {
-            var choice = Button(rect, action, "", "", "", rounded);
-            PatronButtonFace(choice, new Color32(236, 239, 227, 255));
-            marker = Face(Bottom("Selected underline", rect, 4, 2), PatronTeal, rounded);
-            marker.rectTransform.offsetMin = new Vector2(5, 2);
-            marker.rectTransform.offsetMax = new Vector2(-5, 6);
-            return choice;
-        }
-
-        static Sprite ImportCourierArt()
-        {
-            const string path = Local + "Rocket Courier/boy-and-rocket.png";
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
-            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (!importer) return null;
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = false;
-            importer.npotScale = TextureImporterNPOTScale.None;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.maxTextureSize = 512;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            var button = close.GetComponent<Button>();
+            var closeFace = close.GetComponent<Image>();
+            closeFace.sprite = null;
+            closeFace.type = Image.Type.Simple;
+            closeFace.color = Color.clear;
+            button.targetGraphic = Picture("", Fill("Close artwork", close, 8), closeArt);
         }
     }
 }

@@ -214,6 +214,7 @@ namespace RocketRaja.Classic
                 UpdateDialogLayers();RefreshDialog();RefreshHTMLPresentation();return;
             }
             if(stack.Count>0)motion.ResetView(stack[stack.Count-1].root.transform);
+            if(route==ClassicBazaarPatron.Route)bazaarPatron.PrepareOffer();
             if(route==ClassicDailyLogin.Route)dailyLogin.Prepare();
             RememberDialogFocus(next);stack.Add(next);next.root.transform.SetAsLastSibling();next.root.SetActive(true);
             UpdateDialogLayers();
@@ -365,9 +366,8 @@ namespace RocketRaja.Classic
                 case "DailyLoginSelect":if(dailyLogin&&int.TryParse(arg,out int day))dailyLogin.Select(day);break;
                 case "DailyLoginClaim":if(dailyLogin&&Enum.TryParse(arg,out DailyLoginMode mode))dailyLogin.Claim(mode);break;
                 case "PatronWatch":if(bazaarPatron)bazaarPatron.AcceptOffer();break;
+                case "PatronDetails":if(bazaarPatron)bazaarPatron.ToggleDetails();break;
                 case "CourierReview":Open(ClassicRocketCourier.Route);break;
-                case "CourierCash":if(rocketCourier)rocketCourier.Select(RocketCourierReward.Cash);break;
-                case "CourierKaju":if(rocketCourier)rocketCourier.Select(RocketCourierReward.KajuKatli);break;
                 case "CourierClaim":if(rocketCourier)rocketCourier.AcceptOffer();break;
                 case "FinalePlayback":if(grandFinale)grandFinale.TogglePlayback();break;
                 case "Page":page=Math.Max(0,page+(arg=="next"?1:-1));RefreshCatalogue();break;

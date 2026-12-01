@@ -12,10 +12,9 @@ namespace RocketRaja.Editor
 {
     public static partial class BuildClassicUI
     {
-        static readonly Color32 PatronTeal = new Color32(27, 81, 83, 255);
-        static readonly Color32 PatronPaper = new Color32(255, 242, 215, 255);
         static readonly Color32 PatronGold = new Color32(194, 147, 76, 255);
         static readonly Color32 PatronChip = new Color32(245, 212, 139, 255);
+        static readonly Color32 SpotlightGold = new Color32(255, 224, 156, 255);
 
         [MenuItem("Rocket Raja/Classic/Author Bazaar Patron")]
         public static string AuthorBazaarPatron()
@@ -26,22 +25,11 @@ namespace RocketRaja.Editor
 
             ui = scene.GetRootGameObjects().Single(g => g.name == RootName).GetComponent<ClassicUI>();
             var layout = ui.GetComponent<ClassicLayout>();
-            var video = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Art/rewarded-ad-video.png");
-            if (!video) throw new InvalidOperationException("The shared rewarded-ad video sprite is missing.");
-            if (ui.bazaarPatron && ui.dialogs.Count(view => view.route == ClassicBazaarPatron.Route) == 1)
-            {
-                var icon = ui.bazaarPatron.watch.transform.Find("Play icon")?.GetComponent<Image>();
-                if (!icon) throw new InvalidOperationException("The Bazaar Patron video icon image is missing.");
-                if (icon.sprite != video)
-                {
-                    Undo.RecordObjects(new UnityEngine.Object[] { icon, icon.rectTransform }, "Update Bazaar Patron video icon");
-                    ApplyPatronVideoIcon(icon, video);
-                    SaveBazaarPatron(scene);
-                }
-                return "Bazaar Patron uses the shared video ad icon.";
-            }
-            if (ui.bazaarPatron || ui.dialogs.Any(view => view.route == ClassicBazaarPatron.Route))
+            int routeCount = ui.dialogs.Count(view => view.route == ClassicBazaarPatron.Route);
+            if (routeCount > 1 || (routeCount == 1) != (ui.bazaarPatron != null))
                 throw new InvalidOperationException("Main contains an incomplete Bazaar Patron hierarchy.");
+            var view = ui.dialogs.SingleOrDefault(dialog => dialog.route == ClassicBazaarPatron.Route);
+            if (view != null && view.window.Find("Header/Spotlight arch")) return "Main uses Festival Spotlight.";
             if (!layout || !layout.world || !layout.income || !layout.income.Find("Earning now"))
                 throw new InvalidOperationException("The Classic Home and earnings owners are missing.");
 
@@ -51,32 +39,43 @@ namespace RocketRaja.Editor
             blue = ui.blueButton;
             ivory = ui.ivoryButton;
             rounded = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
-            var merchant = PatronSprite();
-            var ring = AssetDatabase.LoadAssetAtPath<Sprite>(Local + "HTMLSync/ring.png");
-            if (!body || !bold || !heading || !merchant || !ring)
+            var merchant = PatronArt("merchant");
+            if (!body || !bold || !heading)
                 throw new InvalidOperationException("The Bazaar Patron artwork or Classic font assets are missing.");
 
             Undo.RegisterCompleteObjectUndo(ui, "Author Bazaar Patron");
             Undo.RegisterCompleteObjectUndo(layout, "Author Bazaar Patron");
-            var presenter = Undo.AddComponent<ClassicBazaarPatron>(ui.gameObject);
-            presenter.ui = ui;
-            presenter.world = layout.world;
-            ui.bazaarPatron = presenter;
-            var invite = BuildPatronInvitation(presenter, merchant);
-            var view = BuildPatronOffer(presenter, merchant, video, ring);
-            ui.dialogs = ui.dialogs.Concat(new[] { view }).ToArray();
+            var presenter = ui.bazaarPatron;
+            if (!presenter)
+            {
+                presenter = Undo.AddComponent<ClassicBazaarPatron>(ui.gameObject);
+                presenter.ui = ui;
+                presenter.world = layout.world;
+                ui.bazaarPatron = presenter;
+                var invite = BuildPatronInvitation(presenter, merchant);
+                layout.touchGraphics = layout.touchGraphics.Append(invite.targetGraphic).ToArray();
+                view = Dialog(ui.dialogs.First().root.transform.parent, ClassicBazaarPatron.Route,
+                    "Bazaar Patron", out _, footerButtons: 0);
+                views.Remove(view);
+                ui.dialogs = ui.dialogs.Append(view).ToArray();
+                BuildPatronCountdown(presenter, layout.income);
+                BuildPatronPrestigeLabel(presenter);
+            }
+            Undo.RegisterCompleteObjectUndo(presenter, "Author Festival Spotlight");
+            BuildPatronOffer(view, presenter, merchant);
             layout.touchGraphics = layout.touchGraphics.Where(graphic => graphic)
                 .Concat(view.window.GetComponentsInChildren<Button>(true).Select(button => button.targetGraphic))
-                .Append(invite.targetGraphic).Distinct().ToArray();
-            BuildPatronCountdown(presenter, layout.income);
-            BuildPatronPrestigeLabel(presenter);
+                .Distinct().ToArray();
 
             EditorUtility.SetDirty(ui);
             EditorUtility.SetDirty(layout);
             EditorUtility.SetDirty(presenter);
             SaveBazaarPatron(scene);
-            return "Saved the Bazaar Patron visit, offer, countdown and motion curves in Main.";
+            return "Saved Festival Spotlight in Main.";
         }
+
+        static Sprite PatronArt(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(Local + "Bazaar Patron/" + name + ".png")
+            ?? throw new InvalidOperationException("Missing Bazaar Patron artwork: " + name);
 
         static void SaveBazaarPatron(Scene scene)
         {
@@ -128,117 +127,134 @@ namespace RocketRaja.Editor
             return button;
         }
 
-        static ClassicView BuildPatronOffer(ClassicBazaarPatron presenter, Sprite merchant, Sprite video, Sprite ring)
+        static void BuildPatronOffer(ClassicView view, ClassicBazaarPatron presenter, Sprite merchant)
         {
-            var host = ui.dialogs.First().root.transform.parent;
-            var view = Dialog(host, ClassicBazaarPatron.Route, "Bazaar Patron", out var content, footerButtons: 0);
-            views.Remove(view);
-            view.preferredHeight = 394;
-            view.root.GetComponent<Image>().color = new Color32(23, 23, 37, 150);
+            var shell = PatronArt("spotlight-shell");
+            var archArt = PatronArt("spotlight-arch");
+            var closeArt = PatronArt("spotlight-close");
+            var buttonArt = PatronArt("spotlight-claim");
+            var video = PatronArt("spotlight-video");
+
+            var content = view.scroll.content;
+            for (int i = content.childCount - 1; i >= 0; i--)
+                Undo.DestroyObjectImmediate(content.GetChild(i).gameObject);
+            foreach (var previous in new[] { view.window.Find("Parchment inset"), view.window.Find("Offer actions") })
+                if (previous) Undo.DestroyObjectImmediate(previous.gameObject);
+
+            view.preferredHeight = ClassicBazaarPatron.OfferHeight;
+            view.window.anchorMin = new Vector2(0, .5f);
+            view.window.anchorMax = new Vector2(1, .5f);
+            view.window.sizeDelta = new Vector2(0, view.preferredHeight);
+            view.window.anchoredPosition = Vector2.zero;
+            view.root.GetComponent<Image>().color = new Color32(21, 20, 38, 160);
             view.root.transform.Find("Outside dismissal").GetComponent<Button>().interactable = true;
             var area = (RectTransform)view.window.parent;
             area.offsetMin = new Vector2(18, 12);
             area.offsetMax = new Vector2(-18, -12);
             var frame = view.window.GetComponent<Image>();
-            frame.color = PatronGold;
-            frame.pixelsPerUnitMultiplier = .42f;
-            var paper = Face(Fill("Parchment inset", view.window, 2), PatronPaper, rounded);
-            paper.pixelsPerUnitMultiplier = .47f;
-            paper.transform.SetAsFirstSibling();
+            frame.sprite = shell;
+            frame.type = Image.Type.Sliced;
+            frame.color = Color.white;
+            frame.pixelsPerUnitMultiplier = 1;
+
             var header = (RectTransform)view.window.Find("Header");
-            header.sizeDelta = new Vector2(-4, 54);
-            header.anchoredPosition = new Vector2(0, -2);
-            Face(header, PatronTeal, rounded).pixelsPerUnitMultiplier = .45f;
+            if (header.TryGetComponent<Image>(out var oldHeaderFace)) Undo.DestroyObjectImmediate(oldHeaderFace);
+            header.sizeDelta = new Vector2(0, 297);
+            header.anchoredPosition = Vector2.zero;
             header.Find("Rule").gameObject.SetActive(false);
             var title = header.Find("Title").GetComponent<TMP_Text>();
-            title.text = "Bazaar Patron";
+            Put(title.rectTransform, .16f, .845f, .84f, .977f);
             title.color = Cream;
-            title.fontSize = 22;
-            title.alignment = TextAlignmentOptions.MidlineLeft;
+            title.alignment = TextAlignmentOptions.Center;
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 18;
+            title.fontSizeMax = 24;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            Picture("", Top("Spotlight arch", header, 121, 51), archArt);
+            Picture("", Top("Patron portrait", header, 107, 56), merchant);
+            PatronLabel(Top("Reward title", header, 51, 166), "2× rewards", 41, 26,
+                SpotlightGold, TextAlignmentOptions.Center, heading);
+            PatronLabel(Top("Duration", header, 23, 214), "For 2 hours", 17, 14, Cream, TextAlignmentOptions.Center);
+            PatronLabel(Top("Reward summary", header, 21, 236), "Cash, achievements and prestige", 14, 11,
+                new Color32(243, 218, 192, 255), TextAlignmentOptions.Center);
+
             var close = (RectTransform)header.Find("Close");
             close.anchorMin = close.anchorMax = close.pivot = Vector2.one;
-            close.anchoredPosition = new Vector2(-2, -3);
+            close.anchoredPosition = new Vector2(-3, -3);
             close.sizeDelta = new Vector2(48, 48);
-            var closeFace = (Image)close.GetComponent<Button>().targetGraphic;
+            for (int i = close.childCount - 1; i >= 0; i--)
+            {
+                var child = close.GetChild(i);
+                if (child.name == "Label") child.gameObject.SetActive(false);
+                else Undo.DestroyObjectImmediate(child.gameObject);
+            }
+            var closeFace = close.GetComponent<Image>();
             closeFace.sprite = null;
             closeFace.type = Image.Type.Simple;
             closeFace.color = Color.clear;
-            var ringArt = Picture("", Fill("Close ring", close, 9), ring);
-            ringArt.color = PatronChip;
-            ringArt.transform.SetAsFirstSibling();
-            close.Find("Label").gameObject.SetActive(false);
-            foreach (float angle in new[] { -45f, 45f })
-            {
-                var stroke = New("Close stroke", close);
-                stroke.anchorMin = stroke.anchorMax = new Vector2(.5f, .5f);
-                stroke.sizeDelta = new Vector2(12, 1.75f);
-                stroke.localRotation = Quaternion.Euler(0, 0, angle);
-                Face(stroke, Cream);
-            }
+            close.GetComponent<Button>().targetGraphic = Picture("", Fill("Close artwork", close, 8), closeArt);
 
-            var scrollRect = (RectTransform)view.scroll.transform;
-            scrollRect.offsetMin = new Vector2(15, 73);
-            scrollRect.offsetMax = new Vector2(-15, -61);
+            var toggle = Top("Reward details toggle", header, 48, 251);
+            toggle.anchorMin = toggle.anchorMax = new Vector2(.5f, 1);
+            toggle.sizeDelta = new Vector2(156, 48);
+            var toggleButton = Button(toggle, "PatronDetails", "", "", "What doubles?", rounded, 14);
+            toggleButton.targetGraphic.color = Color.clear;
+            presenter.detailsLabel = toggle.Find("Label").GetComponent<TMP_Text>();
+            presenter.detailsLabel.color = SpotlightGold;
+            presenter.detailsLabel.rectTransform.anchoredPosition = new Vector2(-8, 0);
+            var chevron = New("Details chevron", toggle);
+            chevron.sizeDelta = new Vector2(10, 7);
+            chevron.anchoredPosition = Vector2.right * 52;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var stroke = New("Chevron stroke", chevron);
+                stroke.sizeDelta = new Vector2(6, 1.5f);
+                stroke.anchoredPosition = Vector2.right * (side * 2);
+                stroke.localRotation = Quaternion.Euler(0, 0, side * 42);
+                Face(stroke, SpotlightGold);
+            }
+            presenter.detailsChevron = chevron;
+
+            var bodyRect = (RectTransform)view.scroll.transform;
+            bodyRect.offsetMin = new Vector2(18, 83);
+            bodyRect.offsetMax = new Vector2(-18, -297);
             var flow = content.GetComponent<VerticalLayoutGroup>();
-            flow.padding = new RectOffset(0, 0, 0, 2);
+            flow.padding = new RectOffset(0, 10, 0, 2);
             flow.spacing = 0;
-            var hero = New("Reward hero", content);
-            Height(hero, 100);
-            PatronLabel(Region("Reward title", hero, 0, .59f, .72f, .98f), "2× all rewards", 26, 21,
-                Ink, TextAlignmentOptions.MidlineLeft, heading);
-            PatronLabel(Region("Duration", hero, 0, .37f, .72f, .64f), "For 2 hours", 16, 14, Ink);
-            PatronLabel(Region("Ad disclosure", hero, 0, .10f, .72f, .43f), "Complete one ad to start.", 12.5f, 11, Ink);
-            Picture("", Region("Patron portrait", hero, .735f, 0, .997f, .99f), merchant);
-            PatronRewardRow(content, "Cash earnings", "Sales, taps, skill payouts and offline earnings");
-            PatronRewardRow(content, "Achievement rewards", "Kaju Katli");
-            PatronRewardRow(content, "Prestige rewards", "Fame, free Talent draws and Kaju Katli gifts");
-            var status = New("Ad status", content);
-            Height(status, 33);
-            presenter.status = PatronLabel(status, "", 12, 11, new Color32(113, 61, 36, 255));
+            if (view.scroll.verticalScrollbar)
+                view.scroll.verticalScrollbar.targetGraphic.color = new Color32(235, 199, 131, 220);
+            PatronRewardRow(content, "Cash earnings", "Sales, taps, skill payouts and offline cash");
+            PatronRewardRow(content, "Achievements", "Kaju Katli");
+            PatronRewardRow(content, "Prestige rewards", "Fame, free Talent draws, Kaju Katli gifts");
+            view.scroll.gameObject.SetActive(false);
+
+            var status = Bottom("Claim status", view.window, 21, 62);
+            status.offsetMin = new Vector2(15, status.offsetMin.y);
+            status.offsetMax = new Vector2(-15, status.offsetMax.y);
+            presenter.status = PatronLabel(status, "", 12, 10, SpotlightGold, TextAlignmentOptions.Center);
             status.gameObject.SetActive(false);
 
-            var footer = Bottom("Offer actions", view.window, 50, 13);
-            footer.offsetMin = new Vector2(15, footer.offsetMin.y);
-            footer.offsetMax = new Vector2(-15, footer.offsetMax.y);
-            var secondary = Region("Not now", footer, 0, 0, .466f, 1);
-            PatronButtonFace(Button(secondary, "Close", "", "", "Not now", rounded, 16),
-                new Color32(246, 221, 169, 255));
-            secondary.Find("Label").GetComponent<TMP_Text>().color = Ink;
-            var primary = Region("Watch ad", footer, .5f, 0, 1, 1);
-            presenter.watch = Button(primary, "PatronWatch", "", "", "Watch ad", rounded, 16);
-            PatronButtonFace(presenter.watch, PatronTeal);
+            var primary = Bottom("Start the boost", view.window, 48, 13);
+            primary.offsetMin = new Vector2(15, primary.offsetMin.y);
+            primary.offsetMax = new Vector2(-15, primary.offsetMax.y);
+            presenter.watch = Button(primary, "PatronWatch", "", "", "Watch ad to start", buttonArt, 16);
+            ((Image)presenter.watch.targetGraphic).pixelsPerUnitMultiplier = 1;
             presenter.watchLabel = primary.Find("Label").GetComponent<TMP_Text>();
-            presenter.watchLabel.rectTransform.offsetMin = new Vector2(25, 6);
-            ApplyPatronVideoIcon(Picture("", New("Play icon", primary), video), video);
+            presenter.watchLabel.color = new Color32(57, 38, 55, 255);
+            var icon = Picture("", New("Play icon", primary), video);
+            icon.rectTransform.sizeDelta = new Vector2(25, 19);
+            icon.rectTransform.anchoredPosition = Vector2.left * 74;
             view.root.SetActive(false);
-            return view;
-        }
-
-        static void ApplyPatronVideoIcon(Image icon, Sprite video)
-        {
-            Put(icon.rectTransform, .075f, .25f, .245f, .75f);
-            icon.sprite = video;
-            icon.color = Color.white;
-        }
-
-        static void PatronButtonFace(Button button, Color32 tint)
-        {
-            var frame = (Image)button.targetGraphic;
-            frame.color = PatronGold;
-            frame.pixelsPerUnitMultiplier = .63f;
-            var inset = Face(Fill("Button inset", button.transform, 1.75f), tint, rounded);
-            inset.pixelsPerUnitMultiplier = .72f;
-            inset.transform.SetAsFirstSibling();
-            button.targetGraphic = inset;
         }
 
         static void PatronRewardRow(Transform parent, string label, string copy)
         {
             var row = New(label, parent);
-            Height(row, 46);
-            Face(Top("Gold rule", row, 1), new Color32(185, 146, 91, 120));
-            PatronLabel(Region("Heading", row, 0, .50f, 1, .97f), label, 14, 12, Ink);
-            PatronLabel(Region("Reward detail", row, 0, .07f, 1, .56f), copy, 12, 10, Ink);
+            Height(row, 40);
+            Face(Top("Gold rule", row, 1), new Color32(214, 168, 112, 103));
+            PatronLabel(Region("Heading", row, 0, .50f, 1, .97f), label, 14, 12, Cream);
+            PatronLabel(Region("Reward detail", row, 0, .06f, 1, .55f), copy, 12, 10,
+                new Color32(243, 218, 192, 255));
         }
 
         static void BuildPatronCountdown(ClassicBazaarPatron presenter, RectTransform income)
@@ -281,21 +297,5 @@ namespace RocketRaja.Editor
 
         static AnimationCurve PatronCurve(params (float time, float value)[] points) =>
             new AnimationCurve(points.Select(point => new Keyframe(point.time, point.value, 0, 0)).ToArray());
-
-        static Sprite PatronSprite()
-        {
-            const string path = Local + "Bazaar Patron/merchant.png";
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            if (!importer) throw new InvalidOperationException("Import the approved Bazaar Patron merchant art first.");
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = false;
-            importer.npotScale = TextureImporterNPOTScale.None;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.maxTextureSize = 512;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-        }
     }
 }

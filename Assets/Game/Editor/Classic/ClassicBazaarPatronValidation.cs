@@ -12,6 +12,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace RocketRaja.Editor
 {
@@ -20,7 +21,7 @@ namespace RocketRaja.Editor
     {
         const string Profile = "RocketRaja.LocalOnlyQA.Profile";
         const string Running = "RocketRaja.BazaarPatronQA";
-        const string Output = ".utmp/BazaarPatronUnity";
+        const string Output = ".utmp/BazaarPatronSpotlight";
         const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
         static readonly List<string> Checks = new List<string>();
         static readonly List<string> Errors = new List<string>();
@@ -32,6 +33,11 @@ namespace RocketRaja.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling ||
                 EditorSceneManager.GetSceneManagerSetup().Any(s => s.isLoaded && SceneManager.GetSceneByPath(s.path).isDirty))
                 throw new InvalidOperationException("Bazaar Patron validation needs clean Edit Mode.");
+            if (Environment.GetCommandLineArgs().Contains("-patron-qa-author"))
+            {
+                EditorSceneManager.OpenScene(BuildClassicUI.ScenePath);
+                Debug.Log(BuildClassicUI.AuthorBazaarPatron());
+            }
             Directory.CreateDirectory(Output);
             SessionState.SetString(Running + ".previousProfile", SessionState.GetString(Profile, ""));
             SessionState.SetString(Profile, Path.Combine(Path.GetTempPath(), "Bazaar-Save-" + Guid.NewGuid().ToString("N")));
@@ -52,7 +58,7 @@ namespace RocketRaja.Editor
             {
                 SessionState.SetBool(Running, false);
                 SessionState.SetString(Profile, SessionState.GetString(Running + ".previousProfile", ""));
-                if (Application.isBatchMode)
+                if (Application.isBatchMode || Environment.GetCommandLineArgs().Contains("-patron-qa-exit"))
                 {
                     EditorApplication.Exit(SessionState.GetInt(Running + ".result", 1));
                     return;
@@ -99,16 +105,18 @@ namespace RocketRaja.Editor
             }
         }
 
-        static void ClickInvitation(ClassicBazaarPatron patron)
+        static void Click(RectTransform target, string description)
         {
             var data = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
-            data.position = RectTransformUtility.WorldToScreenPoint(null, patron.invitation.TransformPoint(patron.invitation.rect.center));
+            data.position = RectTransformUtility.WorldToScreenPoint(null, target.TransformPoint(target.rect.center));
             var hits = new List<RaycastResult>();
             EventSystem.current.RaycastAll(data, hits);
-            Check(hits.Count > 0 && hits[0].gameObject == patron.invitation.gameObject,
-                "The invitation is the first raycast hit over the left counter.");
+            Check(hits.Count > 0 && hits[0].gameObject == target.gameObject, description);
             ExecuteEvents.Execute(hits[0].gameObject, data, ExecuteEvents.pointerClickHandler);
         }
+
+        static void ClickInvitation(ClassicBazaarPatron patron) =>
+            Click(patron.invitation, "The invitation is the first raycast hit over the left counter.");
 
         static void Log(string message, string trace, LogType type)
         {
@@ -132,6 +140,10 @@ namespace RocketRaja.Editor
                 Check(ui.driver.GuestProfileRoot == SessionState.GetString(Profile, ""), "Production Bootstrap uses the disposable profile.");
                 Check(patron && patron.invitation && !patron.invitation.gameObject.activeSelf && !view.root.activeSelf,
                     "Main contains the saved, initially hidden invitation and offer.");
+                Check(view.window.GetComponent<Image>().sprite.name == "spotlight-shell" &&
+                    view.window.Find("Header/Spotlight arch") && ((Image)patron.watch.targetGraphic).sprite.name == "spotlight-claim",
+                    "Main uses Festival Spotlight artwork and the gold claim button.");
+                var details = (RectTransform)view.window.Find("Header/Reward details toggle");
                 var components = view.root.GetComponentsInChildren<Component>(true)
                     .Concat(patron.invitation.GetComponentsInChildren<Component>(true)).ToArray();
                 var provider = new FixtureAds();
@@ -143,13 +155,15 @@ namespace RocketRaja.Editor
                     ui.Close();
                     await Until(() => ui.CurrentDialog == "");
                 }
-                ui.driver.Command(e => e.SkipTutorial());
-                Check(ui.driver.Command(e =>
+                bool stocked = ui.driver.Command(e =>
                 {
+                    e.State.tutorial.skipped = true;
+                    e.State.tutorial.note = TutorialNote.None;
                     e.State.products = new[] { 9, 1, 1, 1, 1, 1, 1, 1 };
                     e.State.storeNamePromptHandled = true;
                     return e.Save();
-                }), "Seed an eligible stocked Home on the isolated save.");
+                });
+                if (!stocked) throw new InvalidOperationException("Could not stock the isolated Patron test profile.", ui.driver.Session.LastSaveException);
                 ui.SetTab("Home");
                 typeof(ClassicBazaarPatron).GetMethod("OnApplicationFocus", PrivateInstance).Invoke(patron, new object[] { true });
                 await Task.Delay(400);
@@ -178,13 +192,23 @@ namespace RocketRaja.Editor
                     && ui.Engine.State.manualTaps.CompareTo(taps) == 0 && provider.Requests == 0,
                     "Opening the offer neither taps the counter nor starts an ad.");
                 await Task.Delay(400);
-                ClassicImportQA.Capture(Output + "/offer-390x844.png");
+                ClassicImportQA.Capture(Output + "/unavailable-390x844.png");
                 Check(!patron.watch.interactable && patron.status.text.Contains("Ad unavailable"),
                     "A paid visit stays visible with its reward disabled during no-fill.");
+                Check(!view.scroll.gameObject.activeSelf && patron.detailsLabel.text == "What doubles?" &&
+                    patron.watchLabel.text == "Watch ad to start", "The paid offer starts with the details collapsed.");
+                Click(details, "The What doubles? control receives the tap.");
+                Check(view.scroll.gameObject.activeSelf && patron.detailsLabel.text == "Hide details" && provider.Requests == 0 &&
+                    view.scroll.content.GetComponentsInChildren<TMP_Text>().Any(label => label.text.Contains("free Talent draws")),
+                    "The disclosure reveals the reward breakdown without an ad.");
+                Click(details, "The same control receives the collapse tap.");
+                Check(!view.scroll.gameObject.activeSelf, "The reward breakdown can be collapsed again.");
                 provider.Ready = true;
                 await Until(() => patron.watch.interactable);
+                await Task.Delay(150);
+                ClassicImportQA.Capture(Output + "/ad-offer-390x844.png");
 
-                ui.Handle("PatronWatch", "");
+                Click((RectTransform)patron.watch.transform, "The gold button receives the claim tap.");
                 ui.Handle("PatronWatch", "");
                 Check(provider.Requests == 1 && !patron.watch.interactable, "Watch accepts a single in-flight request.");
                 provider.Reply(false, null);
@@ -219,6 +243,9 @@ namespace RocketRaja.Editor
                 Check(bottom.x >= 0 && bottom.y >= 0 && top.x <= Screen.width && top.y <= Screen.height
                     && patron.watch.GetComponent<RectTransform>().rect.height >= 48,
                     "The compact offer and Watch touch target fit the Game View.");
+                Click(details, "The disclosure receives the tap on the compact layout.");
+                await Task.Delay(100);
+                ClassicImportQA.Capture(Output + "/details-360x540.png");
 
                 var layout = ui.GetComponent<ClassicLayout>();
                 Vector2 originalMin = layout.safe.anchorMin, originalMax = layout.safe.anchorMax;
@@ -232,6 +259,9 @@ namespace RocketRaja.Editor
                 Check(bottom.x >= Screen.width * .045f && bottom.y >= Screen.height * .03f &&
                     top.x <= Screen.width * .955f && top.y <= Screen.height * .90f,
                     "The saved offer respects simulated notched safe-area bounds.");
+                Check(view.scroll.content.rect.height > view.scroll.viewport.rect.height &&
+                    patron.watch.transform.parent == view.window && view.scroll.gameObject.activeSelf,
+                    "When expanded in a shorter safe area, details scroll and the claim stays pinned.");
                 layout.safe.anchorMin = originalMin;
                 layout.safe.anchorMax = originalMax;
                 layout.Apply();
@@ -307,8 +337,8 @@ namespace RocketRaja.Editor
                 await Task.Delay(350);
                 Check(patron.watch.interactable && patron.watchLabel.text == "Claim free" &&
                     !patron.watch.transform.Find("Play icon").gameObject.activeSelf &&
-                    view.scroll.content.Find("Reward hero/Ad disclosure").GetComponent<TMP_Text>().text.Contains("Free boost"),
-                    "A free offer opens without ad readiness and shows a text-only Claim free button.");
+                    !view.scroll.gameObject.activeSelf && patron.detailsLabel.text == "What doubles?",
+                    "A free offer opens without ad readiness, with a text-only claim and fresh collapsed details.");
                 ClassicImportQA.Capture(Output + "/free-offer-360x540.png");
                 ui.Handle("PatronWatch", "");
                 ui.Handle("PatronWatch", "");

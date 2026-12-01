@@ -11,7 +11,6 @@ namespace RocketRaja.Classic
     {
         public const string Route = "RocketCourier";
         public const float FlightSeconds = 12f;
-        public const int FreeVisitPercent = 10;
         const float FirstVisitSeconds = 12f, InterruptedRetrySeconds = 8f, StationarySeconds = 20f;
         const float SparkLifetime = .68f, SparkInterval = .042f;
         public const int SparkCount = 17;
@@ -19,17 +18,17 @@ namespace RocketRaja.Classic
         public ClassicUI ui;
         public RectTransform sky, invitation, portrait;
         public Image[] sparks;
-        public TMP_Text cash, disclosure, status, claimLabel;
-        public Button cashChoice, kajuChoice, claim;
-        public Image cashMarker, kajuMarker;
+        public TMP_Text rewardAmount, rewardCaption, status, claimLabel;
+        public Button claim;
+        public Image rewardIcon;
+        public Sprite cashArt, kajuArt;
         public GameObject adIcon;
 
         RedesignLifecycle observedSession, grantSession;
         RocketCourierQuote offer, grantQuote;
-        RocketCourierReward selected, grantReward;
         float wait, flightTime;
         int requestVersion;
-        bool flying, freeVisit, watching, focused = true, paused;
+        bool flying, watching, focused = true, paused;
         string message;
 
         internal bool IsFlying => flying;
@@ -63,7 +62,7 @@ namespace RocketRaja.Classic
             if (!flying)
             {
                 if (wait > 0) return;
-                BeginFlight(UnityEngine.Random.Range(0, 100) < FreeVisitPercent);
+                BeginFlight();
             }
             bool stationary = ui.motion.reduced;
             UpdatePose(flightTime, stationary);
@@ -71,9 +70,8 @@ namespace RocketRaja.Classic
             if (flightTime >= (stationary ? StationarySeconds : FlightSeconds)) EndFlight();
         }
 
-        void BeginFlight(bool free)
+        void BeginFlight()
         {
-            freeVisit = free;
             flying = true;
             flightTime = 0;
             sky.gameObject.SetActive(true);
@@ -89,35 +87,28 @@ namespace RocketRaja.Classic
         internal bool PrepareOffer()
         {
             if (!flying || !Eligible) return false;
-            offer = ui.Engine.QuoteRocketCourier(freeVisit);
+            offer = ui.Engine.QuoteRocketCourier();
             if (offer == null) return false;
-            selected = RocketCourierReward.Cash;
+            bool isCash = offer.Reward == RocketCourierReward.Cash;
+            rewardAmount.text = isCash ? "₹" + offer.Cash : offer.KajuKatli.ToString();
+            rewardCaption.text = isCash ? "Cash · 30 min of normal sales" : "Kaju Katli";
+            rewardIcon.sprite = isCash ? cashArt : kajuArt;
             message = null;
             EndFlight();
             return true;
-        }
-
-        internal void Select(RocketCourierReward reward)
-        {
-            if (ui.CurrentDialog != Route || offer == null || watching || grantQuote != null) return;
-            selected = reward;
-            RefreshOffer();
         }
 
         internal void RefreshOffer()
         {
             if (ui.CurrentDialog != Route || offer == null) return;
             bool editable = !watching && grantQuote == null && !ui.driver.NativeAdPresentation;
-            cash.text = "₹" + offer.Cash;
-            cashChoice.interactable = kajuChoice.interactable = editable;
-            cashMarker.enabled = selected == RocketCourierReward.Cash;
-            kajuMarker.enabled = selected == RocketCourierReward.KajuKatli;
-            claim.interactable = editable && ui.Engine.CanOfferRocketCourier && (offer.Free || AdReady);
-            disclosure.text = offer.Free ? "Pick one reward and claim it free." : "Pick one reward and watch an ad.";
-            adIcon.SetActive(!offer.Free);
-            claimLabel.rectTransform.offsetMin = new Vector2(offer.Free ? 6 : 26, 6);
-            claimLabel.text = watching ? "Watching…" : grantQuote != null ? "Saving…" : offer.Free ? "Claim free" : "Watch ad";
-            status.text = message ?? (!offer.Free && editable && !AdReady ? "Ad unavailable. Try again when one is ready." : "");
+            bool adUnavailable = !offer.Free && editable && !AdReady;
+            claim.interactable = editable && ui.Engine.CanOfferRocketCourier && !adUnavailable;
+            bool showAdIcon = !offer.Free && !watching && grantQuote == null;
+            adIcon.SetActive(showAdIcon);
+            claimLabel.rectTransform.anchoredPosition = new Vector2(showAdIcon ? 13 : 0, 0);
+            claimLabel.text = watching ? "Watching…" : grantQuote != null ? "Saving…" : offer.Free ? "Claim free" : "Watch ad to claim";
+            status.text = message ?? (adUnavailable ? "Ad unavailable. You can try again." : "");
             status.gameObject.SetActive(status.text.Length > 0);
         }
 
@@ -128,10 +119,9 @@ namespace RocketRaja.Classic
 
             var session = ui.driver.Session;
             var quote = offer;
-            var reward = selected;
             if (quote.Free)
             {
-                BeginGrant(session, quote, reward);
+                BeginGrant(session, quote);
                 return;
             }
             if (!AdReady) { RefreshOffer(); return; }
@@ -149,7 +139,7 @@ namespace RocketRaja.Classic
                         ui.RewardedAdProvider != provider || ui.CurrentDialog != Route) return;
                     requestVersion++;
                     watching = false;
-                    if (completed) BeginGrant(session, quote, reward);
+                    if (completed) BeginGrant(session, quote);
                     else message = string.IsNullOrEmpty(error) ? "Ad closed early. You can try again." : error;
                     RefreshOffer();
                 });
@@ -164,11 +154,10 @@ namespace RocketRaja.Classic
             }
         }
 
-        void BeginGrant(RedesignLifecycle session, RocketCourierQuote quote, RocketCourierReward reward)
+        void BeginGrant(RedesignLifecycle session, RocketCourierQuote quote)
         {
             grantSession = session;
             grantQuote = quote;
-            grantReward = reward;
             Settle();
         }
 
@@ -181,7 +170,7 @@ namespace RocketRaja.Classic
                 return;
             }
             if (ui.driver.NativeAdPresentation || !grantSession.CanMutate) return;
-            if (ui.driver.Command(e => e.GrantRocketCourier(grantQuote, grantReward, adCompleted: !grantQuote.Free)))
+            if (ui.driver.Command(e => e.GrantRocketCourier(grantQuote, adCompleted: !grantQuote.Free)))
             {
                 grantSession = null;
                 grantQuote = null;

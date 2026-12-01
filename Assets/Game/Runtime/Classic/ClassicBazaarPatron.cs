@@ -12,6 +12,8 @@ namespace RocketRaja.Classic
     {
         public const string Route = "BazaarPatron";
         public const float ArrivalSeconds = .88f, IdleSeconds = 4.8f;
+        public const float OfferHeight = 376f;
+        const float ExpandedOfferHeight = 502f;
         const float FirstVisitSeconds = 27f, InterruptedRetrySeconds = 8f, VisitSeconds = 30f;
         const int FreeVisitPercent = 10;
 
@@ -19,7 +21,8 @@ namespace RocketRaja.Classic
         public RectTransform world, invitation, portrait, chip;
         public CanvasGroup chipGroup;
         public GameObject countdownBadge, incomeHeading, incomeIcon;
-        public TMP_Text countdown, status, watchLabel, prestigeFame;
+        public TMP_Text countdown, status, watchLabel, prestigeFame, detailsLabel;
+        public RectTransform detailsChevron;
         public Button watch;
         public AnimationCurve approach, strideHeight, strideAngle, strideScale, idleAngle, idleScale;
 
@@ -30,16 +33,13 @@ namespace RocketRaja.Classic
         bool focused = true, paused, watching;
         bool freeVisit, pendingFreeClaim;
         string message;
-        TMP_Text disclosure;
+        ClassicView offerView;
         GameObject adIcon;
-        Vector2 paidLabelOffset;
 
         void Awake()
         {
-            var view = Array.Find(ui.dialogs, dialog => dialog.route == Route);
-            disclosure = view.scroll.content.Find("Reward hero/Ad disclosure").GetComponent<TMP_Text>();
+            offerView = Array.Find(ui.dialogs, dialog => dialog.route == Route);
             adIcon = watch.transform.Find("Play icon").gameObject;
-            paidLabelOffset = watchLabel.rectTransform.offsetMin;
         }
 
         bool CanSchedule => focused && !paused && ui.driver.Initialized && !ui.driver.NativeAdPresentation &&
@@ -144,17 +144,38 @@ namespace RocketRaja.Classic
             if (visible) prestigeFame.text = "+" + RedesignCardCopy.Count(quote.Fame) + " Fame  ·  2× rewards";
         }
 
+        internal void PrepareOffer() => SetDetails(false);
+
+        internal void ToggleDetails()
+        {
+            if (ui.CurrentDialog != Route || visitEnds == 0 || watching || pendingSession != null) return;
+            var scroll = offerView.scroll;
+            SetDetails(!scroll.gameObject.activeSelf);
+            ui.GetComponent<ClassicLayout>().Apply();
+            if (!scroll.gameObject.activeSelf) return;
+            Canvas.ForceUpdateCanvases();
+            scroll.StopMovement();
+            scroll.verticalNormalizedPosition = 1;
+        }
+
+        void SetDetails(bool expanded)
+        {
+            offerView.preferredHeight = expanded ? ExpandedOfferHeight : OfferHeight;
+            offerView.scroll.gameObject.SetActive(expanded);
+            detailsLabel.text = expanded ? "Hide details" : "What doubles?";
+            detailsChevron.localRotation = Quaternion.Euler(0, 0, expanded ? 180 : 0);
+        }
+
         internal void RefreshOffer()
         {
             if (ui.CurrentDialog != Route || visitEnds == 0) return;
             bool able = !watching && pendingSession == null && !ui.driver.NativeAdPresentation &&
                 ui.Engine.CanStartBazaarPatron && (freeVisit || ui.RewardedAdProvider.Ready);
             watch.interactable = able;
-            watchLabel.text = watching ? "Watching…" : freeVisit ? "Claim free" : "Watch ad";
-            disclosure.text = freeVisit ? "Free boost. Just claim it!" : "Complete one ad to start.";
-            if (adIcon.activeSelf == freeVisit) adIcon.SetActive(!freeVisit);
-            float left = freeVisit ? -watchLabel.rectTransform.offsetMax.x : paidLabelOffset.x;
-            watchLabel.rectTransform.offsetMin = new Vector2(left, paidLabelOffset.y);
+            watchLabel.text = watching ? "Watching…" : pendingSession != null ? "Saving…" : freeVisit ? "Claim free" : "Watch ad to start";
+            bool showAdIcon = !freeVisit && !watching && pendingSession == null;
+            adIcon.SetActive(showAdIcon);
+            watchLabel.rectTransform.anchoredPosition = new Vector2(showAdIcon ? 13 : 0, 0);
             string copy = pendingSession != null ? "Saving your boost…"
                 : message ?? (!freeVisit && !watching && !able ? "Ad unavailable. Try again when one is ready." : "");
             status.text = copy;
