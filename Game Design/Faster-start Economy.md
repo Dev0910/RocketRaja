@@ -1,6 +1,6 @@
 # Faster-start economy — implemented rules
 
-Updated 15 October 2026. Economy **3.0.0**, content **faster-start-v1**, balance revision **tap-balance-2026-10-15**. This document supersedes numerical economy rules in the v1 drafts. There is no three-month or other total-completion deadline.
+Updated 1 December 2026. Economy **3.0.0**, content **faster-start-v1**, balance revision **prestige-pacing-2026-12-01**. This document supersedes numerical economy rules in the v1 drafts.
 
 ## Prices and upgrades
 
@@ -22,7 +22,7 @@ Profit multipliers stack once per purchased entry. For each cost chain, the **st
 
 All 32 links and 16 collection/group upgrades have been replaced with 48 product-profit upgrades. All 80 signature identities and appearance transitions remain. The importer reads each row's exact `factor=` value; it does not substitute a separate signature or supporting-profit formula.
 
-Product `p` starts with level cost `30 × 14^p` and income `0.85 × 2.5^p`. Product and tap level costs grow by **×1.12 per level**, using the geometric sum for bulk purchases. Tap training starts at 40 cash. The product base-cost ratio is calibrated alongside the opening; it is not a gap between cash-upgrade price bands.
+Product `p` starts with level cost `30 × 14^p` and income `0.85 × 2.5^p`. Product and tap level costs grow by **×1.12 per level**, using the geometric sum for bulk purchases. Tap training starts at 10 cash.
 
 Quantity controls start on **Max**, with ×1/×10/×100 still selectable. Stocking an unowned shelf (or starting tap training) buys its first level; later purchases use the selected quantity. This matches the primary simulation policy and makes the target pace accessible from the default controls.
 
@@ -44,23 +44,23 @@ When **all eight products** reach 50, 100, 200, 300, and each subsequent 100 lev
 
 ## Taps and skills
 
-Direct tap payout is `2.6 × (1 + 1.4 × tap level) × tap milestones × purchased tap multipliers × global multiplier × tap Fame scale × tap card factor`. The global multiplier already contains product Fame income; the additional fixed Fame scale gives the separately authored tap Fame bonus. Rush still adds its existing separate ×1.25 tap multiplier. Every accepted manual tap pays full value; there is no per-second cap, product-income cap or diminishing-return rule. Every purchased ×2–×32 tap upgrade applies its full multiplier to both manual and Helping Hands payouts, including with cards.
+Direct tap payout is `1 × (1 + 1.4 × tap level) × tap milestones × purchased tap multipliers × global multiplier × tap Fame scale × tap card factor`. The global multiplier contains product Fame income. The additional Fame scale gives the separately authored tap Fame bonus. Rush adds ×1.25 to tap earnings. Every purchased ×2–×32 tap upgrade applies its full multiplier to both manual and Helping Hands payouts, including with cards.
 
 Festival Rush and Helping Hands retain their base 30-second duration and 300-second cooldown. Bulk Order retains its 600-second cooldown. Power, duration and cooldown ranks/cards retain their established values. Helping Hands uses direct tap payout on its independent cadence; its former reduced product-linked component no longer exists.
 
 ## Prestige and persistence
 
-The first target remains **6e21** earned cash. Later targets use the exponential backbone `3e23 × 100000^(FameStage−1)`, multiplied by `10^TargetOffsetLogs[Fame]`. The authored offsets place prestige eligibility around upgrade thresholds where tapping has a consistent measured benefit. At one Fame the target is approximately **1.5386e23**. Targets remain increasing with Fame and depend on **total Fame at the start of the run**, so pushing for additional Fame advances the next content stage instead of leaving an obsolete low target available for repeated farming.
+The first target is **6e21** earned cash. The first rebuild uses the original Fame-indexed curve and has a target of approximately **1.5386e23** at one Fame. Starting after the second prestige, the exponential backbone and authored target offsets advance by completed prestige count through stage 32. The target gradually approaches twice the stage 32 target as further prestiges are completed.
 
-Product Fame income is ×1 before prestige and ×6 at one Fame. Tap Fame income is product Fame income multiplied by `TapFameScales[Fame]`; at one Fame it is ×31.8. Both total bonuses increase with Fame. The Player and prestige screens label the product and tap bonuses separately. The product log-multipliers remain in `EconomyBalance.FameIncomeLogs`; the new tap scales and target offsets are exported in [TapBalanceCalibration.json](../Documentation/TapBalanceCalibration.json).
+Product Fame income is ×1 before prestige and ×6 at one Fame in the first rebuild. Tap Fame income includes a separate scale and reaches ×31.8 at one Fame. From the third run, both bonuses use the tables at the current stage and gain a further `1 + extra / (extra + 8)` multiplier, where extra is total Fame minus the current stage. The Player and Prestige screens show product and tap bonuses separately.
 
-These values are fitted offline using the production engine and remain fixed at runtime. They never depend on a player's current tap speed, card collection, income ratio or elapsed play time. Beyond the authored table, the Fame stage grows logarithmically and the final product-income slope continues; the last tap scale and target offset remain fixed. The numerical stage saturates at 90,000 to stay within the existing Amount representation; this is not a tested endgame forecast.
+These values are fixed at the start of each run. See the [prestige pacing report](../Documentation/PrestigePacing.md) for the simulation policies and outcomes.
 
 Rewards retain `floor(sqrt(earned / target))` Fame. First prestige grants three free credits; subsequent rewards retain the earnings-based and lifetime-discovery card-credit bonuses. The second completed prestige retains its one-time 100 KK gift. Pushing beyond eligibility earns more Fame and, after the first prestige, more card credits.
 
 Known older **local** economies start fresh once on this version transition. New progress then saves normally. Future/unknown versions, corrupt current saves and authoritative premium wallets are not silently overwritten. Cloud services and production billing remain disabled as before.
 
-The 15 October tap calibration does **not** cause another reset. Existing 3.0.0 saves retain cash, cards, progress and their current run's original target. The revised target takes effect on their next prestige. State validation accepts the exact original or revised target, rather than accepting arbitrary target values.
+Existing 3.0.0 saves retain cash, cards, progress and the current run's saved target and matching income curve. The current formula takes effect on the next prestige. State validation accepts the new target and the two earlier target formulas for in-progress saves.
 
 ## Currency and sources
 
@@ -72,4 +72,4 @@ Balance constants and milestone helpers: [EconomyBalance.cs](../Assets/Game/Core
 
 Acceptance targets remain: all products in 5–10 minutes; first prestige in 20–30 minutes; second in 10–15 minutes; later typical runs in 15–30 minutes. Manual tapping should shorten comparable runs by 10–20% while products lead income. Typical later meaningful waits should stay within 1–3 minutes, with occasional longer breakthroughs.
 
-See [the tap calibration report](../Documentation/TapBalanceReport.md) for current measured results and the explicitly tested card configurations. The [first rebalance report](../Documentation/FasterStartBalanceReport.md) records the previous coefficients. Simulation timings are not human-playtest observations. Level-100 card collections have 14 unresolved failures out of 15 stress comparisons; these remain balance work, not accepted exceptions. The [16 October diagnosis](../Documentation/Level100CardDiagnosis.md) separates card growth, Helping Hands and purchasing-policy effects. Full authored multipliers remain intact. The old 75/86/98-day cohort is historical and does not validate this economy.
+See the [prestige pacing report](../Documentation/PrestigePacing.md) for current replays and the [tap calibration report](../Documentation/TapBalanceReport.md) for the October benchmarks. The [16 October diagnosis](../Documentation/Level100CardDiagnosis.md) examines card growth, Helping Hands and purchasing-policy effects in synthetic card builds.

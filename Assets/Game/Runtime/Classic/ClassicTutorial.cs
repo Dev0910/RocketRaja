@@ -47,6 +47,7 @@ namespace RocketRaja.Classic
         bool Ready => ui && ui.driver.Initialized && ui.driver.Session.CanMutate && !ui.driver.NativeAdPresentation &&
             (ui.application == null || ui.application.Ready);
         bool Available => Ready && ui.Engine.State.tutorial?.GuidanceEnabled == true &&
+            (!ui.festivalFeel || !ui.festivalFeel.PrestigeAnimating) &&
             ui.CurrentDialog == "" && !ui.Engine.State.reveal.pending && !ui.Engine.State.offline.HasPendingPopup &&
             !ui.Engine.PostTutorialNamingPending;
         void LateUpdate()
@@ -66,16 +67,15 @@ namespace RocketRaja.Classic
                 if(next!=TutorialNote.None && !ui.driver.Command(e=>e.OfferTutorial(next))){Hide();return;}
                 var state=ui.Engine.State.tutorial;
                 var note = state.VisibleNote;
-                if(note!=TutorialNote.None && state.presented<state.serial) {
+                if(ShowOnCurrentTab(note) && state.presented<state.serial) {
                     int serial=state.serial;
                     if(!ui.driver.Command(e=>e.PresentTutorial(serial))){Hide();return;}
-                    Route(note);
                 }
                 RefreshCopy();
             }
             if(!Available){Hide();return;}
             var t=ui.Engine.State.tutorial;
-            bool show=t.VisibleNote!=TutorialNote.None && ui.CurrentTab==TabFor(t.VisibleNote);
+            bool show=ShowOnCurrentTab(t.VisibleNote);
             bubble.gameObject.SetActive(show);
             ui.motion.SetKeeperDialogue(show ? t.serial : (int?)null);
             UpdateVoice(show && t.presented == t.serial ? t : null);
@@ -160,6 +160,9 @@ namespace RocketRaja.Classic
             }
             Route(goal);
         }
+        bool ShowOnCurrentTab(TutorialNote note) => note!=TutorialNote.None && (IsResult(note) || ui.CurrentTab==TabFor(note));
+        static bool IsResult(TutorialNote note) => note is TutorialNote.TrainingResult or TutorialNote.ProductResult or
+            TutorialNote.UpgradeResult or TutorialNote.AchievementResult or TutorialNote.CardBenefit;
         static string TabFor(TutorialNote note) => note==TutorialNote.Product?"Products":note==TutorialNote.Talent?"Legacy":
             note==TutorialNote.Training||note==TutorialNote.Upgrade||note==TutorialNote.Achievement||note==TutorialNote.Prestige?"Player":"Home";
         void Route(TutorialNote note)
@@ -215,7 +218,7 @@ namespace RocketRaja.Classic
         {
             var t=ui.Engine.State.tutorial;var goal=Goal();
             var note=t.VisibleNote;
-            if(note==TutorialNote.TrainingResult||note==TutorialNote.ProductResult||note==TutorialNote.UpgradeResult||note==TutorialNote.AchievementResult||note==TutorialNote.CardBenefit){hand.gameObject.SetActive(false);Target=null;return;}
+            if(IsResult(note)){hand.gameObject.SetActive(false);Target=null;return;}
             if(note==TutorialNote.None)note=goal;
             if(note==TutorialNote.Training && !ui.Engine.LevelQuote(-1,1).affordable || note==TutorialNote.Product && !ui.Engine.LevelQuote(0,1).affordable)note=ui.CurrentTab=="Home"?TutorialNote.Welcome:TutorialNote.None;
             Target=FindTarget(note);

@@ -106,12 +106,15 @@ namespace RocketRaja.Core
         public readonly Amount[] profit = Enumerable.Repeat(new Amount(1), 8).ToArray();
         public readonly double[] productCost = Enumerable.Repeat(1d, 8).ToArray();
         public readonly int[] skillPower = new int[3], skillDuration = new int[3], skillCooldown = new int[3];
+        public readonly Amount productFame;
+        public readonly double tapFameScale;
         public Amount global = 1, tapDirect = 1;
         public int directCount, linkedCount;
         public double tapCost = 1, upgradeCost = 1;
         public readonly HashSet<string> owned, ever;
         public RunEffects(RedesignCatalog catalog, RedesignState state)
         {
+            (productFame, tapFameScale) = ProgressionNumbers.RunFameIncome(state.completedPrestiges, state.fame, state.target);
             owned = new HashSet<string>(StringComparer.Ordinal); ever = new HashSet<string>(state.everPurchased, StringComparer.Ordinal);
             foreach (string id in state.upgrades) { catalog.TryUpgrade(id, out int i); Add(catalog.Upgrades[i]); }
         }
@@ -179,7 +182,9 @@ namespace RocketRaja.Core
             return true;
         }
         bool Same(string qOwner, string qSession, string qRun, string qCommand) => MutationAllowed() && qOwner == owner && qSession == SessionKey && qRun == State.runId && qCommand == State.commandRevision.digits;
-        static Amount Global(RedesignState s, RunEffects f) => f.global * ProgressionNumbers.FameMultiplier(s.fame) * ProgressionNumbers.CardMultiplier(CardEffect.GlobalProfit, s.cardLevels[26]) * TimedCashMultiplier(s);
+        public Amount ProductFameMultiplier => Effects.productFame;
+        public Amount TapFameMultiplier => Effects.productFame * Effects.tapFameScale;
+        static Amount Global(RedesignState s, RunEffects f) => f.global * f.productFame * ProgressionNumbers.CardMultiplier(CardEffect.GlobalProfit, s.cardLevels[26]) * TimedCashMultiplier(s);
         Amount ProductIncome(int p, RedesignState s, RunEffects f) => new Amount(Data.Products[p].income) * s.products[p] * EconomyBalance.MilestoneMultiplier(s.products[p]) * EconomyBalance.SynergyMultiplier(s.products.Min()) * f.profit[p] * ProgressionNumbers.CardMultiplier(CardEffect.ProductProfit, s.cardLevels[p]) * Global(s, f);
         Amount NormalIncome(RedesignState s, RunEffects f) { Amount sum = 0; for (int p = 0; p < 8; p++) sum += ProductIncome(p, s, f); return sum; }
         public Amount ProductIncome(int product) => ProductIncome(product, State, Effects);
@@ -295,7 +300,7 @@ namespace RocketRaja.Core
         Amount BaseTapPayout(bool hands, RedesignState s, RunEffects f)
         {
             Amount b = new Amount(EconomyBalance.TapBase) * (1 + 1.4 * s.tapLevel) * EconomyBalance.MilestoneMultiplier(s.tapLevel) * f.tapDirect * Global(s, f);
-            Amount value = b * EconomyBalance.TapFameScale(s.fame) * ProgressionNumbers.CardFactor(CardEffect.TapProfit, s.cardLevels[16]);
+            Amount value = b * f.tapFameScale * ProgressionNumbers.CardFactor(CardEffect.TapProfit, s.cardLevels[16]);
 #if REDESIGN_LAB
             if (hands) value *= EconomyBalance.HandsPayoutScale;
 #endif
@@ -421,7 +426,13 @@ namespace RocketRaja.Core
                 if (!State.completedPrestiges.IsZero) nextDraw = State.target * Amount.Pow10((exponent + 1) * Math.Log10(4));
             }
             if (State.completedPrestiges.IsZero) nextDraw = Amount.Zero; // First reward stays exactly three.
-            return new FameQuote { owner = owner, session = SessionKey, run = State.runId, command = State.commandRevision.digits, Fame = fame, Credits = credits, CurrentTarget = State.target, NextTarget = ProgressionNumbers.RunTarget(State.completedPrestiges + (Natural)1, State.fame + fame), ResultingIncomeMultiplier = ProgressionNumbers.FameMultiplier(State.fame + fame), ResultingTapIncomeMultiplier = ProgressionNumbers.TapFameMultiplier(State.fame + fame),
+            var nextPrestiges = State.completedPrestiges + (Natural)1;
+            var nextFameTotal = State.fame + fame;
+            var nextTarget = ProgressionNumbers.RunTarget(nextPrestiges, nextFameTotal);
+            var (productFame, tapFameScale) = fame.IsZero
+                ? (Effects.productFame, Effects.tapFameScale)
+                : ProgressionNumbers.RunFameIncome(nextPrestiges, nextFameTotal, nextTarget);
+            return new FameQuote { owner = owner, session = SessionKey, run = State.runId, command = State.commandRevision.digits, Fame = fame, Credits = credits, CurrentTarget = State.target, NextTarget = nextTarget, ResultingIncomeMultiplier = productFame, ResultingTapIncomeMultiplier = productFame * tapFameScale,
                 NextFameEarnings = State.target * nextFame.ToAmount() * nextFame.ToAmount(), NextDrawEarnings = nextDraw, RunCredits = credits - (Natural)catalogue, CatalogueCredits = catalogue, NextUniqueMilestone = State.UniqueCount >= 1000 ? 0 : (State.UniqueCount / 250 + 1) * 250 };
         }
         void PrestigeRewards(out Natural fame, out Natural credits, out Natural baseFame, out Natural baseCredits)

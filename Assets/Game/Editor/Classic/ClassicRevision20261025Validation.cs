@@ -156,7 +156,7 @@ namespace RocketRaja.Editor
                 for (int i = 0; i < 30; i++) ui.driver.Command(e => { e.Advance(.12); return e.Tap(); });
                 Check(ui.products[0].buy.interactable, "Earned opening cash enables the existing stock-shelf action");
                 ui.Handle("BuyLevels", "0");
-                Check(ui.Engine.State.products[0] == 1 && ui.CurrentTab == "Home", "The first product purchase still commits once and returns Home");
+                Check(ui.Engine.State.products[0] == 1 && ui.CurrentTab == "Products", "The first product purchase commits once and stays on Products");
                 ui.SetTab("Home"); ui.GetComponent<ClassicCurrencyPresentation>().Apply();
                 var after = ui.GetComponentsInChildren<Component>(true).Select(c => c.GetInstanceID()).OrderBy(i => i).ToArray();
                 Check(identities.SequenceEqual(after), "All UI identities remain stable through navigation, currency rendering, draws and settings");

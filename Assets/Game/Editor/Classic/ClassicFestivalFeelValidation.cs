@@ -102,9 +102,21 @@ namespace RocketRaja.Editor
                 Check(f.payouts.All(t=>!t.gameObject.activeSelf)&&f.rings.All(t=>!t.gameObject.activeSelf)&&ui.motion.particles.All(t=>!t.gameObject.activeSelf),"Reduced motion suppresses all travel, rings and particles");
                 f.Levels(0,24,25);await Task.Delay(100);Check(f.milestoneGroup.gameObject.activeSelf&&f.milestoneGroup.alpha==1,"Reduced motion retains a static milestone receipt");ui.Handle("Setting","motion");
                 foreach(var size in new[]{new Vector2Int(360,540),new Vector2Int(450,916)}){ClassicImportQA.Viewport(size.x,size.y);await Task.Delay(400);Tap(ui);await Capture("tap-"+size.x+"x"+size.y);Check(f.payouts.Any(t=>t.gameObject.activeInHierarchy),"Payout works at "+size);}
-                ui.Open("Prestige");await Task.Delay(400);ui.Close();await Until(()=>ui.CurrentDialog=="");Check(ui.Engine.State.completedPrestiges.IsZero&&!f.prestigeVeil.gameObject.activeSelf,"Cancelling prestige does not start its scene transition");
-                ui.Open("Prestige");await Task.Delay(400);Check(ui.CurrentDialog=="Prestige"&&ui.Engine.PreviewPrestige().Eligible,"Prestige review is open and economically eligible");ui.Handle("Prestige","");Check(ui.Engine.State.completedPrestiges.Value==1&&f.PrestigeCount==1&&f.prestigeVeil.gameObject.activeSelf,"Explicit prestige commits once before the non-blocking bloom; completed="+ui.Engine.State.completedPrestiges+" count="+f.PrestigeCount+" active="+f.prestigeVeil.gameObject.activeSelf+" reduced="+ui.motion.reduced+" ready="+ui.driver.Session.CanMutate);await Capture("prestige-450x916");await Task.Delay(1500);
-                Check(!f.prestigeVeil.gameObject.activeSelf&&ui.Engine.State.completedPrestiges.Value==1,"Prestige veil recycles without another reset");
+                var cinematic = f.prestigeCinematic;
+                ui.Open("Prestige");await Task.Delay(400);ui.Close();await Until(()=>ui.CurrentDialog=="");Check(ui.Engine.State.completedPrestiges.IsZero&&!cinematic.gameObject.activeSelf,"Cancelling prestige does not start its scene transition");
+                ui.Open("Prestige");await Task.Delay(400);
+                Check(ui.CurrentDialog=="Prestige"&&ui.Engine.PreviewPrestige().Eligible,"Prestige review is open and economically eligible");
+                var district = ui.progression.prestigeBackground.sprite;
+                ui.Handle("Prestige","");
+                Check(ui.Engine.State.completedPrestiges.Value==1&&f.PrestigeCount==1&&cinematic.gameObject.activeSelf&&!ui.driver.Session.GameplayInputEnabled,
+                    "Explicit Prestige commits once and the full-screen animation captures input");
+                Check(ui.progression.prestigeBackground.sprite==district&&ui.shelfProducts[0].activeSelf,
+                    "The outgoing stall and district remain visible during the shopkeeper's bow");
+                await Until(()=>ui.progression.prestigeBackground.sprite!=district);
+                Check(cinematic.gameObject.activeSelf&&!ui.shelfProducts[0].activeSelf,"The new district and empty shelves are ready during the light sweep");
+                await Capture("prestige-450x916");
+                await Until(()=>!cinematic.gameObject.activeSelf);
+                Check(ui.Engine.State.completedPrestiges.Value==1&&ui.driver.Session.GameplayInputEnabled,"Prestige dismisses to live gameplay without another reset");
                 ui.SetTab("Legacy");ui.Handle("Draw","1");await Until(()=>ui.revealContinue.interactable);
                 Check(f.rings.Any(r=>r.gameObject.activeSelf)&&ui.Engine.State.reveal.pending,"Card reveal settles with its pooled rarity ring");
                 string card=ui.Engine.State.reveal.cardId;ui.Engine.Data.TryCard(card,out int ci);var level=ui.Engine.State.cardLevels[ci];ui.Handle("ContinueReveal","");await Until(()=>ui.CurrentDialog=="");

@@ -42,8 +42,9 @@ namespace RocketRaja.Editor
                 var e=new RedesignEngine(data,RedesignState.Fresh(1000),store.Save);
                 Check(e.State.cash.CompareTo(Amount.Zero)==0&&e.State.products.All(n=>n==0)&&e.State.cardLevels.All(n=>n.IsZero),"Fresh unboosted starting state");
                 for(int i=0;i<30;i++)Check(e.Tap(),"Earn opening cash with a manual tap");
+                var openingEarnings=e.State.eligibleEarnings;
                 Check(!e.ProductAvailable(1)&&!e.BuyLevels(1,1)&&e.BuyLevels(0,1)&&e.ProductAvailable(1),"Manual first purchase and sequential product unlock");
-                Check(e.State.cash.CompareTo(Amount.Zero)==0&&e.State.eligibleEarnings.CompareTo(Amount.Zero)==0,"Opening grant is spent, never counted as earnings");
+                Check(openingEarnings>Amount.Zero&&Amount.Ratio(e.State.cash,openingEarnings)<1e-12&&e.State.eligibleEarnings.CompareTo(openingEarnings)==0,"Opening taps fund the first shelf and their earnings survive the purchase");
                 Check(e.ToggleSetting("motion")&&e.SetStoreName("Journey stall"),"Accessibility and name saved through commands");
                 for(int run=0;run<2;run++)
                 {

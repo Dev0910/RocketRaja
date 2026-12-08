@@ -70,7 +70,7 @@ namespace RocketRaja.Editor
             motion.keeperSkillPortrait = ui.imageBindings?.FirstOrDefault(binding => binding.key == "skill-art")?.image;
             EditorUtility.SetDirty(motion);
 
-            // Keep the bow readable over the existing prestige dimmer, under tutorial dialogue.
+            // Keep the shopkeeper above the stall's festival effects and below tutorial dialogue.
             var festival = ui.festivalFeel;
             if (festival && festival.scene.parent == motion.keeper.parent &&
                 motion.keeper.GetSiblingIndex() < festival.scene.GetSiblingIndex())

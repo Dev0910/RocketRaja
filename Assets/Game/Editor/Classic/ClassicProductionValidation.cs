@@ -113,7 +113,7 @@ namespace RocketRaja.Editor
                 ui.Handle("Card","0");Check(ui.CurrentDialog=="","Unowned card cannot open");
                 for(int i=0;i<30;i++)Check(ui.driver.TapGameplaySurface(),"Earn first product cash");
                 ui.SetTab("Products");Click(ui,"BuyLevels","0");
-                Check(ui.Engine.State.products[0]==1&&ui.CurrentTab=="Home","First Phuljhari purchase is manual and returns Home");
+                Check(ui.Engine.State.products[0]==1&&ui.CurrentTab=="Products","First Phuljhari purchase is manual and stays on Products");
                 ui.SetTab("Shop");Check(ui.GetComponentsInChildren<ClassicControl>(true).Where(c=>c.action=="Purchase").All(c=>!c.GetComponent<Button>().interactable),"Normal session cannot select simulated purchase outcomes");
                 ui.Handle("PurchaseResult","delivered");Check(ui.Engine.State.kajuKatli.IsZero&&!ui.Engine.State.HasDevelopmentShop,"Direct simulated outcome cannot grant production currency");
                 ui.SetTab("Home");

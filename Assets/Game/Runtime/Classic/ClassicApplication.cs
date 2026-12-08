@@ -93,6 +93,7 @@ namespace RocketRaja.Classic
                 ui.Open("Offline");
                 return;
             }
+            if (ui.festivalFeel && ui.festivalFeel.PrestigeAnimating) return;
             if (!state.offline.HasPendingPopup && ui.TryOpenPostTutorialNaming()) return;
             if (ui.grandFinale && ui.CurrentDialog == "" && bound.Engine.GrandFinaleIntroPending)
                 ui.Open(ClassicGrandFinale.IntroRoute);

@@ -11,7 +11,8 @@ namespace RocketRaja.Classic
     {
         public ClassicUI ui;
         public RectTransform overlay, scene;
-        public Image warmLight, parcel, prestigeVeil, prestigeBloom, fireworkTrail;
+        public Image warmLight, parcel, fireworkTrail;
+        public ClassicPrestigeCinematic prestigeCinematic;
         public Image[] hands, rings, tokens, fireworkSparks;
         public TMP_Text[] payouts;
         public TMP_Text milestone;
@@ -29,6 +30,7 @@ namespace RocketRaja.Classic
         public int MilestoneCount { get; private set; }
         public int RewardCount { get; private set; }
         public int PrestigeCount { get; private set; }
+        internal bool PrestigeAnimating => prestigeAt >= 0;
         public bool StockAnimating => ui.motion.StockAnimating;
 
         void Awake()
@@ -39,15 +41,15 @@ namespace RocketRaja.Classic
         }
         public void Clear()
         {
-            if (ui && ui.progression) ui.progression.ReleasePrestigeBackground();
+            FinishPrestige();
             if(ringAt!=null)for(int i=0;i<ringAt.Length;i++){ringAt[i]=-10;rings[i].gameObject.SetActive(false);}
             if(payoutAt!=null)for(int i=0;i<payoutAt.Length;i++){payoutAt[i]=-10;payouts[i].gameObject.SetActive(false);}
             foreach(var token in tokens)token.gameObject.SetActive(false);
             foreach(var spark in fireworkSparks)spark.gameObject.SetActive(false);
             HideHands();
-            warmLight.gameObject.SetActive(false);parcel.gameObject.SetActive(false);prestigeVeil.gameObject.SetActive(false);
+            warmLight.gameObject.SetActive(false);parcel.gameObject.SetActive(false);
             fireworkTrail.gameObject.SetActive(false);milestoneGroup.gameObject.SetActive(false);
-            tokenAt=parcelAt=prestigeAt=milestoneAt=fireworkAt=-10;
+            tokenAt=parcelAt=milestoneAt=fireworkAt=-10;
         }
         Vector2 Point(Vector3 world) => overlay.InverseTransformPoint(world);
         static float Smooth(float p)=>1-Mathf.Pow(1-Mathf.Clamp01(p),3);
@@ -112,12 +114,57 @@ namespace RocketRaja.Classic
                 if(!mask.rectTransform.rect.Contains(mask.rectTransform.InverseTransformPoint(target.position)))return false;
             return true;
         }
-        public void Prestige(Sprite previousBackground = null)
+        internal void PreparePrestige()
         {
-            if(!Ready)return;PrestigeCount++;if(!Moving)return;
-            if (ui.progression) ui.progression.HoldPrestigeBackground(previousBackground);
-            ui.motion.BowKeeper();
-            prestigeAt=Time.unscaledTime;prestigeVeil.gameObject.SetActive(true);
+            if (Moving && prestigeCinematic && ui.progression) ui.progression.HoldPrestigeScene();
+        }
+
+        public void Prestige()
+        {
+            if (Ready) PrestigeCount++;
+            var progression = ui.progression;
+            var previous = progression && progression.prestigeBackground ? progression.prestigeBackground.sprite : null;
+            var next = progression ? progression.PrestigeDistrict : null;
+            if (!Moving || !prestigeCinematic || !previous || !next)
+            {
+                FinishPrestige();
+                return;
+            }
+
+            prestigeAt = Time.unscaledTime;
+            fireworkAt = -10;
+            nextFirework = prestigeAt + ClassicPrestigeCinematic.Duration + 4f;
+            ui.driver.Session.GameplayInputEnabled = false;
+            prestigeCinematic.Show(previous, next, ui.motion.keeperPrestige, ui.Engine.State.completedPrestiges.Value == 1);
+        }
+
+        internal void SkipPrestige()
+        {
+            if (PrestigeAnimating) FinishPrestige();
+        }
+
+        internal void FinishPrestige()
+        {
+            if (ui && ui.progression) ui.progression.ReleasePrestigeScene();
+            if (PrestigeAnimating && ui && ui.driver.Session != null)
+                ui.driver.Session.GameplayInputEnabled = !ui.motion.dialogOpen;
+            prestigeAt = -10;
+            if (prestigeCinematic) prestigeCinematic.Hide();
+        }
+
+        void AnimatePrestige(float now)
+        {
+            if (!PrestigeAnimating) return;
+
+            float age = now - prestigeAt;
+            if (age >= ClassicPrestigeCinematic.Duration || ui.motion.dialogOpen || ui.CurrentTab != "Home")
+            {
+                FinishPrestige();
+                return;
+            }
+
+            if (age >= ClassicPrestigeCinematic.RevealAt && ui.progression) ui.progression.ReleasePrestigeScene();
+            prestigeCinematic.Sample(age);
         }
         public void Finale()
         {
@@ -179,14 +226,7 @@ namespace RocketRaja.Classic
                 float p=(now-parcelAt)/1.35f;if(p>=1)parcel.gameObject.SetActive(false);
                 else{parcel.rectTransform.anchoredPosition=new Vector2(Mathf.Lerp(-55,scene.rect.width+55,Smooth(p)),Mathf.Sin(p*Mathf.PI)*6);parcel.color=new Color(1,1,1,Mathf.Clamp01(Mathf.Min(p/.15f,(1-p)/.15f)));}
             }
-            if(prestigeVeil.gameObject.activeSelf)
-            {
-                float p=(now-prestigeAt)/1.35f;
-                bool finished=p>=1||ui.motion.dialogOpen;
-                if((p>=.5f||finished)&&ui.progression)ui.progression.ReleasePrestigeBackground();
-                if(finished)prestigeVeil.gameObject.SetActive(false);
-                else{prestigeVeil.color=new Color(.082f,.075f,.17f,.88f*Mathf.Sin(p*Mathf.PI));prestigeBloom.color=new Color(1,1,1,Mathf.Sin(p*Mathf.PI));prestigeBloom.rectTransform.localScale=Vector3.one*Mathf.Lerp(.1f,2.3f,Smooth(p));}
-            }
+            AnimatePrestige(now);
             if(now>=nextFirework&&!ui.motion.dialogOpen&&ui.CurrentTab=="Home"){nextFirework=now+6.8f;Firework();}
             float age=now-fireworkAt;
             if(age>=0&&age<1.43f&&!ui.motion.dialogOpen)

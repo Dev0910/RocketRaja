@@ -99,7 +99,7 @@ namespace RocketRaja.Core
         },false);
         public bool BeginTutorialEarning() => CanContinueTutorialEarning &&
             Commit(s=> {s.tutorial.note=TutorialNote.None;return true;},false);
-        // Mark before routing. Reloading or ordinary navigation cannot repeat an introduction.
+        // Mark the first presentation so reopening a tab does not repeat its introduction.
         public bool PresentTutorial(int serial) => State.tutorial is { } tip && tip.VisibleNote != TutorialNote.None &&
             tip.serial == serial && tip.presented < serial && Commit(s => { s.tutorial.presented = serial; return true; }, false);
         public bool DismissTutorialNote(int serial) => State.tutorial is { } tip && tip.VisibleNote != TutorialNote.None && tip.serial == serial && Commit(s=> {

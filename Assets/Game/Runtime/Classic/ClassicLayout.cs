@@ -177,8 +177,6 @@ namespace RocketRaja.Classic
             var min = new Vector2(Mathf.Min(0, bottomLeft.x - worldBounds.xMin), 0);
             var max = new Vector2(Mathf.Max(0, topRight.x - worldBounds.xMax), Mathf.Max(0, topRight.y - worldBounds.yMax));
             ExtendBackdropLayer(ui.progression.prestigeBackground.rectTransform, min, max);
-            if (ui.festivalFeel && ui.festivalFeel.prestigeVeil)
-                ExtendBackdropLayer(ui.festivalFeel.prestigeVeil.rectTransform, min, max);
         }
 
         static void ExtendBackdropLayer(RectTransform layer, Vector2 min, Vector2 max)

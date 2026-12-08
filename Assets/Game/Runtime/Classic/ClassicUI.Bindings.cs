@@ -21,13 +21,13 @@ namespace RocketRaja.Classic
             Text("product-total","Automatic sales · "+Cash(e.NormalIncome())+"/s");Text("quantity",quantity==int.MaxValue?"Buy Max":"Buy ×"+quantity);Text("tap-quantity",tapQuantity==int.MaxValue?"Buy Max":"Buy ×"+tapQuantity);
             var tapQuote=e.LevelQuote(-1,LevelQuantity(-1));
             Text("tap-row-title","Salesmanship  ·  Level "+s.tapLevel);Text("tap-row-income",Cash(e.TapPayout())+" per tap");Text("tap-row-cost",s.tapLevel>=Catalog.MaxLevel?"Max level":Cash(tapQuote.cost)+"\nBuy ×"+Math.Max(1,tapQuote.quantity));Enable("BuyLevels","-1",can&&tapQuote.affordable);
-            Text("prestige-perks","Products ×"+ProgressionNumbers.FameMultiplier(s.fame)+" · taps ×"+ProgressionNumbers.TapFameMultiplier(s.fame));
+            Text("prestige-perks","Products ×"+e.ProductFameMultiplier+" · taps ×"+e.TapFameMultiplier);
             for(int i=0;i<8;i++)
             {
                 var row=products[i];var q=e.LevelQuote(i,LevelQuantity(i));int n=s.products[i];row.name.text=e.Data.Products[i].name;row.level.text="Lvl : "+n;row.income.text=Cash(e.ProductIncome(i))+"/s";
                 row.cost.text=n>=Catalog.MaxLevel?"Max level":!e.ProductAvailable(i)?"Own\n"+e.Data.Products[i-1].name:Cash(q.cost)+"\n"+(n==0?"Stock shelf":"Upgrade ×"+Math.Max(1,q.quantity));row.buy.interactable=can&&q.affordable;
                 SetButtonSkin(row.buy,row.buy.interactable);
-                motion.Fill(row.progress,MilestoneProgress(n));shelfProducts[i].SetActive(n>0);
+                motion.Fill(row.progress,MilestoneProgress(n));if(!progression)shelfProducts[i].SetActive(n>0);
             }
             for(int i=0;i<3;i++)
             {

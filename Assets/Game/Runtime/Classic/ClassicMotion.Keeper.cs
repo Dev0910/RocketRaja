@@ -48,14 +48,6 @@ namespace RocketRaja.Classic
         public void CelebrateKeeper() => QueueKeeperGesture(keeperMilestone);
         public void RestockKeeper() => QueueKeeperGesture(keeperRestock);
 
-        public void BowKeeper()
-        {
-            if (!CanPlayKeeper(keeperPrestige)) return;
-            keeperQueue.Clear();
-            keeperGesture = null;
-            QueueKeeperGesture(keeperPrestige);
-        }
-
         public bool PlayKeeperSkill(int skill)
         {
             var frames = skill == 0 ? keeperFestivalRush : skill == 2 ? keeperBulkOrder : null;

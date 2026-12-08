@@ -50,6 +50,7 @@ static partial class Program
         if (args.Contains("--daily-login-checks")) { DailyLoginChecks(catalog); return; }
         if (args.Contains("--rocket-courier-checks")) { RocketCourierChecks(catalog); return; }
         if (args.Contains("--grand-finale-checks")) { GrandFinaleChecks(catalog); return; }
+        if (args.Contains("--prestige-checks")) { RebalanceChecks(catalog); return; }
         if (args.Contains("--stall-naming-checks")) { StallNamingChecks(catalog); return; }
         if (args.Contains("--leaderboard-earnings-checks")) { LeaderboardEarningsChecks(catalog); return; }
         if (args.Contains("--kk-purchase-checks"))
@@ -145,7 +146,8 @@ static partial class Program
         Check(f.IsZero && c.IsZero, "Below target grants nothing");
         ProgressionNumbers.PrestigeRewards(new Amount(1, 450), new Amount(1, 10), 0, 1000, out f, out c);
         Check(f.Value == BigInteger.Pow(10, 220) && c.Value == 3, "Extreme earnings yield exact uncapped Fame and three first credits");
-        Check(ProgressionNumbers.FameMultiplier(1).CompareTo(6) == 0 && ProgressionNumbers.FameMultiplier(4) > ProgressionNumbers.FameMultiplier(3), "Fame follows the authored rebuild curve");
+        Amount ProductFameAt(int stage) => ProgressionNumbers.RunFameIncome(stage, stage, ProgressionNumbers.RunTarget(stage)).product;
+        Check(ProductFameAt(1).CompareTo(6) == 0 && ProductFameAt(4) > ProductFameAt(3), "Fame follows the authored rebuild curve");
         Check(ProgressionNumbers.RunTarget(huge).Valid, "Target remains representable for unbounded prestige count");
         Check(ProgressionNumbers.CardMultiplier(CardEffect.ProductProfit, huge).Valid, "Unbounded card profit remains Amount");
         Check(ProgressionNumbers.DuplicateBenefit(CardEffect.TapCost, huge).Contains("/"), "Exact duplicate benefit survives rounded display saturation");

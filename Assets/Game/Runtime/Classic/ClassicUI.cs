@@ -94,7 +94,12 @@ namespace RocketRaja.Classic
         {
             if(!initialized)return;offlineAds.Tick();SettleDailyAd();if(Time.unscaledTime>=refreshAt){refreshAt=Time.unscaledTime+.1f;Refresh();}
             if(toast&&toast.activeSelf&&Time.unscaledTime>=noticeUntil)toast.SetActive(false);
-            if(Input.GetKeyDown(KeyCode.Escape)){if(stack.Count>0)Close();else SetTab("Home");}
+            if(Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (festivalFeel && festivalFeel.PrestigeAnimating) festivalFeel.SkipPrestige();
+                else if(stack.Count>0)Close();
+                else SetTab("Home");
+            }
         }
         void Text(string key,string value){if(texts.TryGetValue(key,out var t)&&t.text!=value)t.text=value;}
         void Picture(string key,Sprite value){if(images.TryGetValue(key,out var image))image.sprite=value;}
@@ -124,7 +129,6 @@ namespace RocketRaja.Classic
         {
             var engine = Engine;
             bool isShelf = product >= 0;
-            bool firstStock = product == 0 && engine.State.products[0] == 0;
             int levelBefore = isShelf ? engine.State.products[product] : engine.State.tapLevel;
             int stallBefore = isShelf ? engine.StallAppearance : 0;
             if (!Command(e => e.BuyLevels(product, LevelQuantity(product)))) return;
@@ -134,11 +138,9 @@ namespace RocketRaja.Classic
             motion.Success(purchaseArt);
             if (isShelf) motion.Pulse((RectTransform)shelfProducts[product].transform);
             Notice("Purchase complete");
-            if (firstStock) SetTab("Home");
             if (!festivalFeel) return;
 
-            var origin = firstStock ? shelfProducts[product].transform.position : purchaseArt.position;
-            festivalFeel.Ring(origin);
+            festivalFeel.Ring(purchaseArt.position);
             int levelAfter = isShelf ? engine.State.products[product] : engine.State.tapLevel;
             festivalFeel.Levels(product, levelBefore, levelAfter, stallUpgrade);
         }
@@ -146,14 +148,17 @@ namespace RocketRaja.Classic
         void ConfirmPrestige()
         {
             if (CurrentDialog != "Prestige" || prestige == null) return;
-            var background = progression ? progression.prestigeBackground : null;
-            var previous = background ? background.sprite : null;
-            if (!Command(e => e.Prestige(prestige))) return;
+            if (festivalFeel) festivalFeel.PreparePrestige();
+            if (!Command(e => e.Prestige(prestige)))
+            {
+                if (festivalFeel) festivalFeel.FinishPrestige();
+                return;
+            }
 
             CloseAll();
             SetTab("Home");
-            motion.Success(texts["shop-name"].rectTransform, 2, 22);
-            if (festivalFeel) festivalFeel.Prestige(previous);
+            if (festivalFeel && festivalFeel.prestigeCinematic) festivalFeel.Prestige();
+            else motion.Success(texts["shop-name"].rectTransform, 2, 22);
             Notice("A brighter beginning!");
         }
 
@@ -263,7 +268,12 @@ namespace RocketRaja.Classic
             motion.dialogOpen = true;
             if (driver.Session != null) driver.Session.GameplayInputEnabled = false;
         }
-        public void ReturnFromRecovery() { CloseAll(); SetTab("Home"); }
+        public void ReturnFromRecovery()
+        {
+            CloseAll();
+            UpdateDialogLayers();
+            Refresh();
+        }
         public void Close()
         {
             if (!driver.Initialized || !driver.Session.CanMutate) return;
@@ -276,13 +286,28 @@ namespace RocketRaja.Classic
             if(CurrentDialog==ClassicDailyLogin.Route&&dailyLogin)dailyLogin.Interrupt();
             if(CurrentDialog==ClassicRocketCourier.Route&&rocketCourier)rocketCourier.Interrupt();
             if(CurrentDialog==ClassicGrandFinale.IntroRoute&&grandFinale&&!grandFinale.CloseIntro())return;
-            if(CurrentDialog=="DrawReveal")
+            var top=stack[stack.Count-1];
+            if(top.route=="DrawReveal")
             {
-                if(!Command(e=>e.DismissReveal(e.State.reveal.operationId)))return;motion.SettleFlip();CloseAll();SetTab("Legacy");if(UnityEngine.EventSystems.EventSystem.current)UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(navigation[2].gameObject);return;
+                if(!Command(e=>e.DismissReveal(e.State.reveal.operationId)))return;
+                motion.SettleFlip();
+                motion.ResetView(top.root.transform);
+                FinishClose(top);
+                return;
             }
-            var top=stack[stack.Count-1];closing=true;top.group.interactable=false;
+            closing=true;top.group.interactable=false;
             motion.Backdrop(top.root.GetComponent<Image>(),true);
-            motion.Exit(top.window,()=>{if(!this)return;top.root.SetActive(false);stack.Remove(top);closing=false;UpdateDialogLayers();if(stack.Count>0)RefreshDialog();RestoreDialogFocus(top);if(top.route==ClassicGrandFinale.IntroRoute&&stack.Count==0)SetTab("Home");});
+            motion.Exit(top.window,()=>FinishClose(top));
+        }
+        void FinishClose(ClassicView view)
+        {
+            if (!this) return;
+            view.root.SetActive(false);
+            stack.Remove(view);
+            closing = false;
+            UpdateDialogLayers();
+            if (stack.Count > 0) RefreshDialog();
+            RestoreDialogFocus(view);
         }
         void Search(string value){search=value;page=0;RefreshCatalogue();}
         void Tap()
@@ -298,6 +323,11 @@ namespace RocketRaja.Classic
 
         public void Handle(string action,string arg)
         {
+            if (festivalFeel && festivalFeel.PrestigeAnimating)
+            {
+                if (action == ClassicPrestigeCinematic.SkipAction) festivalFeel.SkipPrestige();
+                return;
+            }
             if (application)
             {
                 if (action == "Retry") { application.Retry(); return; }
@@ -377,7 +407,7 @@ namespace RocketRaja.Classic
                     if (isolatedPreview) PurchaseOutcome(arg);
                     else if (arg == "delivered") ConfirmGooglePlayPurchase();
                     break;
-                case "Retry":if(driver.RetrySaving()){CloseAll();SetTab("Home");Notice("Saving recovered");}else ErrorNotice(driver.RecoveryNotice??"Still unavailable. Your saved progress is retained.");break;
+                case "Retry":if(driver.RetrySaving()){ReturnFromRecovery();Notice("Saving recovered");}else ErrorNotice(driver.RecoveryNotice??"Still unavailable. Your saved progress is retained.");break;
                 case "Account":break;
                 case "RecoveryExit":CloseAll();Open("RecoveryExit");break;
             }
@@ -421,13 +451,13 @@ namespace RocketRaja.Classic
         void PurchaseOutcome(string result)
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(!isolatedPreview||!driver.IsDisposableGuest){ErrorNotice("Store purchases are not available yet.");return;}
+            if(!isolatedPreview||!driver.IsDisposableGuest||CurrentDialog!="Purchase"){ErrorNotice("Store purchases are not available yet.");return;}
             if(!Engine.State.HasDevelopmentShop&&!Command(e=>e.EnableDevelopmentShop(DevelopmentShopState.Namespace)))return;
             string id=Engine.State.developmentShop.status=="pending"?Engine.State.developmentShop.operationId:null;
             if(id==null&&!Command(e=>{id=e.BeginDevelopmentPurchase(e.Data.Packs[pack].id);return id!=null;}))return;
-            if(result=="pending"){CloseAll();SetTab("Shop");Notice("Development purchase pending. No currency granted.");return;}
+            if(result=="pending"){Close();Notice("Development purchase pending. No currency granted.");return;}
             var outcome=result=="delivered"?DevelopmentPurchaseOutcome.Delivered:result=="cancelled"?DevelopmentPurchaseOutcome.Cancelled:DevelopmentPurchaseOutcome.Failed;
-            if(Command(e=>e.ResolveDevelopmentPurchase(id,outcome))){CloseAll();SetTab("Shop");Notice("Development purchase "+result+". No real payment.");if(result=="delivered")motion.Success((RectTransform)texts["shop-kk"].transform.parent,0,22);}
+            if(Command(e=>e.ResolveDevelopmentPurchase(id,outcome))){Close();Notice("Development purchase "+result+". No real payment.");if(result=="delivered")motion.Success((RectTransform)texts["shop-kk"].transform.parent,0,22);}
 #else
             ErrorNotice("Store verification is unavailable in this importer scene.");
 #endif

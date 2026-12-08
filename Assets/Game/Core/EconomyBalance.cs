@@ -5,9 +5,14 @@ namespace RocketRaja.Core
     /// <summary>Versioned economy constants shared by authoring, gameplay and the balance lab.</summary>
     public static class EconomyBalance
     {
-        public const string Revision = "tap-start-2026-10-25";
+        public const string Revision = "prestige-pacing-2026-12-01";
         public const double LevelGrowth = 1.12, ProductCostGrowth = 14, ProductIncomeGrowth = 2.5;
         public const double UpgradeBase = 20, UpgradeSlope = .36, UpgradeCurvature = .00005;
+        // Stage 32 is the last full catalogue climb. Beyond it, the same catalogue
+        // stays relevant while both the target and permanent income grow gradually.
+        internal const int LastPrestigeStage = 32;
+        internal const int ExtraFameHalfBonus = 8;
+        internal const int PostCatalogueHalfTarget = 8;
         public static double TapBase { get; private set; } = 1;
         // Offline calibration only. These remain fixed for every player, independent
         // of taps, cards, purchases and elapsed play time. Every upgrade still applies

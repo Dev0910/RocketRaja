@@ -151,7 +151,7 @@ namespace RocketRaja.Editor
                         Click(r.prestigeTab); Check(r.prestige.ReviewedQuote.Eligible && e.State.products.Count(p => p > 0) == 1, "Main prestige eligibility has no all-eight-products gate");
                         var quote = r.prestige.ReviewedQuote; r.Session.Tick(2);
                         Check(e.CanCommitPrestige(quote), "Menu production preserves the reviewed prestige reward");
-                        Click(r.prestige.confirm); Check(e.State.completedPrestiges.Value == 1 && e.State.freeCredits.Value == 3 && ProgressionNumbers.FameMultiplier(e.State.fame).CompareTo(new Amount(6)) == 0, "Main prestige commits the first x6 Fame income and three free credits");
+                        Click(r.prestige.confirm); Check(e.State.completedPrestiges.Value == 1 && e.State.freeCredits.Value == 3 && e.ProductFameMultiplier.CompareTo(new Amount(6)) == 0, "Main prestige commits the first x6 Fame income and three free credits");
                         Check(e.State.products.All(p => p == 0) && e.State.target.CompareTo(new Amount(1.5e10)) == 0, "Main rebuild resets products and freezes the next target");
                         deadline = EditorApplication.timeSinceStartup + .15; break;
                     case 3:

@@ -28,9 +28,12 @@ static partial class Program
         bool tapping = !args.Contains("--no-tap"), cards = !args.Contains("--no-cards"), levelsFirst = args.Contains("--levels-first");
         int push = Option("--push", 1), limit = Option("--limit", 3600);
         double traceLogLimit = Number("--trace-log-limit", double.NaN);
-        int start = Option("--start", 0);
-        var initial = RedesignState.Fresh(); initial.fame = initial.completedPrestiges = start;
-        initial.secondPrestigeGift = start >= 2; initial.target = ProgressionNumbers.RunTarget(start);
+        int start = Option("--start", 0), startingFame = Option("--starting-fame", start);
+        bool patron = args.Contains("--patron"), giftCash = args.Contains("--gift-cash"), offlineSecond = args.Contains("--offline-second");
+        var initial = RedesignState.Fresh(); initial.completedPrestiges = start; initial.fame = startingFame;
+        initial.secondPrestigeGift = start >= 2; initial.target = ProgressionNumbers.RunTarget(start, startingFame);
+        if (start > 0) initial.cash = 30;
+        if (patron) initial.tutorial.skipped = true;
         if (startingState != null) initial = startingState.Copy();
         var engine = new RedesignEngine(catalog, initial, _ => { }, new SeededRandom(seed));
         var results = new List<object>();
@@ -39,12 +42,16 @@ static partial class Program
             onRunStart?.Invoke(engine.State.Copy());
             engine.BuyLevels(0, 1);
             int firstEight = -1, firstMilestone = -1, firstSkill = -1, lastUseful = 0, lastUpgrade = 0;
+            int upgradesAtTwoMinutes = -1, firstFullCatalogue = -1;
+            bool giftCashClaimed = false;
             var usefulGaps = new List<int>(); var cashGaps = new List<int>();
             Amount manual = 0, productEarnings = 0; int seconds;
             for (seconds = 0; seconds < limit; seconds++)
             {
                 if (seconds > 0 && seconds % decisions == 0)
                 {
+                    if (patron && seconds >= 30 && engine.CanStartBazaarPatron)
+                        engine.ClaimFreeBazaarPatron(engine.State.bazaarPatronGrants);
                     var beforeIncome = engine.NormalIncome() + engine.TapPayout();
                     int bought = 0;
                     void Cash() { var q = engine.QuoteBuyAll(); if (q.Ids.Count > 0 && engine.CommitBuyAll(q)) bought = q.Ids.Count; }
@@ -73,6 +80,12 @@ static partial class Program
                         }
                     }
                     if (levelsFirst) { Levels(); Cash(); } else { Cash(); Levels(); }
+                    if (giftCash && !giftCashClaimed && engine.State.completedPrestiges.Value == 2 && seconds >= 120)
+                    {
+                        var earned = engine.State.eligibleEarnings;
+                        giftCashClaimed = engine.BuyShopCash();
+                        productEarnings += engine.State.eligibleEarnings - earned;
+                    }
                     for (int skill = 0; skill < 3; skill++)
                     {
                         var earned = engine.State.eligibleEarnings;
@@ -82,6 +95,8 @@ static partial class Program
                     if (firstEight < 0 && engine.State.products.All(n => n > 0)) firstEight = seconds;
                     if (firstMilestone < 0 && engine.State.products.Any(n => n >= 10)) firstMilestone = seconds;
                     if (firstSkill < 0 && engine.SkillOwned(0)) firstSkill = seconds;
+                    if (firstFullCatalogue < 0 && engine.State.upgrades.Count == catalog.Upgrades.Count)
+                        firstFullCatalogue = seconds;
                     if (bought > 0) { cashGaps.Add(seconds - lastUpgrade); lastUpgrade = seconds; }
                     // A meaningful action is at least 10% more baseline earning power, or a named upgrade.
                     if (bought > 0 || engine.NormalIncome() + engine.TapPayout() >= beforeIncome * 1.1)
@@ -93,18 +108,35 @@ static partial class Program
                 engine.Advance(1);
                 if (tapping && seconds % decisions >= decisions / 2)
                     for (int tap = 0; tap < 2; tap++) { manual += engine.TapPayout(); engine.Tap(); }
+                if (seconds == 119) upgradesAtTwoMinutes = engine.State.upgrades.Count;
                 balanceTrace?.Add(new BalanceSample(seconds + 1, engine.State.eligibleEarnings.Log10, Amount.Ratio(productEarnings, engine.State.eligibleEarnings), Math.Max(seconds + 1 - lastUseful, usefulGaps.Count == 0 ? 0 : usefulGaps.Max())));
                 if (!double.IsNaN(traceLogLimit) && engine.State.eligibleEarnings.Log10 >= traceLogLimit) { seconds++; break; }
-                if (!args.Contains("--trace-full") && engine.State.eligibleEarnings >= engine.State.target * push) { seconds++; break; }
+                if (!args.Contains("--trace-full") && engine.State.eligibleEarnings >= engine.State.target * push)
+                {
+                    if (offlineSecond && engine.State.completedPrestiges.Value == 1)
+                    {
+                        var earned = engine.State.eligibleEarnings;
+                        engine.Save();
+                        engine.ResolveOffline(engine.State.now + 8 * 3600);
+                        engine.DismissOffline();
+                        productEarnings += engine.State.eligibleEarnings - earned;
+                    }
+                    seconds++;
+                    break;
+                }
             }
             usefulGaps.Add(seconds - lastUseful); cashGaps.Add(seconds - lastUpgrade);
             var quote = engine.PreviewPrestige();
-            var row = new { run = run + 1, seconds, reached = quote.Eligible, firstEight, firstMilestone, firstSkill,
+            var earnedTotal = engine.State.eligibleEarnings;
+            bool hasEarnings = earnedTotal.mantissa > 0;
+            double manualShare = hasEarnings ? Amount.Ratio(manual, earnedTotal) : 0;
+            double productShare = hasEarnings ? Amount.Ratio(productEarnings, earnedTotal) : 0;
+            var row = new { run = run + 1, completedPrestiges = engine.State.completedPrestiges.digits, seconds, reached = quote.Eligible, firstEight, firstMilestone, firstSkill,
                 upgrades = engine.State.upgrades.Count, unique = engine.State.UniqueCount, fame = engine.State.fame.digits,
+                upgradesAtTwoMinutes, firstFullCatalogue, giftCashClaimed,
                 rewardFame = quote.Fame.digits, credits = quote.Credits.digits, targetLog10 = engine.State.target.Log10,
-                earnedLog10 = engine.State.eligibleEarnings.Log10, manualShare = Amount.Ratio(manual, engine.State.eligibleEarnings),
-                productShare = Amount.Ratio(productEarnings, engine.State.eligibleEarnings),
-                handsShare = Math.Max(0, 1 - Amount.Ratio(manual + productEarnings, engine.State.eligibleEarnings)),
+                earnedLog10 = hasEarnings ? earnedTotal.Log10 : (double?)null, manualShare, productShare,
+                handsShare = hasEarnings ? Math.Max(0, 1 - manualShare - productShare) : 0,
                 productLevels = engine.State.products.ToArray(), tapLevel = engine.State.tapLevel,
                 tapUpgrades = catalog.Upgrades.Count(u => u.effect == CashEffect.TapDirect && engine.State.upgrades.Contains(u.id)),
                 productUpgrades = catalog.Upgrades.Count(u => u.effect == CashEffect.ProductProfit && engine.State.upgrades.Contains(u.id)),
@@ -113,8 +145,8 @@ static partial class Program
                 p90MeaningfulGap = usefulGaps.OrderBy(n => n).ElementAt(Math.Min(usefulGaps.Count - 1, (int)(usefulGaps.Count * .9))) };
             lastBalanceSeconds = seconds;
             lastBalanceRow = row;
-            lastBalanceShare = Amount.Ratio(manual, engine.State.eligibleEarnings);
-            lastProductShare = Amount.Ratio(productEarnings, engine.State.eligibleEarnings);
+            lastBalanceShare = manualShare;
+            lastProductShare = productShare;
             lastBalanceUpgrades = engine.State.upgrades.ToArray();
             results.Add(row); if (!args.Contains("--quiet")) Console.Error.WriteLine(JsonSerializer.Serialize(row));
             if (!quote.Eligible || !engine.Prestige(quote)) break;

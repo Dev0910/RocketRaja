@@ -19,13 +19,13 @@ namespace RocketRaja.Classic
         public TMP_Text summary;
         public GameObject counterSlogan;
         int stage = -1;
-        Sprite backgroundUnderVeil;
+        bool holdingPrestigeScene;
         int[] looks = new int[8];
         public Sprite ProductSprite(int product) => ProductSprite(product, ui.Engine.ProductAppearance(product));
         internal Sprite ProductSprite(int product, int look) => appearances ? appearances.At(product, Math.Max(0, look)) : ui.productArt[product];
         public void Refresh()
         {
-            if (!ui.driver.Initialized) return;
+            if (!ui.driver.Initialized || holdingPrestigeScene) return;
             RefreshPrestigeBackground();
             if (stall)
             {
@@ -38,6 +38,7 @@ namespace RocketRaja.Classic
             {
                 int look = ui.Engine.ProductAppearance(i);
                 shelves[i].sprite = rows[i].sprite = ProductSprite(i, look);
+                ui.shelfProducts[i].SetActive(ui.Engine.State.products[i] > 0);
                 if (!first && look > looks[i]) ui.motion.Pulse(shelves[i].rectTransform);
                 looks[i] = look;
             }
@@ -47,27 +48,33 @@ namespace RocketRaja.Classic
             summary.text = "TAP TO EARN";
         }
 
-        internal void HoldPrestigeBackground(Sprite previous)
+        internal void HoldPrestigeScene()
         {
-            if (!prestigeBackground || !previous || previous == prestigeBackground.sprite) return;
-            backgroundUnderVeil = previous;
-            RefreshPrestigeBackground();
+            holdingPrestigeScene = true;
         }
 
-        internal void ReleasePrestigeBackground()
+        internal void ReleasePrestigeScene()
         {
-            if (!backgroundUnderVeil) return;
-            backgroundUnderVeil = null;
-            RefreshPrestigeBackground();
+            if (!holdingPrestigeScene) return;
+            holdingPrestigeScene = false;
+            Refresh();
+        }
+
+        internal Sprite PrestigeDistrict
+        {
+            get
+            {
+                if (prestigeDistricts.Length == 0 || !ui.driver.Initialized) return null;
+                var completed = ui.Engine.State.completedPrestiges.Value;
+                int last = prestigeDistricts.Length - 1;
+                return prestigeDistricts[completed >= last ? last : (int)completed];
+            }
         }
 
         void RefreshPrestigeBackground()
         {
-            if (!prestigeBackground || prestigeDistricts.Length == 0 || !ui.driver.Initialized) return;
-            var completed = ui.Engine.State.completedPrestiges.Value;
-            int last = prestigeDistricts.Length - 1;
-            var sprite = backgroundUnderVeil ? backgroundUnderVeil : prestigeDistricts[completed >= last ? last : (int)completed];
-            if (prestigeBackground.sprite != sprite) prestigeBackground.sprite = sprite;
+            var sprite = PrestigeDistrict;
+            if (prestigeBackground && sprite && prestigeBackground.sprite != sprite) prestigeBackground.sprite = sprite;
         }
     }
 }

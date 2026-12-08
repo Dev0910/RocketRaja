@@ -50,28 +50,51 @@ namespace RocketRaja.Core
             int even = value.exponent % 2 == 0 ? value.exponent : value.exponent - 1;
             return new Amount(Math.Sqrt(value.mantissa * (value.exponent == even ? 1 : 10)), even / 2);
         }
-        public static Amount FameMultiplier(Natural fame)
+        static Amount FameMultiplier(Natural stage)
         {
-            if (fame.IsZero) return new Amount(1);
+            if (stage.IsZero) return new Amount(1);
 #if REDESIGN_LAB
             if (!double.IsNaN(EconomyBalance.IncomeLog)) return Amount.Pow10(EconomyBalance.IncomeLog);
 #endif
-            return EconomyBalance.FameIncome(fame);
+            return EconomyBalance.FameIncome(stage);
         }
         public static Amount RunTarget(Natural completedPrestiges, Natural? totalFame = null)
-            => LegacyFasterStartTarget(completedPrestiges, totalFame) * Amount.Pow10(EconomyBalance.TargetOffset(totalFame ?? completedPrestiges));
-        // Keep an in-progress 3.0.0 run's original target valid. New targets apply
-        // on the next prestige; this balance patch never resets a player's save.
+        {
+            if (completedPrestiges.Value < 2) return LegacyTapCalibratedTarget(completedPrestiges, totalFame ?? completedPrestiges);
+            var stage = PrestigeStage(completedPrestiges);
+            var postCatalogueRuns = completedPrestiges - stage;
+            return LegacyTapCalibratedTarget(completedPrestiges, stage) *
+                (1 + BoundedRatio(postCatalogueRuns, EconomyBalance.PostCatalogueHalfTarget));
+        }
+        static Natural PrestigeStage(Natural completedPrestiges) => completedPrestiges.Value <= EconomyBalance.LastPrestigeStage
+            ? completedPrestiges : (Natural)EconomyBalance.LastPrestigeStage;
+        internal static Amount LegacyTapCalibratedTarget(Natural completedPrestiges, Natural fame)
+            => LegacyFasterStartTarget(completedPrestiges, fame) * Amount.Pow10(EconomyBalance.TargetOffset(fame));
+
+        // Saved runs may have either of the two earlier thresholds.
         public static Amount LegacyFasterStartTarget(Natural completedPrestiges, Natural? totalFame = null)
         {
             if (completedPrestiges.IsZero) return EconomyBalance.FirstTarget;
             double n = Math.Max(0, EconomyBalance.FameStage(totalFame ?? completedPrestiges) - 1);
             return EconomyBalance.SecondTarget * Amount.Pow10(n * Math.Log10(EconomyBalance.TargetGrowth));
         }
-        public static Amount TapFameMultiplier(Natural fame) => FameMultiplier(fame) * EconomyBalance.TapFameScale(fame);
+        static bool MatchesTarget(Amount saved, Amount expected) => Math.Abs(Amount.Ratio(saved, expected) - 1) <= 1e-12;
         public static bool ValidRunTarget(Amount target, Natural completedPrestiges, Natural fame) =>
-            Math.Abs(Amount.Ratio(target, RunTarget(completedPrestiges, fame)) - 1) <= 1e-12 ||
-            Math.Abs(Amount.Ratio(target, LegacyFasterStartTarget(completedPrestiges, fame)) - 1) <= 1e-12;
+            MatchesTarget(target, RunTarget(completedPrestiges, fame)) ||
+            MatchesTarget(target, LegacyTapCalibratedTarget(completedPrestiges, fame)) ||
+            MatchesTarget(target, LegacyFasterStartTarget(completedPrestiges, fame));
+
+        internal static (Amount product, double tapScale) RunFameIncome(Natural completedPrestiges, Natural fame, Amount target)
+        {
+            // Earlier saves keep the income curve used to set their current target.
+            // Prestige starts the next run with the new target and income curve together.
+            if (completedPrestiges.Value < 2 || !MatchesTarget(target, RunTarget(completedPrestiges, fame)))
+                return (FameMultiplier(fame), EconomyBalance.TapFameScale(fame));
+
+            var stage = PrestigeStage(completedPrestiges);
+            double bonus = 1 + BoundedRatio(fame - stage, EconomyBalance.ExtraFameHalfBonus);
+            return (FameMultiplier(stage) * bonus, EconomyBalance.TapFameScale(stage));
+        }
         public static void PrestigeRewards(Amount earned, Amount target, Natural prestiges, int unique, out Natural fame, out Natural credits)
         {
             fame = credits = Natural.Zero;

@@ -6,9 +6,27 @@ static partial class Program
 {
     static void RebalanceChecks(RedesignCatalog data)
     {
-        Check(Enumerable.Range(1, 35).All(f => ProgressionNumbers.TapFameMultiplier(f) >= ProgressionNumbers.TapFameMultiplier(f - 1)) &&
+        Amount TapFameAt(int stage)
+        {
+            var (product, tapScale) = ProgressionNumbers.RunFameIncome(stage, stage, ProgressionNumbers.RunTarget(stage));
+            return product * tapScale;
+        }
+        Check(Enumerable.Range(1, 35).All(f => TapFameAt(f) >= TapFameAt(f - 1)) &&
               Enumerable.Range(1, 35).All(f => ProgressionNumbers.RunTarget(f) > ProgressionNumbers.RunTarget(f - 1)),
-              "Calibrated tap Fame and prestige targets increase through and beyond authored stages");
+              "Tap Fame and prestige targets increase through the catalogue and into late play");
+        Check(Near(ProgressionNumbers.RunTarget(0), new Amount(6, 21)) && Near(ProgressionNumbers.RunTarget(1), new Amount(3, 23) * Amount.Pow10(-.29))
+              && Near(TapFameAt(1), 31.8), "Opening and first rebuild retain their original targets and tap curve");
+        foreach (int stage in new[] { 2, 9, 32, 1000 })
+        {
+            var target = ProgressionNumbers.RunTarget(stage);
+            Natural overflowingFame = new(System.Numerics.BigInteger.Pow(10, 200));
+            var standard = ProgressionNumbers.RunFameIncome(stage, stage, target);
+            var boosted = ProgressionNumbers.RunFameIncome(stage, overflowingFame, target);
+            Check(Near(target, ProgressionNumbers.RunTarget(stage, overflowingFame)) &&
+                boosted.product > standard.product && boosted.product <= standard.product * 2 &&
+                boosted.tapScale == standard.tapScale,
+                "Extreme surplus Fame improves income within its current catalogue stage " + stage);
+        }
         var strongestTap = data.Upgrades.First(u => u.effect == CashEffect.TapDirect && u.factor == 32);
         foreach (int fame in new[] { 1, 8, 15, 25, 33 })
         {
@@ -19,8 +37,11 @@ static partial class Program
             e.BuyUpgrade(strongestTap.id);
             Check(Near(e.TapPayout(), before * 32) && Near(e.TapPayout(true), before * 32) && Near(projection.manualTapAfter, e.TapPayout()),
                 "Tap upgrades retain full x32 manual/Helping Hands payout with tap-heavy cards at Fame " + fame);
+            e.State.eligibleEarnings = e.State.target;
             var quote = e.PreviewPrestige();
-            Check(Near(quote.ResultingTapIncomeMultiplier, ProgressionNumbers.TapFameMultiplier(e.State.fame + quote.Fame)), "Prestige preview uses the same tap Fame curve at " + fame);
+            Check(e.Prestige(quote) && Near(quote.ResultingTapIncomeMultiplier, e.TapFameMultiplier) &&
+                Near(quote.ResultingIncomeMultiplier, e.ProductFameMultiplier) && Near(quote.NextTarget, e.State.target),
+                "Prestige preview matches the next run's product, tap and target values at stage " + fame);
         }
         foreach (var pair in new[] { (9, 2), (24, 2), (49, 3), (99, 4), (199, 5), (299, 5) })
         {
@@ -81,6 +102,31 @@ static partial class Program
         var nextRun = new RedesignEngine(data, resumed, store.Save); nextRun.State.eligibleEarnings = nextRun.State.target;
         nextRun.Prestige(nextRun.PreviewPrestige());
         Check(Near(store.Load().state.target, ProgressionNumbers.RunTarget(2)), "The next prestige adopts the calibrated target and persists normally");
+
+        var highFame = store.Load().state;
+        highFame.eligibleEarnings = highFame.target * 4096;
+        nextRun = new RedesignEngine(data, highFame, store.Save);
+        var pushed = nextRun.PreviewPrestige();
+        Check(pushed.Fame.Value == 64 && nextRun.Prestige(pushed) && nextRun.State.fame.Value == 66 &&
+            nextRun.State.completedPrestiges.Value == 3 && Near(nextRun.State.target, ProgressionNumbers.RunTarget(3)) &&
+            Near(nextRun.ProductFameMultiplier, pushed.ResultingIncomeMultiplier),
+            "A large Fame reward keeps all earned Fame and advances one prestige stage");
+
+        var previousBalance = store.Load().state;
+        previousBalance.target = ProgressionNumbers.LegacyTapCalibratedTarget(previousBalance.completedPrestiges, previousBalance.fame);
+        previousBalance.cash = 9876;
+        previousBalance.eligibleEarnings = previousBalance.target;
+        store.Save(previousBalance);
+        var oldRun = new RedesignEngine(data, store.Load().state, store.Save);
+        Check(Near(oldRun.State.target, previousBalance.target) && Near(oldRun.State.cash, 9876) &&
+            Near(oldRun.ProductFameMultiplier, EconomyBalance.FameIncome(previousBalance.fame)) &&
+            oldRun.State.cardLevels[16].Value == 3,
+            "Existing high-Fame saves retain their active target, income, cash and cards");
+        var oldQuote = oldRun.PreviewPrestige();
+        Check(oldRun.Prestige(oldQuote) && Near(store.Load().state.target, ProgressionNumbers.RunTarget(4)) &&
+            Near(oldRun.TapFameMultiplier, oldQuote.ResultingTapIncomeMultiplier) &&
+            !ProgressionNumbers.ValidRunTarget(1, oldRun.State.completedPrestiges, oldRun.State.fame),
+            "Resetting a previous-balance save durably adopts the new target and previewed payout");
         old.schema = 3; Raw(path, old);
         Check(store.Load().status == RedesignLoadStatus.UnsupportedVersion, "Local reset never silently discards a previous authoritative wallet");
     }

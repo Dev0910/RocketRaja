@@ -25,19 +25,20 @@ namespace RocketRaja.Editor
             if (ui.festivalFeel)
             {
                 var existing = ui.festivalFeel;
-                if (existing.handTrails.Length == 2 && existing.handImpacts.Length == 2)
+                bool handsReady = existing.handTrails.Length == 2 && existing.handImpacts.Length == 2;
+                if (handsReady && existing.prestigeCinematic)
                     return "Reviewed festival pool already authored";
-                Undo.RegisterFullObjectHierarchyUndo(ui.gameObject, "Author Helping Hands tap effects");
-                ConfigureHands(existing, existing.rings[0].sprite);
+                Undo.RegisterFullObjectHierarchyUndo(ui.gameObject, "Author missing festival effects");
+                if (!handsReady) ConfigureHands(existing, existing.rings[0].sprite);
+                if (!existing.prestigeCinematic) ConfigurePrestige(existing);
                 EditorUtility.SetDirty(existing);
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
-                return "Saved the Helping Hands tap effects";
+                return "Saved the festival effect bindings";
             }
             Directory.CreateDirectory(Folder);AssetDatabase.Refresh();
             var ring=Art("ring",64,(x,y)=>{float r=Vector2.Distance(new Vector2(x,y),new Vector2(.5f,.5f));return new Color(1,1,1,Mathf.Clamp01((.025f-Mathf.Abs(r-.43f))*64));});
             var glow=Art("warm-glow",128,(x,y)=>new Color(1,.65f,.16f,Mathf.Pow(Mathf.Clamp01(1-Vector2.Distance(new Vector2(x,y),new Vector2(.5f,.5f))*1.6f),1.5f)));
-            var bloom=Art("prestige-bloom",256,(x,y)=>{float dx=x-.5f,dy=y-.5f,r=Mathf.Sqrt(dx*dx+dy*dy),a=Mathf.Atan2(dy,dx),ray=Mathf.Pow(Mathf.Max(0,Mathf.Cos(a*12)),24);float mask=Mathf.Clamp01((r-.08f)*35)*Mathf.Clamp01((.48f-r)*12);return new Color(1,.86f,.48f,ray*mask);});
             Undo.RegisterFullObjectHierarchyUndo(ui.gameObject,"Author reviewed festival feel");
             var feel=Undo.AddComponent<ClassicFestivalFeel>(ui.gameObject);feel.ui=ui;ui.festivalFeel=feel;
             var world=ui.GetComponent<ClassicLayout>().world;
@@ -48,8 +49,7 @@ namespace RocketRaja.Editor
             ConfigureHands(feel, ring);
             var parcel=Box("Bulk Order parcel",feel.scene,new Vector2(0,.17f),new Vector2(44,44));parcel.pivot=new Vector2(.5f,.5f);
             feel.parcel=Picture(parcel,ui.skillArt[2]);feel.parcel.gameObject.SetActive(false);
-            feel.prestigeVeil=Picture(Fill("Prestige lantern dim",feel.scene),null);feel.prestigeVeil.color=new Color(.082f,.075f,.17f,0);
-            feel.prestigeBloom=Picture(Box("Prestige firework bloom",feel.prestigeVeil.transform,new Vector2(.5f,.6f),Vector2.one*160),bloom);feel.prestigeVeil.gameObject.SetActive(false);
+            ConfigurePrestige(feel);
             feel.fireworkTrail=Picture(Box("Idle firework trail",feel.scene,new Vector2(.5f,.5f),new Vector2(2,17)),null);feel.fireworkTrail.gameObject.SetActive(false);
             feel.fireworkSparks=new Image[20];
             for(int i=0;i<20;i++){feel.fireworkSparks[i]=Picture(Box("Idle firework spark "+i,feel.scene,new Vector2(.5f,.5f),Vector2.one*3),ui.motion.starSprite);feel.fireworkSparks[i].gameObject.SetActive(false);}
@@ -78,6 +78,71 @@ namespace RocketRaja.Editor
             EditorSceneManager.MarkSceneDirty(scene);EditorSceneManager.SaveScene(scene);AssetDatabase.SaveAssets();
             return "Saved festival presentation: 64 existing particles, 20 idle sparks, 6 rings, 4 payout labels, 3 reward tokens and reviewed scene effects";
         }
+        static void ConfigurePrestige(ClassicFestivalFeel feel)
+        {
+            var oldVeil = feel.scene.Find("Prestige lantern dim");
+            if (oldVeil) Undo.DestroyObjectImmediate(oldVeil.gameObject);
+
+            var root = Fill("Full-screen Prestige cinematic", feel.ui.transform);
+            Overlay(root.gameObject, 150);
+            Undo.AddComponent<GraphicRaycaster>(root.gameObject);
+            var backdrop = Picture(root, null);
+            backdrop.color = new Color32(22, 16, 40, 255);
+            backdrop.raycastTarget = true;
+            var cinematic = Undo.AddComponent<ClassicPrestigeCinematic>(root.gameObject);
+            cinematic.layer = Undo.AddComponent<CanvasGroup>(root.gameObject);
+            cinematic.layer.alpha = 0;
+            feel.prestigeCinematic = cinematic;
+
+            var art = Fill("District viewport", root);
+            Undo.AddComponent<RectMask2D>(art.gameObject);
+            cinematic.outgoing = Picture(Box("Outgoing district", art, Vector2.one * .5f, Vector2.zero), null);
+            cinematic.incoming = Picture(Box("Incoming district", art, Vector2.one * .5f, Vector2.zero), null);
+
+            var foreground = Box("Shopkeeper bow", art, new Vector2(.5f, 0), Vector2.zero);
+            foreground.pivot = foreground.anchorMin;
+            cinematic.keeper = Picture(foreground, null);
+            cinematic.keeper.preserveAspect = true;
+
+            var effects = Fill("Fireworks and light sweep", art);
+            cinematic.fireworks = Undo.AddComponent<ClassicPrestigeVfx>(effects.gameObject);
+            cinematic.fireworks.raycastTarget = false;
+            var shade = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Game/ClassicUI/Grand Diwali Finale/cinematic-shade.png");
+            cinematic.shade = Picture(Fill("Cinematic title shading", art), shade);
+            cinematic.shade.preserveAspect = false;
+
+            var safe = Fill("Safe title and Skip bounds", root);
+            Undo.AddComponent<ImportedSafeArea>(safe.gameObject);
+            var titleBox = Fill("Prestige title", safe);
+            titleBox.anchorMin = new Vector2(.07f, 0);
+            titleBox.anchorMax = new Vector2(.93f, 0);
+            titleBox.offsetMin = new Vector2(0, 42);
+            titleBox.offsetMax = new Vector2(0, 102);
+            var title = Label(feel.ui, titleBox, "A brighter beginning", 32, new Color32(255, 237, 188, 255));
+            title.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Game/ClassicUI/Fonts/Card Serif SDF.asset");
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 22;
+            cinematic.title = title;
+
+            var skip = Box("Skip Prestige", safe, Vector2.one, new Vector2(76, 48));
+            skip.pivot = Vector2.one;
+            skip.anchoredPosition = new Vector2(-15, -14);
+            var face = Picture(skip, feel.ui.popupSecondary);
+            face.type = Image.Type.Sliced;
+            face.preserveAspect = false;
+            face.pixelsPerUnitMultiplier = 4;
+            face.raycastTarget = true;
+            cinematic.skip = Undo.AddComponent<Button>(skip.gameObject);
+            cinematic.skip.targetGraphic = face;
+            cinematic.skip.navigation = new Navigation { mode = Navigation.Mode.None };
+            var control = Undo.AddComponent<ClassicControl>(skip.gameObject);
+            control.owner = feel.ui;
+            control.action = ClassicPrestigeCinematic.SkipAction;
+            control.parameter = "";
+            Label(feel.ui, skip, "Skip", 16, new Color32(22, 46, 64, 255));
+            root.gameObject.SetActive(false);
+        }
+
         static void ConfigureHands(ClassicFestivalFeel feel, Sprite ring)
         {
             feel.handTrails = new Image[2];

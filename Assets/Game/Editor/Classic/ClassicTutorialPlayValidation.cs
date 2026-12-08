@@ -112,6 +112,45 @@ namespace RocketRaja.Editor
             var p=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(null,ui.tutorial.tapBanner.position),pointerId=-1};
             ui.tapTarget.OnPointerDown(p);ui.tapTarget.OnPointerUp(p);
         }
+        static async Task CheckTabRetention()
+        {
+            ui.SetTab("Products");
+            ui.Open("Settings");
+            await Task.Delay(300);
+            if (!ui.Engine.State.reducedMotion) await Click("Setting", "motion");
+            Check(ui.Engine.State.reducedMotion && ui.CurrentTab=="Products" && ui.CurrentDialog=="Settings",
+                "Changing motion preferences leaves both Settings and the underlying Products tab open");
+            ui.Close();
+            await Until(()=>ui.CurrentDialog=="");
+            Check(ui.CurrentTab=="Products","Closing Settings returns to Products");
+
+            Check(ui.driver.Command(e=>{e.State.freeCredits=4;return e.Save();}), "Disposable profile has enough draws to exercise the five-card reveal");
+            ui.SetTab("Legacy");
+            var collection = ui.panels.Single(view=>view.route=="Legacy").scroll;
+            Canvas.ForceUpdateCanvases();
+            collection.StopMovement();
+            collection.verticalNormalizedPosition = .52f;
+            var scrollPosition = collection.verticalNormalizedPosition;
+            var before = ui.Engine.State.cardLevels.Sum(level=>(int)level.Value);
+            await Click("Draw","5");
+            for (int i=0;i<5;i++) await Click("ContinueReveal");
+            Check(ui.CurrentTab=="Legacy" && ui.CurrentDialog=="" && !ui.Engine.State.reveal.pending &&
+                ui.Engine.State.freeCredits.IsZero && ui.Engine.State.cardLevels.Sum(level=>(int)level.Value)==before+5 &&
+                Mathf.Abs(collection.verticalNormalizedPosition-scrollPosition)<.01f,
+                "Finishing five results keeps Talent at the same scroll position and grants the cards once");
+
+            ui.SetTab("Products");
+            using (var locked=new FileStream(Path.Combine(ui.driver.GuestProfileRoot,"rocket-raja-v2.save"),FileMode.Open,FileAccess.Read,FileShare.Read))
+            {
+                Check(!ui.driver.Command(e=>e.ToggleSetting("motion")),"The isolated file lock rejects the save");
+                await Until(()=>ui.CurrentDialog=="SaveRecovery");
+                Check(ui.CurrentTab=="Products","Save recovery overlays the selected tab");
+            }
+            await Recover();
+            await Until(()=>ui.CurrentDialog=="");
+            Check(ui.CurrentTab=="Products" && ui.driver.Session.GameplayInputEnabled,
+                "Successful save retry restores interaction on Products");
+        }
         static async void Run()
         {
             checks.Clear();
@@ -137,7 +176,11 @@ namespace RocketRaja.Editor
                 Check(ui.driver.Command(e => e.ToggleSetting("sound")), "Sound can be restored for later notes");
                 Tap();await Until(()=>ui.Engine.State.tutorial.note==TutorialNote.None);
                 Check(ui.Engine.State.manualTaps.Value==1,"Opening tap collapses dialogue without requiring dismissal");
-                for(int i=0;i<9;i++)Tap();await Note(TutorialNote.Training,"Player");PointerCenter();await Capture("02-training-360x640");
+                for(int i=0;i<9;i++)Tap();
+                await Until(()=>ui.Engine.State.tutorial.note==TutorialNote.Training);
+                Check(ui.CurrentTab=="Home","An earned training tip leaves the current tab open");
+                await ClickHomeGoal("Player",target:ui.tutorial.training);
+                await Note(TutorialNote.Training,"Player");PointerCenter();await Capture("02-training-360x640");
                 Check(voice.clip == ui.tutorial.noteVoices[(int)TutorialNote.Training] && voice.isPlaying,
                     "Training plays its own dialogue");
                 ui.SetTab("Products");await Task.Delay(250);Check(!ui.tutorial.bubble.gameObject.activeSelf,"Free navigation hides a note belonging to a different tab");
@@ -146,14 +189,21 @@ namespace RocketRaja.Editor
                 Check(!voice.isPlaying, "Returning to the same note does not replay its voice");
                 var old=ui.Engine.State.cash;await Dismiss();Check(ui.Engine.State.tapLevel==0&&ui.Engine.State.cash.CompareTo(old)==0,"Dialogue tap does not execute training");
                 ui.SetTab("Home");Tap();await Task.Delay(200);Check(ui.CurrentTab=="Home","Later taps do not repeat Player introduction");
-                await ClickHomeGoal("Player",target:ui.tutorial.training);await Click("BuyLevels","-1");await Note(TutorialNote.TrainingResult,"Home");await Capture("03-training-result");await Dismiss();
-                while(!ui.Engine.LevelQuote(0,1).affordable)Tap();await Note(TutorialNote.Product,"Products");PointerCenter();await Capture("04-product-360x640");
+                await ClickHomeGoal("Player",target:ui.tutorial.training);await Click("BuyLevels","-1");await Note(TutorialNote.TrainingResult,"Player");await Capture("03-training-result");await Dismiss();
+                ui.SetTab("Home");
+                while(!ui.Engine.LevelQuote(0,1).affordable)Tap();
+                await Until(()=>ui.Engine.State.tutorial.note==TutorialNote.Product);
+                Check(ui.CurrentTab=="Home","An affordable shelf leaves Home open until the player follows the shortcut");
+                await ClickHomeGoal("Products",target:ui.products[0].buy);
+                await Note(TutorialNote.Product,"Products");PointerCenter();await Capture("04-product-360x640");
                 ClassicImportQA.Viewport(390,844);await Capture("04-product-390x844");PointerCenter();
                 ClassicImportQA.Viewport(360,540);await Capture("04-product-360x540");PointerCenter();
                 ClassicImportQA.Viewport(360,640);await Task.Delay(200);
                 await ClickHomeGoal("Products",target:ui.products[0].buy);
-                await Click("BuyLevels","0");await Note(TutorialNote.ProductResult,"Home");await Dismiss();
-                int firstProductLevel=ui.Engine.State.products[0];ui.SetTab("Products");await Task.Delay(200);await Click("Navigate","ProductDetail:0");
+                await Click("BuyLevels","0");await Note(TutorialNote.ProductResult,"Products");await Dismiss();
+                int firstProductLevel=ui.Engine.State.products[0];
+                Check(firstProductLevel==1&&ui.CurrentTab=="Products"&&ui.CurrentDialog=="","First stocking stays on Products through the tutorial receipt and its dismissal");
+                await Click("Navigate","ProductDetail:0");
                 var productView=ui.dialogs.Single(v=>v.route=="ProductDetail");
                 await Task.Delay(200);Canvas.ForceUpdateCanvases();
                 Check(!productView.scroll.enabled&&!productView.scroll.content.Find("Exact price")
@@ -161,17 +211,23 @@ namespace RocketRaja.Editor
                 ui.Close();await Task.Delay(200);Check(ui.CurrentDialog==""&&ui.Engine.State.products[0]==firstProductLevel,"Reviewing Product Detail leaves product ownership unchanged");ui.SetTab("Home");
                 // Accelerated elapsed time uses the authoritative engine rate; no cash is seeded.
                 ui.Engine.Advance(Amount.Ratio(ui.Engine.UpgradeCost(RedesignEngine.TutorialUpgrade),ui.Engine.NormalIncome())+.1);
-                await Note(TutorialNote.Upgrade,"Player");PointerCenter();await Capture("05-upgrade");
+                await Until(()=>ui.Engine.State.tutorial.note==TutorialNote.Upgrade);
+                Check(ui.CurrentTab=="Home","An available upgrade leaves the current tab open");
                 var upgrade=ui.nextUpgrades.Single(row=>row.root.activeSelf&&row.control.parameter==RedesignEngine.TutorialUpgrade);
                 await ClickHomeGoal("Player",target:upgrade.buy);
-                await Click("BuyUpgrade",RedesignEngine.TutorialUpgrade);await Note(TutorialNote.UpgradeResult,"Home");await Dismiss();
+                await Note(TutorialNote.Upgrade,"Player");PointerCenter();await Capture("05-upgrade");
+                await Click("BuyUpgrade",RedesignEngine.TutorialUpgrade);await Note(TutorialNote.UpgradeResult,"Player");await Dismiss();
+                ui.SetTab("Home");await Task.Delay(250);
                 if(ui.CurrentTab=="Home"&&ui.tutorial.objective.text.Contains("check Player"))
                 {
                     await ClickHomeGoal("Player");ui.SetTab("Home");await Task.Delay(200);
                 }
                 else File.AppendAllText(Evidence+"/PlayChecks.txt","SKIP waiting-goal navigation: a different tutorial state was already active\n");
                 int taps=0;while(RedesignAchievements.ReadyCount(ui.Engine.State)==0&&taps++<600)Tap();
-                await Note(TutorialNote.Achievement,"Player");PointerCenter();await Capture("06-achievement");
+                await Until(()=>ui.Engine.State.tutorial.note==TutorialNote.Achievement);
+                Check(ui.CurrentTab=="Home","A ready achievement leaves the current tab open");
+                await Click("Tab","Player");
+                await Note(TutorialNote.Achievement,"Player");await Capture("06-achievement");
                 await ClickHomeGoal("Player","Achievements");
                 await Capture("06-home-shortcut-achievements");
                 Check(!ui.tutorial.hand.gameObject.activeSelf&&!ui.tutorial.bubble.gameObject.activeSelf,"Claim view suspends tutorial layers");
@@ -188,7 +244,7 @@ namespace RocketRaja.Editor
                 Check(ui.tutorial.namingVoice, "The automatic naming dialog plays its own voice line");
                 await Capture("06b-name-shop");
                 ui.Close(); await Until(() => ui.CurrentDialog == "Achievements");
-                Check(!voice.isPlaying, "Closing naming stops its voice");
+                Check(!voice.isPlaying && ui.CurrentTab=="Player", "Closing naming stops its voice and returns to Achievements on Player");
                 ui.Close(); await Until(() => ui.CurrentDialog == "");
                 ui.SetTab("Home");
                 await Capture("07-home-goal");
@@ -208,21 +264,32 @@ namespace RocketRaja.Editor
                     if(!ui.application.Ready)await Recover();
                     if(steps%10==0)await Task.Delay(1);
                 }
-                await Note(TutorialNote.Prestige,"Player");PointerCenter();await Capture("07-prestige");
+                await Until(()=>ui.Engine.State.tutorial.note==TutorialNote.Prestige);
+                Check(ui.CurrentTab=="Products","An eligible Prestige leaves Products open");
+                await Click("Tab","Player");
+                await Note(TutorialNote.Prestige,"Player");await Capture("07-prestige");
                 await Click("Navigate","Prestige");await Capture("07-prestige-review");
                 await Click("Close");await Task.Delay(400);Check(ui.Engine.State.completedPrestiges.IsZero,"Prestige review can be cancelled without resetting");
-                ui.Open("Prestige");await Task.Delay(400);await Click("Prestige");await Note(TutorialNote.Talent,"Legacy");PointerCenter();await Capture("08-free-talent");
+                ui.Open("Prestige");await Task.Delay(400);await Click("Prestige");
+                await Until(()=>ui.Engine.State.tutorial.note==TutorialNote.Talent);
+                Check(ui.CurrentTab=="Home","The Talent tip waits for the player to open Talent after Prestige");
+                await Click("Tab","Legacy");
+                await Note(TutorialNote.Talent,"Legacy");PointerCenter();await Capture("08-free-talent");
                 var credits=ui.Engine.State.freeCredits;await Click("Draw","1");await Until(()=>ui.revealContinue.interactable);await Capture("09-committed-reveal");
                 Check(!ui.tutorial.hand.gameObject.activeSelf,"Reveal suppresses tutorial pointer");
-                await Click("ContinueReveal");await Note(TutorialNote.CardBenefit,"Home");await Capture("10-card-benefit");
+                await Click("ContinueReveal");await Note(TutorialNote.CardBenefit,"Legacy");await Capture("10-card-benefit");
                 Check(ui.Engine.State.freeCredits.Value==credits.Value-1,"Tutorial result uses exactly one committed draw");
                 await Dismiss();
-                Check(!ui.tutorial.Active && ui.Engine.State.tutorial.Has(TutorialProgress.CardExplained), "Card-benefit acknowledgement completes the separate Talent tip");
+                Check(!ui.tutorial.Active && ui.Engine.State.tutorial.Has(TutorialProgress.CardExplained) && ui.CurrentTab=="Legacy" && ui.CurrentDialog=="",
+                    "Card-benefit acknowledgement completes the tip and leaves Talent open");
                 var after=ui.GetComponentsInChildren<Component>(true).Select(c=>c.GetEntityId().ToString());
                 Check(identities.SetEquals(after),"All UI component identities retained through full journey; no runtime construction");
                 await ClickHomeGoal("Products",target:ui.products[0].buy);
                 await Capture("11-home-shortcut-products");
                 Check(ui.driver.Command(e=>e.ReplayTutorial()),"Replay remains available for the save recovery fixture");
+                await Until(()=>ui.Engine.State.tutorial.note==TutorialNote.Welcome);
+                Check(ui.CurrentTab=="Products","Replaying guidance leaves the selected tab open");
+                ui.SetTab("Home");
                 await Note(TutorialNote.Welcome,"Home");
                 Check(ui.Engine.State.completedPrestiges.Value==1&&ui.Engine.State.freeCredits.Value==credits.Value-1,"Replay preserves earned progress and rewards");
                 int serial=ui.Engine.State.tutorial.serial;
@@ -234,6 +301,7 @@ namespace RocketRaja.Editor
                 }
                 await Recover();await Note(TutorialNote.Welcome,"Home");Check(ui.driver.Session.CanMutate,"Retry restores pending guidance after storage recovers");
                 Check(ui.driver.Command(e=>e.SkipTutorial())&&!ui.tutorial.Active,"The older skipped-tutorial state remains valid");
+                await CheckTabRetention();
                 File.AppendAllText(Evidence+"/PlayChecks.txt","ALL "+checks.Count+" PLAY CHECKS PASSED\n");
                 SessionState.SetInt(Key+"Result",0);
             } catch(Exception ex){File.AppendAllText(Evidence+"/PlayChecks.txt","FAILED "+ex+"\n");Debug.LogException(ex);}
